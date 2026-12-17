@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Send } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { apiFetch } from '@/lib/api';
 
 const B2B_SERVICES = [
   'Commercial / Industrial RO Plant Sizing',
@@ -46,7 +47,7 @@ export function B2BServiceForm() {
     setFieldErrors({});
 
     try {
-      const res = await fetch('/api/b2b-requests', {
+      const res = await apiFetch('/api/b2b-requests', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

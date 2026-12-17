@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://aqua-backend-62rw.onrender.com/api/$1"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "https://aqua-backend-62rw.onrender.com/sitemap.xml"
+    },
+    {
+      "source": "/((?!api/|assets/|images/|robots\\.txt|sitemap\\.xml).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

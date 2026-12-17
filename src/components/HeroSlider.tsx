@@ -31,7 +31,7 @@ const SLIDES: HeroSlide[] = [
   {
     image: '/images/banner-4.jpg',
     imageAlt: 'Auro Water gravity filter pitchers, tap purifiers, wall-mount purifiers, and countertop hot and cold dispensers',
-    href: '/products?segment=domestic',
+    href: '/categories/domestic-ro-systems',
     label: 'Explore Domestic Water Purifiers and Countertop Dispensers',
   },
 ];

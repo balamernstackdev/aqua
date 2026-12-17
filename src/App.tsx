@@ -11,6 +11,7 @@ import { BrandsPage, BrandDetailPage } from './pages/BrandsPage';
 import { CartPage } from './pages/CartPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { AccountPage, SignInPage, SignUpPage } from './pages/AuthPages';
+import { AdminPage } from './pages/AdminPage';
 // import { B2BPage } from './pages/B2BPage'; // B2B temporarily disabled
 import { EnquiryPage, PolicyPage } from './pages/EnquiryPage';
 
@@ -45,6 +46,7 @@ export function App() {
               <Route path="/auth/signin" element={<SignInPage />} />
               <Route path="/auth/signup" element={<SignUpPage />} />
               <Route path="/account" element={<AccountPage />} />
+              <Route path="/admin" element={<AdminPage />} />
               <Route path="/privacy-policy" element={<PolicyPage type="privacy" />} />
               <Route path="/terms" element={<PolicyPage type="terms" />} />
               <Route path="/catalogue-notice" element={<PolicyPage type="notice" />} />

@@ -30,6 +30,10 @@ export interface ProductCardItem {
   modelNumber: string | null;
   shortDescription: string | null;
   unitPrice?: number | null;
+  variantCount?: number;
+  minVariantPrice?: number | null;
+  useCases?: string[];
+  specificationsSummary?: string;
   availabilityStatus: string;
   isFeatured: boolean;
   isSample: boolean;
@@ -49,12 +53,33 @@ export interface ProductCardItem {
   } | null;
 }
 
+export interface ProductVariantOption {
+  id?: number;
+  sku: string;
+  variantName?: string;
+  price: number;
+  unitPrice?: number | null;
+  attributes: Record<string, string>;
+  availabilityStatus?: string;
+  stockQuantity?: number | null;
+  isDefault?: boolean;
+}
+
+export interface ProductFaqItem {
+  question: string;
+  answer: string;
+}
+
 export interface ProductDetail extends ProductCardItem {
   description: string | null;
   useCases: string[];
   warrantyDetails: string | null;
   serviceDetails: string | null;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  faqItems?: ProductFaqItem[];
   updatedAt?: string;
+  variants?: ProductVariantOption[];
   images: Array<{
     id: number;
     url: string;

@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Banknote, CheckCircle2, Shield, Wrench } from 'lucide-react';
-import { getProductBySlugLocal } from '@/lib/catalogueData';
+import { Banknote, CheckCircle2, HelpCircle, Layers, Loader2, Shield, Wrench } from 'lucide-react';
+import type { ProductDetail, ProductVariantOption } from '@/lib/types';
+import { apiFetch } from '@/lib/api';
 import { getAvailabilityLabel, siteConfig } from '@/lib/config';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { AddToCartButton } from '@/components/AddToCartButton';
@@ -10,42 +11,241 @@ import { WishlistButton } from '@/components/WishlistButton';
 import { ProductCard } from '@/components/ProductCard';
 import { JsonLd } from '@/components/JsonLd';
 
+function formatVariantLabel(v: ProductVariantOption): string {
+  if (v.variantName && v.variantName.trim()) return v.variantName.trim();
+  const entries = Object.entries(v.attributes || {});
+  if (entries.length > 0) {
+    return entries.map(([k, val]) => `${k}: ${val}`).join(' • ');
+  }
+  return v.sku || 'Standard';
+}
+
+function mapSchemaAvailability(status: string): string {
+  switch (status) {
+    case 'in_stock':
+      return 'https://schema.org/InStock';
+    case 'made_to_order':
+      return 'https://schema.org/PreOrder';
+    case 'out_of_stock':
+      return 'https://schema.org/OutOfStock';
+    default:
+      return 'https://schema.org/LimitedAvailability';
+  }
+}
+
 export function ProductDetailPage() {
   const { slug = '' } = useParams();
-  const product = getProductBySlugLocal(slug);
+  const [product, setProduct] = useState<ProductDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [selectedImgIdx, setSelectedImgIdx] = useState(0);
+  const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
+  const [selectedAttrs, setSelectedAttrs] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    setSelectedImgIdx(0);
+    setSelectedVariantIdx(0);
+    setSelectedAttrs({});
+
+    apiFetch(`/api/products/${encodeURIComponent(slug)}`, { cache: 'no-store' })
+      .then(async (res) => {
+        if (res.status === 404) return null;
+        if (!res.ok) throw new Error('Failed to load product details from backend.');
+        return (await res.json()) as ProductDetail;
+      })
+      .then((data) => {
+        if (!cancelled) {
+          setProduct(data);
+          if (data?.variants && data.variants.length > 0) {
+            const defIdx = data.variants.findIndex((v) => v.isDefault);
+            const idx = defIdx >= 0 ? defIdx : 0;
+            setSelectedVariantIdx(idx);
+            setSelectedAttrs({ ...(data.variants[idx]?.attributes || {}) });
+          }
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Unable to fetch product details.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  const variants = product?.variants || [];
+
+  const variantAttributes = useMemo(() => {
+    if (variants.length === 0) return [];
+    const attrMap = new Map<string, string[]>();
+    for (const v of variants) {
+      for (const [k, val] of Object.entries(v.attributes || {})) {
+        if (!attrMap.has(k)) attrMap.set(k, []);
+        const list = attrMap.get(k)!;
+        if (!list.includes(val)) list.push(val);
+      }
+    }
+    return Array.from(attrMap.entries());
+  }, [variants]);
+
+  const activeVariant = useMemo(() => {
+    if (variants.length === 0) return null;
+    if (variantAttributes.length > 0) {
+      const exact = variants.find((v) => {
+        const entries = Object.entries(v.attributes || {});
+        return entries.length > 0 && entries.every(([k, val]) => selectedAttrs[k] === val);
+      });
+      if (exact) return exact;
+    }
+    return variants[selectedVariantIdx] || variants[0];
+  }, [variants, variantAttributes, selectedAttrs, selectedVariantIdx]);
+
+  function handleAttributeChange(attrName: string, nextVal: string) {
+    if (variants.length === 0) return;
+    const candidate = { ...selectedAttrs, [attrName]: nextVal };
+    const exactIdx = variants.findIndex((v) =>
+      Object.entries(v.attributes || {}).every(([k, val]) => candidate[k] === val)
+    );
+    if (exactIdx >= 0) {
+      setSelectedAttrs(candidate);
+      setSelectedVariantIdx(exactIdx);
+      return;
+    }
+    const fallbackIdx = variants.findIndex((v) => v.attributes?.[attrName] === nextVal);
+    if (fallbackIdx >= 0) {
+      setSelectedAttrs({ ...(variants[fallbackIdx].attributes || {}) });
+      setSelectedVariantIdx(fallbackIdx);
+    }
+  }
+
+  const effectiveSpecs = useMemo(() => {
+    if (!product) return [];
+    if (!activeVariant) return product.specifications;
+    const attrEntries = Object.entries(activeVariant.attributes || {});
+    if (attrEntries.length === 0) return product.specifications;
+    return product.specifications.map((spec) => {
+      const normalizedKey = spec.key.replace(/\s*-\s*$/, '').trim().toUpperCase();
+      for (const [attrName, attrVal] of attrEntries) {
+        if (normalizedKey === attrName.replace(/\s*-\s*$/, '').trim().toUpperCase()) {
+          return { ...spec, value: attrVal };
+        }
+      }
+      return spec;
+    });
+  }, [product, activeVariant]);
+
+  const activePrice = activeVariant
+    ? activeVariant.unitPrice ?? activeVariant.price ?? product?.unitPrice ?? null
+    : product?.unitPrice ?? null;
+  const activeSku = activeVariant?.sku || product?.sku || null;
+  const activeAvailabilityStatus =
+    activeVariant?.availabilityStatus || product?.availabilityStatus || 'enquire';
+  const activeVariantLabel = activeVariant ? formatVariantLabel(activeVariant) : null;
+
+  const primaryImageUrl = product?.images?.[0]?.url || '/images/cat-domestic.jpg';
 
   usePageMeta(
-    product ? `${product.name} — ${product.category.name}` : 'Product Not Found',
-    product?.shortDescription || 'View product specifications and enquiry options at Auro Water.',
-    product ? `/products/${product.slug}` : undefined
+    product
+      ? product.metaTitle || `${product.name} — ${product.category.name}`
+      : 'Product Details',
+    product?.metaDescription ||
+      product?.shortDescription ||
+      'View product specifications, configurations, and Cash on Delivery checkout options at Auro Water.',
+    product ? `/products/${product.slug}` : undefined,
+    { ogType: 'product', ogImage: primaryImageUrl }
   );
 
-  // Group specifications by spec.group for clean structured sections
   const groupedSpecs = useMemo(() => {
     if (!product) return [];
     const groups = new Map<string, Array<{ key: string; value: string }>>();
 
-    // Always include core General identifiers first
     const general: Array<{ key: string; value: string }> = [];
-    if (product.sku) general.push({ key: 'Product Code / SKU', value: product.sku });
+    if (activeSku) general.push({ key: 'Product Code / SKU', value: activeSku });
     if (product.modelNumber) general.push({ key: 'Model', value: product.modelNumber });
+    if (activeVariantLabel) general.push({ key: 'Selected Variant', value: activeVariantLabel });
     general.push({ key: 'Brand', value: product.brand.name });
     general.push({ key: 'Category', value: product.category.name });
     general.push({
       key: 'Availability',
-      value: getAvailabilityLabel(product.availabilityStatus).label,
+      value: getAvailabilityLabel(activeAvailabilityStatus).label,
     });
     groups.set('General', general);
 
-    for (const spec of product.specifications) {
+    for (const spec of effectiveSpecs) {
       const grp = spec.group || 'General';
       if (!groups.has(grp)) groups.set(grp, []);
       groups.get(grp)!.push({ key: spec.key, value: spec.value });
     }
 
     return Array.from(groups.entries());
-  }, [product]);
+  }, [product, activeSku, activeVariantLabel, activeAvailabilityStatus, effectiveSpecs]);
+
+  // AEO: Combine admin-supplied product FAQs with factual auto-derived FAQs from verified product fields
+  const productFaqs = useMemo(() => {
+    if (!product) return [];
+    const custom = Array.isArray(product.faqItems) ? product.faqItems : [];
+    if (custom.length > 0) return custom;
+
+    const derived: Array<{ question: string; answer: string }> = [];
+    derived.push({
+      question: `What is ${product.name} used for?`,
+      answer:
+        product.shortDescription ||
+        `${product.name} is a ${product.category.name} product from ${product.brand.name}${
+          product.useCases.length > 0 ? `, suited for ${product.useCases.join(', ')}` : ''
+        }.`,
+    });
+
+    if (variants.length > 0) {
+      derived.push({
+        question: `What variants or configurations are available for ${product.name}?`,
+        answer: `${product.name} is available in ${variants.length} configurations: ${variants
+          .map((v) => `${formatVariantLabel(v)}${v.sku ? ` (SKU ${v.sku})` : ''}`)
+          .join('; ')}.`,
+      });
+    }
+
+    derived.push({
+      question: `How can I order ${product.name} or confirm installation & warranty details?`,
+      answer: `You can add ${product.name} directly to your cart for Cash on Delivery (COD) checkout${
+        activePrice != null ? ` (listed at INR ${activePrice.toLocaleString('en-IN')})` : ''
+      }, or submit a product guidance enquiry to confirm site plumbing, spares compatibility, and warranty terms.`,
+    });
+
+    return derived;
+  }, [product, variants, activePrice]);
+
+  if (loading) {
+    return (
+      <div className="mx-auto flex max-w-[1440px] items-center justify-center px-4 py-24 text-sm text-slate-600">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0061FE]" aria-hidden="true" />
+        Loading product details from Neon database...
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-20 text-center">
+        <h1 className="font-display text-2xl font-bold text-slate-950">Unable to load product</h1>
+        <p className="mt-2 text-sm text-slate-600">{error}</p>
+        <Link
+          to="/products"
+          className="mt-6 inline-flex rounded-lg bg-[#0061FE] px-5 py-2.5 text-sm font-semibold text-white"
+        >
+          Back to Products
+        </Link>
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -64,12 +264,36 @@ export function ProductDetailPage() {
     );
   }
 
-  const availability = getAvailabilityLabel(product.availabilityStatus);
+  const availability = getAvailabilityLabel(activeAvailabilityStatus);
   const galleryImages =
     product.images.length > 0
       ? product.images
       : [{ id: 1, url: '/images/cat-domestic.jpg', alt: product.name, isPrimary: true }];
   const activeImage = galleryImages[selectedImgIdx] || galleryImages[0];
+
+  const pricedVariants = variants
+    .map((v) => v.unitPrice ?? v.price)
+    .filter((p): p is number => typeof p === 'number' && p > 0);
+
+  const offersJsonLd =
+    pricedVariants.length > 1
+      ? {
+          '@type': 'AggregateOffer',
+          priceCurrency: 'INR',
+          lowPrice: Math.min(...pricedVariants),
+          highPrice: Math.max(...pricedVariants),
+          offerCount: pricedVariants.length,
+          availability: mapSchemaAvailability(activeAvailabilityStatus),
+        }
+      : activePrice != null
+        ? {
+            '@type': 'Offer',
+            priceCurrency: 'INR',
+            price: activePrice,
+            availability: mapSchemaAvailability(activeAvailabilityStatus),
+            url: `${siteConfig.siteUrl}/products/${product.slug}`,
+          }
+        : undefined;
 
   const productJsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -77,19 +301,64 @@ export function ProductDetailPage() {
     name: product.name,
     description: product.description || product.shortDescription || product.name,
     category: product.category.name,
+    image: galleryImages.map((img) =>
+      img.url.startsWith('http') ? img.url : `${siteConfig.siteUrl}${img.url}`
+    ),
     brand: { '@type': 'Brand', name: product.brand.name },
-    ...(product.sku ? { sku: product.sku } : {}),
+    ...(activeSku ? { sku: activeSku } : {}),
     ...(product.modelNumber ? { mpn: product.modelNumber } : {}),
+    ...(offersJsonLd ? { offers: offersJsonLd } : {}),
+    ...(effectiveSpecs.length > 0
+      ? {
+          additionalProperty: effectiveSpecs.slice(0, 20).map((s) => ({
+            '@type': 'PropertyValue',
+            name: s.key,
+            value: s.value,
+          })),
+        }
+      : {}),
     url: `${siteConfig.siteUrl}/products/${product.slug}`,
+  };
+
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteConfig.siteUrl}/` },
+      { '@type': 'ListItem', position: 2, name: 'Products', item: `${siteConfig.siteUrl}/products` },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: product.category.name,
+        item: `${siteConfig.siteUrl}/categories/${product.category.slug}`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 4,
+        name: product.name,
+        item: `${siteConfig.siteUrl}/products/${product.slug}`,
+      },
+    ],
+  };
+
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: productFaqs.map((f) => ({
+      '@type': 'Question',
+      name: f.question,
+      acceptedAnswer: { '@type': 'Answer', text: f.answer },
+    })),
   };
 
   return (
     <>
       <JsonLd data={productJsonLd} />
+      <JsonLd data={breadcrumbJsonLd} />
+      <JsonLd data={faqJsonLd} />
 
-      {/* Breadcrumb Bar */}
-      <div className="bg-white">
-        <div className="mx-auto max-w-[1440px] px-4 pt-4 pb-1 sm:px-6 lg:px-8">
+      <div className="border-b border-slate-200 bg-slate-50/70">
+        <div className="mx-auto max-w-[1440px] px-4 py-3.5 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
             <Link to="/" className="hover:text-[#0061FE]">
               Home
@@ -108,13 +377,11 @@ export function ProductDetailPage() {
         </div>
       </div>
 
-      {/* Main Split Product Layout (Sticky Left Gallery + Scrollable Right Details) */}
-      <article className="mx-auto max-w-[1440px] px-4 pt-3 pb-8 sm:px-6 lg:px-8">
+      <article className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
         <div className="grid items-start gap-10 lg:grid-cols-12">
           {/* LEFT: Sticky Image Gallery + Cart & Wishlist Actions */}
           <div className="lg:sticky lg:top-32 lg:col-span-5">
             <div className="flex flex-col-reverse gap-3 sm:flex-row">
-              {/* Vertical Thumbnail Strip */}
               <div className="flex gap-2.5 sm:w-20 sm:flex-col">
                 {galleryImages.map((img, idx) => (
                   <button
@@ -133,7 +400,6 @@ export function ProductDetailPage() {
                 ))}
               </div>
 
-              {/* Main Image Frame */}
               <div className="relative flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <img
                   src={activeImage.url}
@@ -143,19 +409,27 @@ export function ProductDetailPage() {
               </div>
             </div>
 
-            {/* Action Buttons Below Gallery */}
             <div className="mt-5 space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              {activeVariantLabel && (
+                <div className="rounded-lg border border-[#0061FE]/20 bg-[#EEF4FF]/70 px-3 py-2 text-xs text-[#004AC4]">
+                  Selected Configuration: <strong>{activeVariantLabel}</strong>
+                </div>
+              )}
+
               <AddToCartButton
                 variant="full"
                 product={{
                   slug: product.slug,
                   name: product.name,
-                  sku: product.sku,
+                  sku: activeSku,
+                  variantId: activeVariant?.id ?? null,
+                  variantSku: activeVariant?.sku ?? null,
+                  variantLabel: activeVariantLabel,
                   categoryName: product.category.name,
                   brandName: product.brand.name,
                   imageUrl: activeImage.url,
                   imageAlt: activeImage.alt,
-                  unitPrice: product.unitPrice ?? null,
+                  unitPrice: activePrice,
                 }}
               />
 
@@ -164,12 +438,12 @@ export function ProductDetailPage() {
                 product={{
                   slug: product.slug,
                   name: product.name,
-                  sku: product.sku,
+                  sku: activeSku,
                   categoryName: product.category.name,
                   brandName: product.brand.name,
                   imageUrl: activeImage.url,
                   imageAlt: activeImage.alt,
-                  unitPrice: product.unitPrice ?? null,
+                  unitPrice: activePrice,
                 }}
               />
 
@@ -180,9 +454,8 @@ export function ProductDetailPage() {
             </div>
           </div>
 
-          {/* RIGHT: Product Header, Highlights, Overview, Grouped Specifications & Enquiry */}
+          {/* RIGHT: Product Header, Variants, AEO Quick Summary, Highlights, Overview & Specs */}
           <div className="space-y-8 lg:col-span-7">
-            {/* Title, Brand & Availability Header */}
             <div className="border-b border-slate-200 pb-6">
               <div className="flex flex-wrap items-center gap-3">
                 <Link
@@ -207,18 +480,23 @@ export function ProductDetailPage() {
                 {product.name}
               </h1>
 
-              {product.modelNumber && (
+              {(product.modelNumber || activeSku) && (
                 <p className="mt-1 text-sm font-medium text-[#8B8B8B]">
-                  Model: <span className="text-slate-700">{product.modelNumber}</span>
-                  {product.sku ? ` • Code: ${product.sku}` : ''}
+                  {product.modelNumber ? (
+                    <>
+                      Model: <span className="text-slate-700">{product.modelNumber}</span>
+                    </>
+                  ) : null}
+                  {product.modelNumber && activeSku ? ' • ' : ''}
+                  {activeSku ? `Code / SKU: ${activeSku}` : ''}
                 </p>
               )}
 
               <div className="mt-4 flex flex-wrap items-baseline gap-2">
-                {product.unitPrice != null ? (
+                {activePrice != null ? (
                   <>
                     <span className="font-display text-2xl font-bold text-[#172338]">
-                      ₹{product.unitPrice.toLocaleString('en-IN')}
+                      ₹{activePrice.toLocaleString('en-IN')}
                     </span>
                     <span className="text-xs font-medium text-[#007B16]">
                       (Inclusive of GST • COD available)
@@ -229,20 +507,119 @@ export function ProductDetailPage() {
                     <span className="font-display text-xl font-bold text-slate-900">
                       Price confirmed on enquiry / checkout
                     </span>
-                    <span className="text-xs font-medium text-[#8B8B8B]">
-                      (COD supported)
-                    </span>
+                    <span className="text-xs font-medium text-[#8B8B8B]">(COD supported)</span>
                   </>
                 )}
               </div>
+
+              {/* Interactive Variant Selector */}
+              {variants.length > 0 && (
+                <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
+                    <Layers className="h-4 w-4 text-[#0061FE]" aria-hidden="true" />
+                    <span>Select Configuration / Variant ({variants.length})</span>
+                  </div>
+                  {variantAttributes.length > 0 ? (
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      {variantAttributes.map(([attrName, options]) => {
+                        const fieldId = `variant-${attrName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+                        return (
+                          <div key={attrName}>
+                            <label
+                              htmlFor={fieldId}
+                              className="block text-xs font-semibold uppercase tracking-wide text-slate-600"
+                            >
+                              {attrName.replace(/\s*-\s*$/, '')}
+                            </label>
+                            <select
+                              id={fieldId}
+                              value={selectedAttrs[attrName] ?? options[0]}
+                              onChange={(e) => handleAttributeChange(attrName, e.target.value)}
+                              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 shadow-sm focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+                            >
+                              {options.map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {opt}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                      {variants.map((v, idx) => {
+                        const isSelected = idx === selectedVariantIdx;
+                        const label = formatVariantLabel(v);
+                        const vPrice = v.unitPrice ?? v.price;
+                        return (
+                          <button
+                            key={v.sku || idx}
+                            type="button"
+                            onClick={() => setSelectedVariantIdx(idx)}
+                            aria-pressed={isSelected}
+                            className={`flex flex-col items-start rounded-xl border p-3 text-left transition-all ${
+                              isSelected
+                                ? 'border-[#0061FE] bg-white ring-2 ring-[#0061FE]/20 shadow-sm'
+                                : 'border-slate-200 bg-white hover:border-[#0061FE]/40'
+                            }`}
+                          >
+                            <div className="flex w-full items-center justify-between gap-2">
+                              <span className="font-display text-sm font-bold text-slate-900">{label}</span>
+                              {vPrice != null && vPrice > 0 && (
+                                <span className="text-xs font-bold text-[#0061FE]">
+                                  ₹{vPrice.toLocaleString('en-IN')}
+                                </span>
+                              )}
+                            </div>
+                            {v.sku && (
+                              <span className="mt-1 font-mono text-[11px] text-slate-500">SKU: {v.sku}</span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
-            {/* Highlights Row (2-column label + bullet list) */}
+            {/* AEO Quick Answer Summary */}
+            <section
+              aria-label="Quick product summary"
+              className="rounded-2xl border border-[#0061FE]/15 bg-[#F7FAFF] p-5"
+            >
+              <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#0061FE]">
+                At a Glance
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-800">
+                {product.shortDescription ||
+                  `${product.name} by ${product.brand.name} is categorized under ${product.category.name}.`}
+              </p>
+              <dl className="mt-3 grid gap-3 border-t border-[#0061FE]/10 pt-3 text-xs sm:grid-cols-3">
+                <div>
+                  <dt className="font-semibold text-slate-500">Category</dt>
+                  <dd className="mt-0.5 font-semibold text-slate-900">{product.category.name}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-slate-500">Brand</dt>
+                  <dd className="mt-0.5 font-semibold text-slate-900">{product.brand.name}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-slate-500">Primary Applications</dt>
+                  <dd className="mt-0.5 font-semibold text-slate-900">
+                    {product.useCases.length > 0 ? product.useCases.slice(0, 3).join(', ') : product.category.name}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
             {(product.useCases.length > 0 || product.specifications.length > 0) && (
               <section className="grid gap-3 border-b border-slate-200 pb-6 sm:grid-cols-12">
                 <h2 className="text-sm font-semibold text-[#8B8B8B] sm:col-span-3">Highlights</h2>
                 <ul className="space-y-2 text-sm text-slate-800 sm:col-span-9">
-                  {product.specifications.map((spec) => (
+                  {effectiveSpecs.map((spec) => (
                     <li key={spec.id} className="flex items-start gap-2">
                       <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0061FE]" />
                       <span>
@@ -261,7 +638,6 @@ export function ProductDetailPage() {
               </section>
             )}
 
-            {/* Overview / Note Row */}
             {(product.description || product.shortDescription) && (
               <section className="grid gap-3 border-b border-slate-200 pb-6 sm:grid-cols-12">
                 <h2 className="text-sm font-semibold text-[#8B8B8B] sm:col-span-3">Overview</h2>
@@ -269,12 +645,13 @@ export function ProductDetailPage() {
                   {product.shortDescription && (
                     <p className="font-medium text-slate-900">{product.shortDescription}</p>
                   )}
-                  {product.description && <p className="whitespace-pre-line">{product.description}</p>}
+                  {product.description && (
+                    <p className="whitespace-pre-line">{product.description}</p>
+                  )}
                 </div>
               </section>
             )}
 
-            {/* Warranty & Service Row (Optional) */}
             {(product.warrantyDetails || product.serviceDetails) && (
               <section className="grid gap-4 sm:grid-cols-2">
                 {product.warrantyDetails && (
@@ -298,7 +675,6 @@ export function ProductDetailPage() {
               </section>
             )}
 
-            {/* Grouped Specifications Table Card */}
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
               <div className="border-b border-slate-200 bg-slate-50/80 px-6 py-4">
                 <h2 className="font-display text-xl font-bold text-slate-950">Specifications</h2>
@@ -325,10 +701,34 @@ export function ProductDetailPage() {
                 ))}
               </div>
             </section>
+
+            {/* AEO: Product Questions & Direct Answers */}
+            <section className="rounded-2xl border border-slate-200 bg-white p-6">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0061FE]">
+                <HelpCircle className="h-4 w-4" aria-hidden="true" />
+                <span>Product Questions &amp; Answers</span>
+              </div>
+              <h2 className="mt-1.5 font-display text-xl font-bold text-slate-950">
+                Frequently Asked Questions about {product.name}
+              </h2>
+              <div className="mt-4 space-y-3">
+                {productFaqs.map((faq) => (
+                  <details
+                    key={faq.question}
+                    open
+                    className="rounded-xl border border-slate-200 bg-slate-50/60 p-4"
+                  >
+                    <summary className="cursor-pointer font-display text-sm font-bold text-slate-900">
+                      {faq.question}
+                    </summary>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-600">{faq.answer}</p>
+                  </details>
+                ))}
+              </div>
+            </section>
           </div>
         </div>
 
-        {/* Related Products */}
         {product.relatedProducts.length > 0 && (
           <section className="mt-16 border-t border-slate-200 pt-12">
             <div className="mb-6 flex items-end justify-between gap-4">

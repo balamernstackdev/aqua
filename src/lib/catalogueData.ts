@@ -1,5 +1,5 @@
 import rawRows from '@/data/sampleCatalogue.json';
-import type { BrandSummary, CategorySummary, ProductDetail } from './types';
+import type { BrandSummary, CategorySummary, ProductDetail, ProductVariantOption } from './types';
 
 interface RawCsvRow {
   name: string;
@@ -20,6 +20,7 @@ interface RawCsvRow {
   image_alt: string;
   unit_price?: string;
   specifications: string;
+  variants?: ProductVariantOption[];
   is_featured: string;
   is_sample: string;
 }
@@ -75,7 +76,7 @@ const CATEGORY_COPY: Record<string, { short: string; full: string; image: string
   },
 };
 
-const BRAND_LOGOS: Record<string, string> = {
+export const BRAND_LOGOS: Record<string, string> = {
   misty: '/images/brands/misty.jpg',
   chrome: '/images/brands/chrome.jpg',
   merlin: '/images/brands/merlin.jpg',
@@ -180,6 +181,7 @@ function buildCatalogue() {
         isPrimary: idx === 0,
       })),
       specifications: specs,
+      variants: r.variants,
       relatedProducts: [],
     });
   }

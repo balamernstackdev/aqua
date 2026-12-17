@@ -3,9 +3,13 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
 export interface CartItem {
+  cartKey?: string;
   slug: string;
   name: string;
   sku: string | null;
+  variantId?: number | null;
+  variantSku?: string | null;
+  variantLabel?: string | null;
   categoryName: string;
   brandName: string;
   imageUrl: string;
@@ -14,12 +18,17 @@ export interface CartItem {
   quantity: number;
 }
 
+export function getCartItemKey(item: Pick<CartItem, 'cartKey' | 'slug' | 'variantSku'>): string {
+  if (item.cartKey) return item.cartKey;
+  return item.variantSku ? `${item.slug}::${item.variantSku}` : item.slug;
+}
+
 interface CartContextValue {
   items: CartItem[];
   totalItems: number;
   addItem: (item: Omit<CartItem, 'quantity'>, quantity?: number) => void;
-  updateQuantity: (slug: string, quantity: number) => void;
-  removeItem: (slug: string) => void;
+  updateQuantity: (cartKeyOrSlug: string, quantity: number) => void;
+  removeItem: (cartKeyOrSlug: string) => void;
   clearCart: () => void;
 }
 
@@ -57,28 +66,39 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   function addItem(item: Omit<CartItem, 'quantity'>, quantity = 1) {
     const qty = Math.max(1, Math.min(500, quantity));
+    const key = getCartItemKey(item);
+    const normalizedItem: CartItem = { ...item, cartKey: key, quantity: qty };
+
     setItems((prev) => {
-      const existing = prev.find((i) => i.slug === item.slug);
+      const existing = prev.find((i) => getCartItemKey(i) === key);
       if (existing) {
         return prev.map((i) =>
-          i.slug === item.slug ? { ...i, quantity: Math.min(500, i.quantity + qty) } : i
+          getCartItemKey(i) === key ? { ...i, quantity: Math.min(500, i.quantity + qty) } : i
         );
       }
-      return [...prev, { ...item, quantity: qty }];
+      return [...prev, normalizedItem];
     });
   }
 
-  function updateQuantity(slug: string, quantity: number) {
+  function updateQuantity(cartKeyOrSlug: string, quantity: number) {
     if (quantity <= 0) {
-      removeItem(slug);
+      removeItem(cartKeyOrSlug);
       return;
     }
     const qty = Math.min(500, quantity);
-    setItems((prev) => prev.map((i) => (i.slug === slug ? { ...i, quantity: qty } : i)));
+    setItems((prev) =>
+      prev.map((i) =>
+        getCartItemKey(i) === cartKeyOrSlug || i.slug === cartKeyOrSlug
+          ? { ...i, quantity: qty }
+          : i
+      )
+    );
   }
 
-  function removeItem(slug: string) {
-    setItems((prev) => prev.filter((i) => i.slug !== slug));
+  function removeItem(cartKeyOrSlug: string) {
+    setItems((prev) =>
+      prev.filter((i) => getCartItemKey(i) !== cartKeyOrSlug && i.slug !== cartKeyOrSlug)
+    );
   }
 
   function clearCart() {

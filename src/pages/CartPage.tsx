@@ -1,12 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Banknote, Heart, Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
-import { useCart } from '@/context/CartContext';
+import { getCartItemKey, useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { usePageMeta } from '@/lib/usePageMeta';
 
 export function CartPage() {
-  usePageMeta('Your Cart & Wishlist', 'Review your cart and saved wishlist items, then proceed to Cash on Delivery checkout.', '/cart');
+  usePageMeta('Your Cart & Wishlist', 'Review your cart and saved wishlist items, then proceed to Cash on Delivery checkout.', '/cart', { noIndex: true });
   const { items, totalItems, addItem, updateQuantity, removeItem, clearCart } = useCart();
   const { items: wishlistItems, removeFromWishlist, clearWishlist } = useWishlist();
 
@@ -67,16 +67,18 @@ export function CartPage() {
       ) : (
         <div className="mt-8 grid gap-8 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-8">
-            {items.map((item) => (
+            {items.map((item) => {
+              const itemKey = getCartItemKey(item);
+              return (
               <div
-                key={item.slug}
+                key={itemKey}
                 className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center"
               >
                 <Link
                   to={`/products/${item.slug}`}
                   className="h-24 w-32 shrink-0 overflow-hidden rounded-xl bg-slate-50"
                 >
-                  <img src={item.imageUrl} alt={item.imageAlt} className="h-full w-full object-cover" />
+                  <img src={item.imageUrl} alt={item.imageAlt} className="h-full w-full object-contain" />
                 </Link>
 
                 <div className="min-w-0 flex-1">
@@ -87,9 +89,14 @@ export function CartPage() {
                   >
                     {item.name}
                   </Link>
+                  {item.variantLabel && (
+                    <p className="mt-0.5 inline-flex rounded bg-[#EEF4FF] px-2 py-0.5 text-[11px] font-semibold text-[#0061FE]">
+                      {item.variantLabel}
+                    </p>
+                  )}
                   <p className="mt-0.5 text-xs text-[#8B8B8B]">
                     Brand: {item.brandName}
-                    {item.sku ? ` • SKU: ${item.sku}` : ''}
+                    {(item.variantSku || item.sku) ? ` • SKU: ${item.variantSku || item.sku}` : ''}
                   </p>
                   <p className="mt-1.5 text-xs font-medium text-slate-700">
                     {item.unitPrice != null
@@ -102,7 +109,7 @@ export function CartPage() {
                   <div className="inline-flex items-center rounded-lg border border-slate-300 bg-white">
                     <button
                       type="button"
-                      onClick={() => updateQuantity(item.slug, item.quantity - 1)}
+                      onClick={() => updateQuantity(itemKey, item.quantity - 1)}
                       aria-label={`Decrease quantity of ${item.name}`}
                       className="px-2.5 py-2 text-slate-600 hover:bg-slate-50"
                     >
@@ -113,7 +120,7 @@ export function CartPage() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => updateQuantity(item.slug, item.quantity + 1)}
+                      onClick={() => updateQuantity(itemKey, item.quantity + 1)}
                       aria-label={`Increase quantity of ${item.name}`}
                       className="px-2.5 py-2 text-slate-600 hover:bg-slate-50"
                     >
@@ -123,7 +130,7 @@ export function CartPage() {
 
                   <button
                     type="button"
-                    onClick={() => removeItem(item.slug)}
+                    onClick={() => removeItem(itemKey)}
                     aria-label={`Remove ${item.name}`}
                     className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-orange-50 hover:text-[#FF4208]"
                   >
@@ -131,7 +138,8 @@ export function CartPage() {
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           <aside className="lg:col-span-4">

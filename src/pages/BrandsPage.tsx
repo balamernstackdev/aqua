@@ -1,16 +1,77 @@
-import React from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
-import { catalogueStore, getBrandBySlugLocal } from '@/lib/catalogueData';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Loader2, Search, X } from 'lucide-react';
+import { useCatalogue } from '@/context/CatalogueContext';
+import { apiFetch } from '@/lib/api';
+import { siteConfig } from '@/lib/config';
+import { matchesProductQuery, matchesTokens } from '@/lib/search';
+import type { BrandSummary, ProductCardItem } from '@/lib/types';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { ProductCard } from '@/components/ProductCard';
+import { BrandCard } from '@/components/BrandCard';
 import { BrandLogo } from '@/components/BrandLogo';
+import { DEFAULT_PAGE_SIZE, Pagination, paginateItems, useUrlPage } from '@/components/Pagination';
+import { JsonLd } from '@/components/JsonLd';
 
 export function BrandsPage() {
   usePageMeta('Catalogue Brands', 'Browse brands listed in the Auro Water catalogue.', '/brands');
+  const { brands, loading, error, reload } = useCatalogue();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [brandQuery, setBrandQuery] = useState(searchParams.get('q') || '');
+  const { rawPage, setPage } = useUrlPage();
+
+  useEffect(() => {
+    setBrandQuery(searchParams.get('q') || '');
+  }, [searchParams]);
+
+  const filteredBrands = useMemo(() => {
+    if (!brandQuery.trim()) return brands;
+    return brands.filter((b) =>
+      matchesTokens(`${b.name} ${b.description || ''}`, brandQuery)
+    );
+  }, [brands, brandQuery]);
+
+  const {
+    pageItems: visibleBrands,
+    currentPage,
+    totalPages,
+    totalItems,
+    rangeStart,
+    rangeEnd,
+  } = paginateItems(filteredBrands, rawPage, DEFAULT_PAGE_SIZE);
+
+  function updateBrandListQuery(nextQ: string) {
+    setBrandQuery(nextQ);
+    const params = new URLSearchParams(searchParams);
+    if (nextQ.trim()) {
+      params.set('q', nextQ);
+    } else {
+      params.delete('q');
+    }
+    params.delete('page');
+    setSearchParams(params, { replace: true });
+  }
+
+  const brandsJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Auro Water Catalogue Brands',
+    url: `${siteConfig.siteUrl}/brands`,
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: brands.length,
+      itemListElement: brands.map((b, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: b.name,
+        url: `${siteConfig.siteUrl}/brands/${b.slug}`,
+      })),
+    },
+  };
 
   return (
     <>
+      <JsonLd data={brandsJsonLd} />
       <section className="bg-white">
         <div className="mx-auto max-w-[1440px] px-4 pt-5 pb-2 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="mb-2 text-xs text-slate-500">
@@ -26,56 +87,153 @@ export function BrandsPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1440px] px-4 pt-3 pb-8 sm:px-6 lg:px-8">
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {catalogueStore.brands.map((brand) => (
-            <Link
-              key={brand.slug}
-              to={`/brands/${brand.slug}`}
-              className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:-translate-y-0.5 hover:border-[#0061FE]/40 hover:shadow-card"
+      <section className="mx-auto max-w-[1440px] px-4 pt-3 pb-10 sm:px-6 lg:px-8">
+        {loading ? (
+          <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-16 text-sm text-slate-600">
+            <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0061FE]" aria-hidden="true" />
+            Loading brands from database...
+          </div>
+        ) : error ? (
+          <div className="rounded-2xl border border-orange-200 bg-orange-50 p-6 text-center text-sm text-slate-700">
+            <p>{error}</p>
+            <button
+              type="button"
+              onClick={() => void reload()}
+              className="mt-3 rounded-lg bg-[#0061FE] px-4 py-2 text-xs font-semibold text-white"
             >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <BrandLogo
-                    slug={brand.slug}
-                    name={brand.name}
-                    logoUrl={brand.logoUrl}
-                    logoAlt={brand.logoAlt}
-                    size="md"
-                  />
-                  <div className="min-w-0">
-                    <h2 className="truncate font-display text-base font-bold text-slate-900 group-hover:text-[#0061FE]">
-                      {brand.name}
-                    </h2>
-                    <span className="mt-0.5 inline-block rounded-full bg-[#EEF4FF] px-2 py-0.5 text-[11px] font-semibold text-[#0061FE]">
-                      {brand.productCount} items
-                    </span>
-                  </div>
-                </div>
+              Retry
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-slate-600">
+                {totalItems === 0 ? (
+                  <>Showing <strong className="text-slate-900">0</strong> brands.</>
+                ) : (
+                  <>
+                    Showing <strong className="text-slate-900">{rangeStart}–{rangeEnd}</strong> of{' '}
+                    <strong className="text-slate-900">{totalItems}</strong> brands.
+                  </>
+                )}
+              </p>
+
+              <div className="relative w-full sm:max-w-xs">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  type="text"
+                  aria-label="Search brands"
+                  value={brandQuery}
+                  onChange={(e) => updateBrandListQuery(e.target.value)}
+                  placeholder="Search brands..."
+                  className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+                />
+                {brandQuery && (
+                  <button
+                    type="button"
+                    onClick={() => updateBrandListQuery('')}
+                    aria-label="Clear brand search"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
               </div>
-              {brand.description && (
-                <p className="mt-3.5 text-sm leading-relaxed text-slate-600">{brand.description}</p>
-              )}
-              <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-semibold text-[#0061FE]">
-                View products <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </span>
-            </Link>
-          ))}
-        </div>
+            </div>
+
+            {visibleBrands.length === 0 ? (
+              <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center text-sm text-slate-600">
+                <p>No brands match &ldquo;{brandQuery.trim()}&rdquo;.</p>
+                <button
+                  type="button"
+                  onClick={() => updateBrandListQuery('')}
+                  className="mt-3 rounded-lg bg-[#0061FE] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004AC4]"
+                >
+                  Clear Search
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {visibleBrands.map((brand) => (
+                    <BrandCard key={brand.slug} brand={brand} />
+                  ))}
+                </div>
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  totalItems={totalItems}
+                  rangeStart={rangeStart}
+                  rangeEnd={rangeEnd}
+                  onPageChange={(p) => setPage(p)}
+                  itemLabel="brands"
+                />
+              </>
+            )}
+          </>
+        )}
       </section>
     </>
   );
 }
 
+type BrandDetailData = BrandSummary & { products: ProductCardItem[] };
+
 export function BrandDetailPage() {
   const { slug = '' } = useParams();
-  const brand = getBrandBySlugLocal(slug);
+  const [brand, setBrand] = useState<BrandDetailData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [localQuery, setLocalQuery] = useState(searchParams.get('q') || '');
+  const { rawPage, setPage } = useUrlPage();
+
+  useEffect(() => {
+    setLocalQuery(searchParams.get('q') || '');
+  }, [searchParams]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    apiFetch(`/api/brands/${encodeURIComponent(slug)}`, { cache: 'no-store' })
+      .then((res) => (res.ok ? (res.json() as Promise<BrandDetailData>) : null))
+      .then((data) => {
+        if (!cancelled) setBrand(data);
+      })
+      .catch(() => {
+        if (!cancelled) setBrand(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
 
   usePageMeta(
-    brand ? `${brand.name} — Water Treatment Products` : 'Brand Not Found',
+    brand ? `${brand.name} — Water Treatment Products` : 'Brand Details',
     brand?.description || 'Explore products by brand at Auro Water.',
     brand ? `/brands/${brand.slug}` : undefined
   );
+
+  const filteredBrandProducts = useMemo(() => {
+    const items = brand?.products ?? [];
+    if (!localQuery.trim()) return items;
+    return items.filter((p) => matchesProductQuery(p, localQuery));
+  }, [brand?.products, localQuery]);
+
+  if (loading) {
+    return (
+      <div className="mx-auto flex max-w-[1440px] items-center justify-center px-4 py-24 text-sm text-slate-600">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0061FE]" aria-hidden="true" />
+        Loading brand products from Neon database...
+      </div>
+    );
+  }
 
   if (!brand) {
     return (
@@ -91,8 +249,50 @@ export function BrandDetailPage() {
     );
   }
 
+  const brandJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        name: `${brand.name} Water Treatment Products`,
+        description: brand.description || `Explore ${brand.name} products on Auro Water.`,
+        url: `${siteConfig.siteUrl}/brands/${brand.slug}`,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteConfig.siteUrl}/` },
+          { '@type': 'ListItem', position: 2, name: 'Brands', item: `${siteConfig.siteUrl}/brands` },
+          { '@type': 'ListItem', position: 3, name: brand.name, item: `${siteConfig.siteUrl}/brands/${brand.slug}` },
+        ],
+      },
+    ],
+  };
+
+  const {
+    pageItems: visibleProducts,
+    currentPage,
+    totalPages,
+    totalItems,
+    rangeStart,
+    rangeEnd,
+  } = paginateItems(filteredBrandProducts, rawPage, DEFAULT_PAGE_SIZE);
+
+  function updateBrandProductQuery(nextQ: string) {
+    setLocalQuery(nextQ);
+    const params = new URLSearchParams(searchParams);
+    if (nextQ.trim()) {
+      params.set('q', nextQ);
+    } else {
+      params.delete('q');
+    }
+    params.delete('page');
+    setSearchParams(params, { replace: true });
+  }
+
   return (
     <>
+      <JsonLd data={brandJsonLd} />
       <section className="bg-white">
         <div className="mx-auto max-w-[1440px] px-4 pt-5 pb-2 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="mb-2 text-xs text-slate-500">
@@ -128,12 +328,92 @@ export function BrandDetailPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1440px] px-4 pt-3 pb-8 sm:px-6 lg:px-8">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {brand.products.map((product) => (
-            <ProductCard key={product.slug} product={product} />
-          ))}
+      <section className="mx-auto max-w-[1440px] px-4 pt-3 pb-10 sm:px-6 lg:px-8">
+        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-slate-600">
+            {totalItems === 0 ? (
+              <>
+                Showing <strong className="text-slate-900">0</strong> products under {brand.name}.
+              </>
+            ) : (
+              <>
+                Showing <strong className="text-slate-900">{rangeStart}–{rangeEnd}</strong> of{' '}
+                <strong className="text-slate-900">{totalItems}</strong> products under {brand.name}.
+              </>
+            )}
+          </p>
+
+          <div className="relative w-full sm:max-w-xs">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              aria-label={`Search ${brand.name} products`}
+              value={localQuery}
+              onChange={(e) => updateBrandProductQuery(e.target.value)}
+              placeholder={`Search ${brand.name} products...`}
+              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+            />
+            {localQuery && (
+              <button
+                type="button"
+                onClick={() => updateBrandProductQuery('')}
+                aria-label="Clear brand product search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
+        {visibleProducts.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center text-sm text-slate-600">
+            <p>
+              {localQuery.trim()
+                ? `No ${brand.name} products match "${localQuery.trim()}".`
+                : 'No products are currently listed under this brand.'}
+            </p>
+            {localQuery.trim() && (
+              <button
+                type="button"
+                onClick={() => updateBrandProductQuery('')}
+                className="mt-3 rounded-lg bg-[#0061FE] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004AC4]"
+              >
+                Clear Search
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {visibleProducts.map((product) => (
+                <ProductCard key={product.slug} product={product} />
+              ))}
+            </div>
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              rangeStart={rangeStart}
+              rangeEnd={rangeEnd}
+              onPageChange={(p) => setPage(p)}
+              itemLabel="products"
+            />
+          </>
+        )}
+
+        <section className="mt-10 rounded-2xl border border-slate-200 bg-slate-50/70 p-6">
+          <h2 className="font-display text-lg font-bold text-slate-950">
+            About {brand.name} in the Auro Water Catalogue
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+            Auro Water lists {brand.products.length} verified product models under{' '}
+            <strong>{brand.name}</strong>. Select any item above to view technical specifications,
+            available configurations, Cash on Delivery (COD) checkout, or request sizing guidance.
+          </p>
+        </section>
       </section>
     </>
   );

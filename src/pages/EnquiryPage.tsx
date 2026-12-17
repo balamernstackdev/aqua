@@ -1,7 +1,22 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { EnquiryForm } from '@/components/EnquiryForm';
+import { JsonLd } from '@/components/JsonLd';
+import { siteConfig } from '@/lib/config';
 import { usePageMeta } from '@/lib/usePageMeta';
+
+const ENQUIRY_FAQS = [
+  {
+    question: 'What details help Auro Water recommend the right water purifier or RO plant?',
+    answer:
+      'Share your raw water source (borewell, municipal, or tanker), approximate daily water usage or LPH capacity, and city/area so we can match compatible systems and pre-treatment stages.',
+  },
+  {
+    question: 'Can I request replacement spares or membrane sizing guidance?',
+    answer:
+      'Yes. Mention your existing purifier model or filter housing/membrane size (such as 10-inch, 20-inch, 1812, 4040, or 8040) and our team will confirm compatible spares.',
+  },
+];
 
 export function EnquiryPage() {
   usePageMeta(
@@ -10,8 +25,28 @@ export function EnquiryPage() {
     '/enquiry'
   );
 
+  const enquiryJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'ContactPage',
+        name: 'Get Product Guidance from Auro Water',
+        url: `${siteConfig.siteUrl}/enquiry`,
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: ENQUIRY_FAQS.map((f) => ({
+          '@type': 'Question',
+          name: f.question,
+          acceptedAnswer: { '@type': 'Answer', text: f.answer },
+        })),
+      },
+    ],
+  };
+
   return (
     <section className="water-mesh-bg border-b border-slate-200">
+      <JsonLd data={enquiryJsonLd} />
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
         <nav aria-label="Breadcrumb" className="mb-3 text-xs text-slate-500">
           <Link to="/" className="hover:text-[#0061FE]">Home</Link>
@@ -27,6 +62,15 @@ export function EnquiryPage() {
         <div className="mt-8">
           <EnquiryForm sourcePage="/enquiry" />
         </div>
+
+        <div className="mt-10 grid gap-4 sm:grid-cols-2">
+          {ENQUIRY_FAQS.map((faq) => (
+            <div key={faq.question} className="rounded-2xl border border-slate-200 bg-white p-5">
+              <h2 className="font-display text-sm font-bold text-slate-900">{faq.question}</h2>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{faq.answer}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -36,22 +80,34 @@ export function PolicyPage({ type }: { type: 'privacy' | 'terms' | 'notice' }) {
   const map = {
     privacy: {
       title: 'Privacy Policy',
+      path: '/privacy-policy',
       body: 'Information submitted through Auro Water enquiry, checkout, B2B, and account forms is stored in PostgreSQL strictly to fulfill your request and provide product guidance. Update this policy with your legal entity details prior to production launch.',
     },
     terms: {
       title: 'Terms of Use',
+      path: '/terms',
       body: 'Exact system sizing, pricing, availability, warranty terms, and installation scope are confirmed directly by Auro Water following your order or enquiry.',
     },
     notice: {
       title: 'Catalogue & Sample Data Notice',
-      body: 'The catalogue is pre-populated with 64 clearly labelled sample records across 8 categories and 8 sample brands. Replace them with verified inventory using the CSV importer documented in README.md.',
+      path: '/catalogue-notice',
+      body: 'The catalogue is pre-populated with clearly labelled sample records alongside verified inventory. Administrators can manage all products, variants, categories, and brands from the Admin Console or CSV importer.',
     },
   }[type];
 
-  usePageMeta(map.title, map.body);
+  usePageMeta(map.title, map.body, map.path);
+
+  const pageJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: map.title,
+    description: map.body,
+    url: `${siteConfig.siteUrl}${map.path}`,
+  };
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
+      <JsonLd data={pageJsonLd} />
       <nav aria-label="Breadcrumb" className="mb-4 text-xs text-slate-500">
         <Link to="/" className="hover:text-[#0061FE]">Home</Link>
         <span className="mx-2">/</span>

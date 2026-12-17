@@ -8,6 +8,9 @@ interface AddToCartButtonProps {
     slug: string;
     name: string;
     sku: string | null;
+    variantId?: number | null;
+    variantSku?: string | null;
+    variantLabel?: string | null;
     categoryName: string;
     brandName: string;
     imageUrl: string;
@@ -27,7 +30,10 @@ export function AddToCartButton({ product, variant = 'compact' }: AddToCartButto
       {
         slug: product.slug,
         name: product.name,
-        sku: product.sku,
+        sku: product.variantSku || product.sku,
+        variantId: product.variantId ?? null,
+        variantSku: product.variantSku ?? null,
+        variantLabel: product.variantLabel ?? null,
         categoryName: product.categoryName,
         brandName: product.brandName,
         imageUrl: product.imageUrl,

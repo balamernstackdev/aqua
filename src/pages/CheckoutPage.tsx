@@ -8,8 +8,9 @@ import {
   ShoppingCart,
   UserCheck,
 } from 'lucide-react';
-import { useCart } from '@/context/CartContext';
+import { getCartItemKey, useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
+import { apiFetch } from '@/lib/api';
 import { usePageMeta } from '@/lib/usePageMeta';
 
 interface PlacedOrderResult {
@@ -20,7 +21,7 @@ interface PlacedOrderResult {
 }
 
 export function CheckoutPage() {
-  usePageMeta('Final Checkout (COD)', 'Complete your Auro Water order with Cash on Delivery (COD) or B2B Proforma Invoice.', '/checkout');
+  usePageMeta('Final Checkout (COD)', 'Complete your Auro Water order with Cash on Delivery (COD) or B2B Proforma Invoice.', '/checkout', { noIndex: true });
 
   const { items, totalItems, clearCart } = useCart();
   const { user, refreshAuth } = useAuth();
@@ -59,7 +60,7 @@ export function CheckoutPage() {
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/orders', {
+      const res = await apiFetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -76,7 +77,10 @@ export function CheckoutPage() {
           items: items.map((i) => ({
             productSlug: i.slug,
             productName: i.name,
-            sku: i.sku,
+            sku: i.variantSku || i.sku,
+            variantId: i.variantId ?? null,
+            variantSku: i.variantSku ?? null,
+            variantLabel: i.variantLabel ?? null,
             quantity: i.quantity,
           })),
         }),
@@ -425,10 +429,16 @@ export function CheckoutPage() {
               <h2 className="font-display text-lg font-bold text-slate-900">Items ({totalItems})</h2>
               <ul className="mt-4 divide-y divide-slate-100">
                 {items.map((item) => (
-                  <li key={item.slug} className="flex items-start justify-between gap-3 py-3 text-sm">
+                  <li key={getCartItemKey(item)} className="flex items-start justify-between gap-3 py-3 text-sm">
                     <div className="min-w-0">
                       <p className="font-semibold text-slate-900">{item.name}</p>
-                      <p className="text-xs text-[#8B8B8B]">Qty: {item.quantity}</p>
+                      {item.variantLabel && (
+                        <p className="text-[11px] font-medium text-[#0061FE]">{item.variantLabel}</p>
+                      )}
+                      <p className="text-xs text-[#8B8B8B]">
+                        Qty: {item.quantity}
+                        {(item.variantSku || item.sku) ? ` • SKU: ${item.variantSku || item.sku}` : ''}
+                      </p>
                     </div>
                     <span className="shrink-0 text-xs font-medium text-slate-700">
                       {item.unitPrice != null

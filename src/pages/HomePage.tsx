@@ -6,14 +6,15 @@ import {
   Droplets,
   Filter,
   HelpCircle,
+  Loader2,
   ShieldCheck,
 } from 'lucide-react';
-import { catalogueStore } from '@/lib/catalogueData';
+import { useCatalogue } from '@/context/CatalogueContext';
 import { HOMEPAGE_FAQS } from '@/lib/config';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { HeroSlider } from '@/components/HeroSlider';
 import { ProductCard } from '@/components/ProductCard';
-import { BrandLogo } from '@/components/BrandLogo';
+// import { BrandCard } from '@/components/BrandCard';
 import { JsonLd } from '@/components/JsonLd';
 
 export function HomePage() {
@@ -23,8 +24,38 @@ export function HomePage() {
     '/'
   );
 
-  const { categories, brands, products } = catalogueStore;
+  const { categories, products, loading, error, reload } = useCatalogue();
   const featuredProducts = products.filter((p) => p.isFeatured).slice(0, 8);
+
+  /* Brand listing temporarily hidden on homepage
+  const { brands } = useCatalogue();
+  */
+
+  const siteUrl = (import.meta.env.VITE_SITE_URL || 'http://localhost:5172').replace(/\/+$/, '');
+
+  const orgAndSiteJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        name: 'Auro Water',
+        url: siteUrl,
+        logo: `${siteUrl}/images/hero-water.jpg`,
+        description:
+          'Water purification and treatment product catalogue covering domestic RO systems, UV/UF purifiers, commercial and industrial RO plants, water softeners, dispensers, and filtration spares.',
+      },
+      {
+        '@type': 'WebSite',
+        name: 'Auro Water',
+        url: siteUrl,
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${siteUrl}/products?q={search_term_string}`,
+          'query-input': 'required name=search_term_string',
+        },
+      },
+    ],
+  };
 
   const faqJsonLd = {
     '@context': 'https://schema.org',
@@ -38,6 +69,7 @@ export function HomePage() {
 
   return (
     <>
+      <JsonLd data={orgAndSiteJsonLd} />
       <JsonLd data={faqJsonLd} />
 
       {/* 1. HERO SLIDING BANNER */}
@@ -63,95 +95,92 @@ export function HomePage() {
           </Link>
         </div>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {categories.map((cat) => (
-            <Link
-              key={cat.slug}
-              to={`/categories/${cat.slug}`}
-              className="group flex flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0061FE]/40 hover:shadow-card"
+        {loading ? (
+          <div className="mt-6 flex items-center justify-center rounded-xl border border-slate-200 bg-white py-12 text-sm text-slate-600">
+            <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0061FE]" aria-hidden="true" />
+            Loading categories from database...
+          </div>
+        ) : error ? (
+          <div className="mt-6 rounded-xl border border-orange-200 bg-orange-50 p-6 text-center text-sm text-slate-700">
+            <p>{error}</p>
+            <button
+              type="button"
+              onClick={() => void reload()}
+              className="mt-3 rounded-lg bg-[#0061FE] px-4 py-2 text-xs font-semibold text-white"
             >
-              <div className="relative flex h-36 w-full items-center justify-center overflow-hidden border-b border-slate-100 bg-white p-2">
-                <img
-                  src={cat.imageUrl || '/images/cat-domestic.jpg'}
-                  alt={cat.imageAlt}
-                  loading="lazy"
-                  className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.04]"
-                />
-                <span className="absolute bottom-2 right-2 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-semibold text-slate-800 shadow-sm">
-                  {cat.productCount} {cat.productCount === 1 ? 'item' : 'items'}
-                </span>
-              </div>
-              <div className="flex flex-1 flex-col p-3.5">
-                <h3 className="font-display text-sm font-bold text-slate-900 group-hover:text-[#0061FE]">
-                  {cat.name}
-                </h3>
-                {cat.shortDescription && (
-                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600">
-                    {cat.shortDescription}
-                  </p>
-                )}
-                <span className="mt-auto inline-flex items-center gap-1 pt-2.5 text-xs font-semibold text-[#0061FE]">
-                  Explore category <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
+              Retry
+            </button>
+          </div>
+        ) : (
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {categories.map((cat) => (
+              <Link
+                key={cat.slug}
+                to={`/categories/${cat.slug}`}
+                className="group flex flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0061FE]/40 hover:shadow-card"
+              >
+                <div className="relative flex h-36 w-full items-center justify-center overflow-hidden border-b border-slate-100 bg-white p-2">
+                  <img
+                    src={cat.imageUrl || '/images/cat-domestic.jpg'}
+                    alt={cat.imageAlt}
+                    loading="lazy"
+                    className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.04]"
+                  />
+                  <span className="absolute bottom-2 right-2 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-semibold text-slate-800 shadow-sm">
+                    {cat.productCount} {cat.productCount === 1 ? 'item' : 'items'}
+                  </span>
+                </div>
+                <div className="flex flex-1 flex-col p-3.5">
+                  <h3 className="font-display text-sm font-bold text-slate-900 group-hover:text-[#0061FE]">
+                    {cat.name}
+                  </h3>
+                  {cat.shortDescription && (
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                      {cat.shortDescription}
+                    </p>
+                  )}
+                  <span className="mt-auto inline-flex items-center gap-1 pt-2.5 text-xs font-semibold text-[#0061FE]">
+                    Explore category <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
-      {/* 3. BRAND LISTING */}
-      <section className="bg-slate-50/70">
-        <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      {/* 3. BRAND LISTING (temporarily hidden on homepage)
+      <section aria-labelledby="browse-by-brand-heading" className="border-y border-[#0061FE]/10 bg-[#F7FAFF]">
+        <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-9 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#009B1C]">
-                Browse by Brand
+              <p className="text-xs font-bold uppercase tracking-wider text-[#009B1C]">
+                BROWSE BY BRAND
               </p>
-              <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+              <h2
+                id="browse-by-brand-heading"
+                className="mt-1.5 font-display text-2xl font-bold tracking-tight text-[#172338] sm:text-3xl"
+              >
                 Brands in the Catalogue
               </h2>
             </div>
             <Link
               to="/brands"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0061FE] hover:text-[#004AC4]"
+              className="inline-flex w-fit items-center gap-1.5 rounded-lg text-sm font-semibold text-[#0061FE] transition-colors hover:text-[#004AC4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-2"
             >
               <span>All brands</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {brands.map((brand) => (
-              <Link
-                key={brand.slug}
-                to={`/brands/${brand.slug}`}
-                className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5 transition-all hover:border-[#0061FE]/40 hover:shadow-sm"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <BrandLogo
-                    slug={brand.slug}
-                    name={brand.name}
-                    logoUrl={brand.logoUrl}
-                    logoAlt={brand.logoAlt}
-                    size="sm"
-                  />
-                  <div className="min-w-0">
-                    <h3 className="truncate font-display text-sm font-bold text-slate-900 group-hover:text-[#0061FE]">
-                      {brand.name}
-                    </h3>
-                    <p className="mt-0.5 text-xs text-[#8B8B8B]">
-                      {brand.productCount} {brand.productCount === 1 ? 'product' : 'products'}
-                    </p>
-                  </div>
-                </div>
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EEF4FF] text-[#0061FE] transition-colors group-hover:bg-[#0061FE] group-hover:text-white">
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </span>
-              </Link>
+              <BrandCard key={brand.slug} brand={brand} />
             ))}
           </div>
         </div>
       </section>
+      */}
 
       {/* 4. FEATURED PRODUCTS PREVIEW */}
       <section className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
@@ -173,11 +202,18 @@ export function HomePage() {
           </Link>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {featuredProducts.map((product) => (
-            <ProductCard key={product.slug} product={product} />
-          ))}
-        </div>
+        {loading ? (
+          <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white py-12 text-sm text-slate-600">
+            <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0061FE]" aria-hidden="true" />
+            Loading featured products...
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {featuredProducts.map((product) => (
+              <ProductCard key={product.slug} product={product} />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* 5. BUYING GUIDANCE */}
@@ -243,6 +279,53 @@ export function HomePage() {
                 Verify standard consumable sizes (10/20-inch cartridges, 1812/4040/8040 membranes)
                 so routine maintenance stays simple.
               </p>
+            </div>
+          </div>
+
+          {/* AEO Quick Selection Matrix */}
+          <div className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <div className="border-b border-slate-200 bg-slate-50/80 px-6 py-3.5">
+              <h3 className="font-display text-base font-bold text-slate-900">
+                Quick Water Treatment Selection Matrix
+              </h3>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-slate-200 text-left text-xs sm:text-sm">
+                <thead className="bg-slate-50/50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th className="px-5 py-3">Water Source &amp; Condition</th>
+                    <th className="px-5 py-3">Recommended Technology</th>
+                    <th className="px-5 py-3">Typical Capacity</th>
+                    <th className="px-5 py-3">Key Consumables / Pre-Treatment</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  <tr>
+                    <td className="px-5 py-3 font-semibold text-slate-900">Borewell / Tanker (High TDS &gt; 300 ppm)</td>
+                    <td className="px-5 py-3">Reverse Osmosis (RO)</td>
+                    <td className="px-5 py-3">12–15 LPH (Home) / 25–8000 LPH (Commercial)</td>
+                    <td className="px-5 py-3">Sediment, Carbon, 80 GPD / 4040 / 8040 Membranes</td>
+                  </tr>
+                  <tr>
+                    <td className="px-5 py-3 font-semibold text-slate-900">Municipal Supply (Low TDS &lt; 200 ppm)</td>
+                    <td className="px-5 py-3">UV / Ultrafiltration (UF) / Gravity</td>
+                    <td className="px-5 py-3">Point-of-use &amp; Countertop</td>
+                    <td className="px-5 py-3">Hollow-fiber UF membrane, inline carbon</td>
+                  </tr>
+                  <tr>
+                    <td className="px-5 py-3 font-semibold text-slate-900">Hard Water Scaling / High Iron</td>
+                    <td className="px-5 py-3">Water Softener / Iron Removal Vessel</td>
+                    <td className="px-5 py-3">Whole-house &amp; Industrial Vessels</td>
+                    <td className="px-5 py-3">FRP vessels, softening resin, multiport valves</td>
+                  </tr>
+                  <tr>
+                    <td className="px-5 py-3 font-semibold text-slate-900">Workplaces, Schools &amp; Clinics</td>
+                    <td className="px-5 py-3">Hot/Normal/Cold Dispensers &amp; SS Coolers</td>
+                    <td className="px-5 py-3">25–150 LPH Storage Coolers</td>
+                    <td className="px-5 py-3">LLDPE / SS 304 tanks, inline or RO integration</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </div>

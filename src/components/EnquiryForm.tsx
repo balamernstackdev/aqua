@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { CheckCircle2, AlertCircle, Send, MessageCircle } from 'lucide-react';
+import { apiFetch } from '@/lib/api';
 import { getWhatsAppHref, INTENDED_USE_OPTIONS } from '@/lib/config';
 
 interface EnquiryFormProps {
@@ -81,7 +82,7 @@ export function EnquiryForm({
     setServerMessage('');
 
     try {
-      const response = await fetch('/api/enquiries', {
+      const response = await apiFetch('/api/enquiries', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

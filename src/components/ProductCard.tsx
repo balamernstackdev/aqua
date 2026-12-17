@@ -38,6 +38,11 @@ export function ProductCard({ product }: ProductCardProps) {
               Sample Record
             </span>
           )}
+          {(product.variantCount ?? 0) > 0 && (
+            <span className="rounded-md bg-[#EEF4FF]/95 px-1.5 py-0.5 text-[10px] font-semibold text-[#0061FE] backdrop-blur-sm">
+              {product.variantCount} Variants
+            </span>
+          )}
         </div>
         <div className="absolute right-2.5 top-2.5 z-10">
           <WishlistButton
@@ -91,9 +96,11 @@ export function ProductCard({ product }: ProductCardProps) {
           </p>
         )}
 
-        {product.unitPrice != null && (
+        {(product.unitPrice != null || product.minVariantPrice != null) && (
           <p className="mt-2 font-display text-base font-bold text-[#172338]">
-            ₹{product.unitPrice.toLocaleString('en-IN')}{' '}
+            {product.unitPrice != null
+              ? `₹${product.unitPrice.toLocaleString('en-IN')}`
+              : `From ₹${product.minVariantPrice!.toLocaleString('en-IN')}`}{' '}
             <span className="text-[11px] font-normal text-[#8B8B8B]">(Incl. GST)</span>
           </p>
         )}
@@ -117,7 +124,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 brandName: product.brand.name,
                 imageUrl: product.primaryImage?.url || '/images/cat-domestic.jpg',
                 imageAlt: product.primaryImage?.alt || product.name,
-                unitPrice: product.unitPrice ?? null,
+                unitPrice: product.unitPrice ?? product.minVariantPrice ?? null,
               }}
             />
           </div>
