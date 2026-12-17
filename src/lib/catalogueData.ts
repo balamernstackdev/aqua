@@ -18,6 +18,7 @@ interface RawCsvRow {
   service_details: string;
   image_url: string;
   image_alt: string;
+  unit_price?: string;
   specifications: string;
   is_featured: string;
   is_sample: string;
@@ -74,6 +75,13 @@ const CATEGORY_COPY: Record<string, { short: string; full: string; image: string
   },
 };
 
+const BRAND_LOGOS: Record<string, string> = {
+  misty: '/images/brands/misty.jpg',
+  chrome: '/images/brands/chrome.jpg',
+  merlin: '/images/brands/merlin.jpg',
+  wave: '/images/brands/wave.jpg',
+};
+
 function buildCatalogue() {
   const rows = rawRows as RawCsvRow[];
   const catMap = new Map<string, CategorySummary>();
@@ -104,14 +112,17 @@ function buildCatalogue() {
     cat.productCount += 1;
 
     if (!brandMap.has(r.brand_slug)) {
+      const brandIsSample = r.is_sample === 'true';
       brandMap.set(r.brand_slug, {
         id: brandId++,
         name: r.brand_name,
         slug: r.brand_slug,
-        description: `Sample catalogue brand placeholder (${r.brand_name}). Replace with verified brand details when importing real inventory.`,
-        logoUrl: null,
+        description: brandIsSample
+          ? `Sample catalogue brand placeholder (${r.brand_name}). Replace with verified brand details when importing real inventory.`
+          : `Browse ${r.brand_name} water purification systems and spares available at Auro Water.`,
+        logoUrl: BRAND_LOGOS[r.brand_slug] || null,
         logoAlt: r.brand_name,
-        isSample: r.is_sample === 'true',
+        isSample: brandIsSample,
         productCount: 0,
       });
     }
@@ -133,8 +144,13 @@ function buildCatalogue() {
       })
       .filter((s) => s.key && s.value);
 
-    const imageUrl = r.image_url || '/images/cat-domestic.jpg';
+    const imageUrls = (r.image_url || '/images/cat-domestic.jpg')
+      .split('|')
+      .map((u) => u.trim())
+      .filter(Boolean);
+    const primaryUrl = imageUrls[0] || '/images/cat-domestic.jpg';
     const imageAlt = r.image_alt || r.name;
+    const parsedPrice = r.unit_price && !Number.isNaN(Number(r.unit_price)) ? Number(r.unit_price) : null;
 
     products.push({
       id: prodId++,
@@ -143,6 +159,7 @@ function buildCatalogue() {
       sku: r.sku || null,
       modelNumber: r.model_number || null,
       shortDescription: r.short_description || null,
+      unitPrice: parsedPrice,
       description: r.description || null,
       useCases: (r.use_cases || '')
         .split('|')
@@ -155,8 +172,13 @@ function buildCatalogue() {
       isSample: r.is_sample === 'true',
       category: { id: cat.id, name: cat.name, slug: cat.slug },
       brand: { id: brand.id, name: brand.name, slug: brand.slug },
-      primaryImage: { url: imageUrl, alt: imageAlt },
-      images: [{ id: 1, url: imageUrl, alt: imageAlt, isPrimary: true }],
+      primaryImage: { url: primaryUrl, alt: imageAlt },
+      images: imageUrls.map((url, idx) => ({
+        id: idx + 1,
+        url,
+        alt: idx === 0 ? imageAlt : `${r.name} — view ${idx + 1}`,
+        isPrimary: idx === 0,
+      })),
       specifications: specs,
       relatedProducts: [],
     });

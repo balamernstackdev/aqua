@@ -15,7 +15,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { label: 'All Products', to: '/products', highlighted: true },
   { label: 'Home Purifiers', to: '/products?segment=domestic' },
-  { label: 'Commercial Systems', to: '/categories/commercial-industrial-ro' },
+  { label: 'Commercial Systems', to: '/products?segment=commercial' },
   { label: 'Filters & Parts', to: '/products?segment=spares' },
   { label: 'Brands', to: '/brands' },
   { label: 'Help', to: '/#faq', isHelpAnchor: true },
@@ -76,20 +76,14 @@ export function Header() {
       {/* Row 1: White utility bar (Logo, Search, Account, Cart, Guidance CTA) */}
       <div className="border-b border-slate-200/80">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-3 sm:gap-5 sm:px-6 lg:gap-8 lg:px-8">
-          {/* Left: Auro Water Logo & Subtitle */}
+          {/* Left: Auro Water Logo Icon */}
           <Link
             to="/"
-            className="flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-2 sm:gap-3"
+            aria-label="Auro Water home"
+            title="Auro Water"
+            className="flex shrink-0 items-center rounded-xl p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-2"
           >
-            <BrandMark className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
-            <div className="leading-tight">
-              <span className="block font-display text-base font-bold tracking-tight text-[#172338] sm:text-lg">
-                Auro Water
-              </span>
-              <span className="block text-[11px] font-medium tracking-wide text-slate-500">
-                Water Treatment Catalogue
-              </span>
-            </div>
+            <BrandMark className="h-11 w-11 shrink-0 sm:h-12 sm:w-12" />
           </Link>
 
           {/* Center: Wide Desktop Search Field */}

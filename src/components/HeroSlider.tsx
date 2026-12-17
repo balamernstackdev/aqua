@@ -19,7 +19,7 @@ const SLIDES: HeroSlide[] = [
   {
     image: '/images/banner-1.jpg',
     imageAlt: 'Auro Water multi-stage pre-filtration, water softeners, UV sterilizers, and drinking water stations',
-    href: '/categories/water-softeners-treatment',
+    href: '/products',
     label: 'Explore Water Softeners and Treatment Systems',
   },
   {
@@ -31,7 +31,7 @@ const SLIDES: HeroSlide[] = [
   {
     image: '/images/banner-4.jpg',
     imageAlt: 'Auro Water gravity filter pitchers, tap purifiers, wall-mount purifiers, and countertop hot and cold dispensers',
-    href: '/categories/domestic-water-purifiers',
+    href: '/products?segment=domestic',
     label: 'Explore Domestic Water Purifiers and Countertop Dispensers',
   },
 ];
@@ -68,7 +68,7 @@ export function HeroSlider() {
         Auro Water — Domestic, Commercial and Industrial Water Purification Catalogue
       </h1>
 
-      <div className="mx-auto max-w-[1440px] px-4 py-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-4 pt-4 sm:px-6 lg:px-8">
         <div className="group relative aspect-[16/5] max-h-[600px] min-h-[180px] w-full overflow-hidden rounded-2xl shadow-card">
           {SLIDES.map((slide, idx) => (
             <Link

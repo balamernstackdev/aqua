@@ -14,50 +14,50 @@ export function CategoriesPage() {
 
   return (
     <>
-      <section className="border-b border-slate-200 bg-slate-50/70">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="mb-3 text-xs text-slate-500">
+      <section className="bg-white">
+        <div className="mx-auto max-w-[1440px] px-4 pt-5 pb-2 sm:px-6 lg:px-8">
+          <nav aria-label="Breadcrumb" className="mb-2 text-xs text-slate-500">
             <Link to="/" className="hover:text-[#0061FE]">
               Home
             </Link>
             <span className="mx-2">/</span>
             <span className="font-medium text-slate-900">Categories</span>
           </nav>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
             Water Treatment Product Categories
           </h1>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="mx-auto max-w-[1440px] px-4 pt-3 pb-8 sm:px-6 lg:px-8">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {catalogueStore.categories.map((cat) => (
             <Link
               key={cat.slug}
               to={`/categories/${cat.slug}`}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all hover:-translate-y-0.5 hover:border-[#0061FE]/40 hover:shadow-card"
+              className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition-all hover:-translate-y-0.5 hover:border-[#0061FE]/40 hover:shadow-card"
             >
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-50">
+              <div className="relative flex h-40 w-full items-center justify-center overflow-hidden border-b border-slate-100 bg-white p-2">
                 <img
                   src={cat.imageUrl || '/images/cat-domestic.jpg'}
                   alt={cat.imageAlt}
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
                 />
-                <span className="absolute bottom-3 right-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-slate-800 shadow-sm">
+                <span className="absolute bottom-2.5 right-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-slate-800 shadow-sm">
                   {cat.productCount} {cat.productCount === 1 ? 'product' : 'products'}
                 </span>
               </div>
-              <div className="flex flex-1 flex-col p-5">
-                <h2 className="font-display text-lg font-bold text-slate-900 group-hover:text-[#0061FE]">
+              <div className="flex flex-1 flex-col p-4">
+                <h2 className="font-display text-base font-bold text-slate-900 group-hover:text-[#0061FE]">
                   {cat.name}
                 </h2>
                 {cat.shortDescription && (
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
                     {cat.shortDescription}
                   </p>
                 )}
-                <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-semibold text-[#0061FE]">
-                  Browse {cat.name} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <span className="mt-auto inline-flex items-center gap-1.5 pt-3 text-xs font-semibold text-[#0061FE]">
+                  Browse {cat.name} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
               </div>
             </Link>
@@ -94,9 +94,9 @@ export function CategoryDetailPage() {
 
   return (
     <>
-      <section className="border-b border-slate-200 bg-slate-50/70">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="mb-3 text-xs text-slate-500">
+      <section className="bg-white">
+        <div className="mx-auto max-w-[1440px] px-4 pt-5 pb-2 sm:px-6 lg:px-8">
+          <nav aria-label="Breadcrumb" className="mb-2 text-xs text-slate-500">
             <Link to="/" className="hover:text-[#0061FE]">
               Home
             </Link>
@@ -110,11 +110,11 @@ export function CategoryDetailPage() {
 
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div className="max-w-3xl">
-              <h1 className="font-display text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+              <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
                 {category.name}
               </h1>
               {(category.description || category.shortDescription) && (
-                <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
                   {category.description || category.shortDescription}
                 </p>
               )}
@@ -129,12 +129,12 @@ export function CategoryDetailPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <p className="mb-6 text-sm text-slate-600">
+      <section className="mx-auto max-w-[1440px] px-4 pt-3 pb-8 sm:px-6 lg:px-8">
+        <p className="mb-4 text-sm text-slate-600">
           Showing <strong className="text-slate-900">{category.products.length}</strong> products in{' '}
           {category.name}.
         </p>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {category.products.map((product) => (
             <ProductCard key={product.slug} product={product} />
           ))}

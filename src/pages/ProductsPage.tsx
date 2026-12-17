@@ -321,8 +321,8 @@ export function ProductsPage() {
 
   return (
     <>
-      <section className="border-b border-slate-200 bg-slate-50/70">
-        <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
+      <section className="bg-white">
+        <div className="mx-auto max-w-[1440px] px-4 pt-5 pb-2 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="mb-2 text-xs text-slate-500">
             <Link to="/" className="hover:text-[#0061FE]">
               Home
@@ -330,21 +330,21 @@ export function ProductsPage() {
             <span className="mx-2">/</span>
             <span className="font-medium text-slate-900">Products</span>
           </nav>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
             Auro Water Product Catalogue
           </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-slate-600">
             Filter all {catalogueStore.products.length} water treatment systems and spares by
             category, brand, capacity, and availability.
           </p>
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-[1440px] px-4 pt-3 pb-8 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-12">
           {/* Desktop Left Filter Sidebar */}
           <aside className="hidden lg:col-span-3 lg:block">
-            <div className="sticky top-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="sticky top-32 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               {FilterPanel}
             </div>
           </aside>
@@ -476,7 +476,7 @@ export function ProductsPage() {
               </div>
             ) : (
               <>
-                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
                   {visibleProducts.map((product) => (
                     <ProductCard key={product.slug} product={product} />
                   ))}

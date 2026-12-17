@@ -11,22 +11,22 @@ export function BrandsPage() {
 
   return (
     <>
-      <section className="border-b border-slate-200 bg-slate-50/70">
-        <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="mb-3 text-xs text-slate-500">
+      <section className="bg-white">
+        <div className="mx-auto max-w-[1440px] px-4 pt-5 pb-2 sm:px-6 lg:px-8">
+          <nav aria-label="Breadcrumb" className="mb-2 text-xs text-slate-500">
             <Link to="/" className="hover:text-[#0061FE]">
               Home
             </Link>
             <span className="mx-2">/</span>
             <span className="font-medium text-slate-900">Brands</span>
           </nav>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
             Catalogue Brands
           </h1>
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-[1440px] px-4 pt-3 pb-8 sm:px-6 lg:px-8">
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {catalogueStore.brands.map((brand) => (
             <Link
@@ -93,9 +93,9 @@ export function BrandDetailPage() {
 
   return (
     <>
-      <section className="border-b border-slate-200 bg-slate-50/70">
-        <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="mb-3 text-xs text-slate-500">
+      <section className="bg-white">
+        <div className="mx-auto max-w-[1440px] px-4 pt-5 pb-2 sm:px-6 lg:px-8">
+          <nav aria-label="Breadcrumb" className="mb-2 text-xs text-slate-500">
             <Link to="/" className="hover:text-[#0061FE]">
               Home
             </Link>
@@ -106,20 +106,20 @@ export function BrandDetailPage() {
             <span className="mx-2">/</span>
             <span className="font-medium text-slate-900">{brand.name}</span>
           </nav>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3.5">
             <BrandLogo
               slug={brand.slug}
               name={brand.name}
               logoUrl={brand.logoUrl}
               logoAlt={brand.logoAlt}
-              size="lg"
+              size="md"
             />
             <div>
-              <h1 className="font-display text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+              <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
                 {brand.name}
               </h1>
               {brand.description && (
-                <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">
+                <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-600">
                   {brand.description}
                 </p>
               )}
@@ -128,8 +128,8 @@ export function BrandDetailPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="mx-auto max-w-[1440px] px-4 pt-3 pb-8 sm:px-6 lg:px-8">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {brand.products.map((product) => (
             <ProductCard key={product.slug} product={product} />
           ))}

@@ -10,6 +10,54 @@ interface BrandLogoProps {
 
 function renderSampleGlyph(slug: string, name: string) {
   switch (slug) {
+    case 'misty':
+      return (
+        <svg viewBox="0 0 40 40" fill="none" className="h-full w-full" aria-hidden="true">
+          <rect width="40" height="40" rx="10" fill="#EEF4FF" />
+          <path d="M11 26V14l9 8 9-8v12" stroke="#0061FE" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="20" cy="28" r="2.2" fill="#009B1C" />
+        </svg>
+      );
+    case 'wave':
+      return (
+        <svg viewBox="0 0 40 40" fill="none" className="h-full w-full" aria-hidden="true">
+          <rect width="40" height="40" rx="10" fill="#ECFDF0" />
+          <path d="M8 17c4-3 8-3 12 0s8 3 12 0" stroke="#0061FE" strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M8 24c4-3 8-3 12 0s8 3 12 0" stroke="#009B1C" strokeWidth="3.2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'merlin':
+      return (
+        <svg viewBox="0 0 40 40" fill="none" className="h-full w-full" aria-hidden="true">
+          <rect width="40" height="40" rx="10" fill="#EEF4FF" />
+          <path d="M20 8C20 8 11 18.2 11 24a9 9 0 1 0 18 0c0-5.8-9-16-9-16Z" fill="#0061FE" />
+          <path d="M15.5 26.5v-6l4.5 4 4.5-4v6" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'chrome':
+      return (
+        <svg viewBox="0 0 40 40" fill="none" className="h-full w-full" aria-hidden="true">
+          <rect width="40" height="40" rx="10" fill="#EEF4FF" />
+          <circle cx="20" cy="20" r="10" stroke="#0061FE" strokeWidth="3.2" />
+          <path d="M24.5 15.5a6.5 6.5 0 1 0 0 9" stroke="#009B1C" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+      );
+    case 'tekleen':
+      return (
+        <svg viewBox="0 0 40 40" fill="none" className="h-full w-full" aria-hidden="true">
+          <rect width="40" height="40" rx="10" fill="#EEF4FF" />
+          <path d="M11 13h18M20 13v15" stroke="#0061FE" strokeWidth="3.2" strokeLinecap="round" />
+          <circle cx="27" cy="25" r="2.5" fill="#009B1C" />
+        </svg>
+      );
+    case 'aqua-brand':
+      return (
+        <svg viewBox="0 0 40 40" fill="none" className="h-full w-full" aria-hidden="true">
+          <rect width="40" height="40" rx="10" fill="#EEF4FF" />
+          <path d="M20 8C20 8 11 18.2 11 24a9 9 0 1 0 18 0c0-5.8-9-16-9-16Z" fill="#0061FE" />
+          <circle cx="20" cy="24" r="3.5" fill="#FFFFFF" />
+        </svg>
+      );
     case 'aquacore-sample':
       return (
         <svg viewBox="0 0 40 40" fill="none" className="h-full w-full" aria-hidden="true">
@@ -99,19 +147,29 @@ function renderSampleGlyph(slug: string, name: string) {
   }
 }
 
-export function BrandLogo({ slug, name, logoUrl, logoAlt, size = 'md' }: BrandLogoProps) {
-  const sizeClass =
-    size === 'lg' ? 'h-14 w-14' : size === 'sm' ? 'h-10 w-10' : 'h-12 w-12';
+const BRAND_IMAGE_LOGOS: Record<string, string> = {
+  misty: '/images/brands/misty.jpg',
+  chrome: '/images/brands/chrome.jpg',
+  merlin: '/images/brands/merlin.jpg',
+  wave: '/images/brands/wave.jpg',
+};
 
-  if (logoUrl) {
+export function BrandLogo({ slug, name, logoUrl, logoAlt, size = 'md' }: BrandLogoProps) {
+  const resolvedLogoUrl = logoUrl || BRAND_IMAGE_LOGOS[slug] || null;
+  const glyphSizeClass =
+    size === 'lg' ? 'h-14 w-14' : size === 'sm' ? 'h-10 w-10' : 'h-12 w-12';
+  const imageSizeClass =
+    size === 'lg' ? 'h-14 w-24' : size === 'sm' ? 'h-10 w-16' : 'h-12 w-20';
+
+  if (resolvedLogoUrl) {
     return (
       <div
-        className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 ${sizeClass}`}
+        className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white px-2 py-1 ${imageSizeClass}`}
       >
-        <img src={logoUrl} alt={logoAlt || name} className="h-full w-full object-contain" />
+        <img src={resolvedLogoUrl} alt={logoAlt || name} className="h-full w-full object-contain" />
       </div>
     );
   }
 
-  return <div className={`shrink-0 ${sizeClass}`}>{renderSampleGlyph(slug, name)}</div>;
+  return <div className={`shrink-0 ${glyphSizeClass}`}>{renderSampleGlyph(slug, name)}</div>;
 }

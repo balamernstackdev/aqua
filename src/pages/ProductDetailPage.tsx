@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Banknote, CheckCircle2, MessageSquare, Shield, Wrench } from 'lucide-react';
+import { Banknote, CheckCircle2, Shield, Wrench } from 'lucide-react';
 import { getProductBySlugLocal } from '@/lib/catalogueData';
 import { getAvailabilityLabel, siteConfig } from '@/lib/config';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { AddToCartButton } from '@/components/AddToCartButton';
 import { BrandLogo } from '@/components/BrandLogo';
-import { EnquiryForm } from '@/components/EnquiryForm';
+import { WishlistButton } from '@/components/WishlistButton';
 import { ProductCard } from '@/components/ProductCard';
 import { JsonLd } from '@/components/JsonLd';
 
@@ -88,8 +88,8 @@ export function ProductDetailPage() {
       <JsonLd data={productJsonLd} />
 
       {/* Breadcrumb Bar */}
-      <div className="border-b border-slate-200 bg-slate-50/70">
-        <div className="mx-auto max-w-[1440px] px-4 py-3.5 sm:px-6 lg:px-8">
+      <div className="bg-white">
+        <div className="mx-auto max-w-[1440px] px-4 pt-4 pb-1 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
             <Link to="/" className="hover:text-[#0061FE]">
               Home
@@ -109,10 +109,10 @@ export function ProductDetailPage() {
       </div>
 
       {/* Main Split Product Layout (Sticky Left Gallery + Scrollable Right Details) */}
-      <article className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
+      <article className="mx-auto max-w-[1440px] px-4 pt-3 pb-8 sm:px-6 lg:px-8">
         <div className="grid items-start gap-10 lg:grid-cols-12">
-          {/* LEFT: Sticky Image Gallery + Primary CTAs */}
-          <div className="lg:sticky lg:top-24 lg:col-span-5">
+          {/* LEFT: Sticky Image Gallery + Cart & Wishlist Actions */}
+          <div className="lg:sticky lg:top-32 lg:col-span-5">
             <div className="flex flex-col-reverse gap-3 sm:flex-row">
               {/* Vertical Thumbnail Strip */}
               <div className="flex gap-2.5 sm:w-20 sm:flex-col">
@@ -135,11 +135,6 @@ export function ProductDetailPage() {
 
               {/* Main Image Frame */}
               <div className="relative flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                {product.sku && (
-                  <span className="absolute left-4 top-4 z-10 rounded-md bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-700">
-                    {product.sku}
-                  </span>
-                )}
                 <img
                   src={activeImage.url}
                   alt={activeImage.alt}
@@ -160,16 +155,23 @@ export function ProductDetailPage() {
                   brandName: product.brand.name,
                   imageUrl: activeImage.url,
                   imageAlt: activeImage.alt,
+                  unitPrice: product.unitPrice ?? null,
                 }}
               />
 
-              <a
-                href="#product-enquiry"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#009B1C] bg-white px-5 py-3 text-sm font-semibold text-[#007B16] transition-colors hover:bg-[#009B1C] hover:text-white"
-              >
-                <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                <span>Enquire About This Product</span>
-              </a>
+              <WishlistButton
+                variant="full"
+                product={{
+                  slug: product.slug,
+                  name: product.name,
+                  sku: product.sku,
+                  categoryName: product.category.name,
+                  brandName: product.brand.name,
+                  imageUrl: activeImage.url,
+                  imageAlt: activeImage.alt,
+                  unitPrice: product.unitPrice ?? null,
+                }}
+              />
 
               <div className="flex items-center justify-center gap-2 pt-1 text-xs font-medium text-slate-600">
                 <Banknote className="h-4 w-4 text-[#009B1C]" aria-hidden="true" />
@@ -213,12 +215,25 @@ export function ProductDetailPage() {
               )}
 
               <div className="mt-4 flex flex-wrap items-baseline gap-2">
-                <span className="font-display text-xl font-bold text-slate-900">
-                  Price confirmed on enquiry / checkout
-                </span>
-                <span className="text-xs font-medium text-[#8B8B8B]">
-                  (GST invoice &amp; COD supported)
-                </span>
+                {product.unitPrice != null ? (
+                  <>
+                    <span className="font-display text-2xl font-bold text-[#172338]">
+                      ₹{product.unitPrice.toLocaleString('en-IN')}
+                    </span>
+                    <span className="text-xs font-medium text-[#007B16]">
+                      (Inclusive of GST • COD available)
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="font-display text-xl font-bold text-slate-900">
+                      Price confirmed on enquiry / checkout
+                    </span>
+                    <span className="text-xs font-medium text-[#8B8B8B]">
+                      (COD supported)
+                    </span>
+                  </>
+                )}
               </div>
             </div>
 
@@ -310,17 +325,6 @@ export function ProductDetailPage() {
                 ))}
               </div>
             </section>
-
-            {/* Product Enquiry Form */}
-            <div id="product-enquiry" className="scroll-mt-24">
-              <EnquiryForm
-                compact
-                selectedProduct={{ id: product.id, slug: product.slug, name: product.name }}
-                sourcePage={`/products/${product.slug}`}
-                heading="Enquire About This Product"
-                subheading="Confirm pricing, exact configuration, and availability for your location."
-              />
-            </div>
           </div>
         </div>
 

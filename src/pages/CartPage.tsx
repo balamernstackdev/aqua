@@ -1,12 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Banknote, Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
+import { ArrowRight, Banknote, Heart, Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { useWishlist } from '@/context/WishlistContext';
 import { usePageMeta } from '@/lib/usePageMeta';
 
 export function CartPage() {
-  usePageMeta('Your Cart', 'Review selected Auro Water products and proceed to Cash on Delivery checkout.', '/cart');
-  const { items, totalItems, updateQuantity, removeItem, clearCart } = useCart();
+  usePageMeta('Your Cart & Wishlist', 'Review your cart and saved wishlist items, then proceed to Cash on Delivery checkout.', '/cart');
+  const { items, totalItems, addItem, updateQuantity, removeItem, clearCart } = useCart();
+  const { items: wishlistItems, removeFromWishlist, clearWishlist } = useWishlist();
 
   const allPriced = items.length > 0 && items.every((i) => i.unitPrice != null);
   const subtotal = allPriced
@@ -14,20 +16,23 @@ export function CartPage() {
     : null;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
       <nav aria-label="Breadcrumb" className="mb-3 text-xs text-slate-500">
         <Link to="/" className="hover:text-[#0061FE]">
           Home
         </Link>
         <span className="mx-2">/</span>
-        <span className="font-medium text-slate-900">Cart</span>
+        <span className="font-medium text-slate-900">Cart &amp; Wishlist</span>
       </nav>
 
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-6">
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-slate-950">Your Cart</h1>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-slate-950">
+            Your Cart
+          </h1>
           <p className="mt-1 text-sm text-slate-600">
-            {totalItems} {totalItems === 1 ? 'item' : 'items'} selected for checkout.
+            {totalItems} {totalItems === 1 ? 'item' : 'items'} in cart
+            {wishlistItems.length > 0 ? ` • ${wishlistItems.length} saved in wishlist` : ''}.
           </p>
         </div>
         {items.length > 0 && (
@@ -42,13 +47,13 @@ export function CartPage() {
       </div>
 
       {items.length === 0 ? (
-        <div className="mt-10 rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
+        <div className="mt-10 rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EEF4FF] text-[#0061FE]">
             <ShoppingCart className="h-6 w-6" aria-hidden="true" />
           </div>
           <h2 className="mt-4 font-display text-xl font-bold text-slate-900">Your cart is empty</h2>
           <p className="mt-1.5 text-sm text-slate-600">
-            Browse domestic RO units, industrial plants, or filtration spares to add items.
+            Browse domestic RO units, industrial plants, or filtration spares—or move an item from your wishlist below.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link
@@ -57,14 +62,6 @@ export function CartPage() {
             >
               Browse Products
             </Link>
-            {/* B2B temporarily disabled
-            <Link
-              to="/b2b"
-              className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 hover:border-[#0061FE]"
-            >
-              Explore B2B Services
-            </Link>
-            */}
           </div>
         </div>
       ) : (
@@ -173,6 +170,100 @@ export function CartPage() {
           </aside>
         </div>
       )}
+
+      {/* Saved Wishlist Inside Cart Page */}
+      <section id="wishlist" className="mt-14 border-t border-slate-200 pt-10">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-50 text-[#FF4208]">
+              <Heart className="h-5 w-5 fill-[#FF4208]" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="font-display text-xl font-bold text-slate-950">
+                Saved in Wishlist ({wishlistItems.length})
+              </h2>
+              <p className="text-xs text-slate-600">
+                Move saved products straight into your cart whenever you are ready to check out.
+              </p>
+            </div>
+          </div>
+
+          {wishlistItems.length > 0 && (
+            <button
+              type="button"
+              onClick={clearWishlist}
+              className="text-xs font-semibold text-slate-500 hover:text-[#FF4208]"
+            >
+              Clear wishlist
+            </button>
+          )}
+        </div>
+
+        {wishlistItems.length === 0 ? (
+          <div className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center text-sm text-slate-600">
+            No products saved in your wishlist yet. Click the heart icon on any product card or
+            product page to save it here.
+          </div>
+        ) : (
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {wishlistItems.map((wItem) => (
+              <div
+                key={wItem.slug}
+                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+              >
+                <div className="flex gap-3.5">
+                  <Link
+                    to={`/products/${wItem.slug}`}
+                    className="h-20 w-24 shrink-0 overflow-hidden rounded-xl bg-slate-50"
+                  >
+                    <img
+                      src={wItem.imageUrl}
+                      alt={wItem.imageAlt}
+                      className="h-full w-full object-cover"
+                    />
+                  </Link>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-semibold text-[#0061FE]">{wItem.categoryName}</p>
+                    <Link
+                      to={`/products/${wItem.slug}`}
+                      className="mt-0.5 line-clamp-2 font-display text-sm font-bold text-slate-900 hover:text-[#0061FE]"
+                    >
+                      {wItem.name}
+                    </Link>
+                    <p className="mt-1 text-xs font-semibold text-[#172338]">
+                      {wItem.unitPrice != null
+                        ? `₹${wItem.unitPrice.toLocaleString('en-IN')}`
+                        : 'Price on enquiry'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      addItem(wItem, 1);
+                      removeFromWishlist(wItem.slug);
+                    }}
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#0061FE] px-3 py-2 text-xs font-semibold text-white hover:bg-[#004AC4]"
+                  >
+                    <ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Move to Cart</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeFromWishlist(wItem.slug)}
+                    aria-label={`Remove ${wItem.name} from wishlist`}
+                    className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:border-[#FF4208]/40 hover:text-[#FF4208]"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

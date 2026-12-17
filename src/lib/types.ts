@@ -29,6 +29,7 @@ export interface ProductCardItem {
   sku: string | null;
   modelNumber: string | null;
   shortDescription: string | null;
+  unitPrice?: number | null;
   availabilityStatus: string;
   isFeatured: boolean;
   isSample: boolean;
