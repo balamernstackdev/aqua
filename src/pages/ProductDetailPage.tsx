@@ -377,12 +377,12 @@ export function ProductDetailPage() {
         </div>
       </div>
 
-      <article className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid items-start gap-10 lg:grid-cols-12">
+      <article className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
           {/* LEFT: Sticky Image Gallery + Cart & Wishlist Actions */}
-          <div className="lg:sticky lg:top-32 lg:col-span-5">
+          <div className="min-w-0 lg:sticky lg:top-32 lg:col-span-5">
             <div className="flex flex-col-reverse gap-3 sm:flex-row">
-              <div className="flex gap-2.5 sm:w-20 sm:flex-col">
+              <div className="flex gap-2.5 overflow-x-auto pb-1 sm:w-20 sm:flex-col sm:overflow-visible sm:pb-0">
                 {galleryImages.map((img, idx) => (
                   <button
                     key={img.id}
@@ -455,7 +455,7 @@ export function ProductDetailPage() {
           </div>
 
           {/* RIGHT: Product Header, Variants, AEO Quick Summary, Highlights, Overview & Specs */}
-          <div className="space-y-8 lg:col-span-7">
+          <div className="min-w-0 space-y-6 sm:space-y-8 lg:col-span-7">
             <div className="border-b border-slate-200 pb-6">
               <div className="flex flex-wrap items-center gap-3">
                 <Link
@@ -476,7 +476,7 @@ export function ProductDetailPage() {
                 </span>
               </div>
 
-              <h1 className="mt-4 font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+              <h1 className="mt-4 break-words font-display text-xl font-bold tracking-tight text-slate-950 sm:text-3xl">
                 {product.name}
               </h1>
 
@@ -676,13 +676,13 @@ export function ProductDetailPage() {
             )}
 
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              <div className="border-b border-slate-200 bg-slate-50/80 px-6 py-4">
-                <h2 className="font-display text-xl font-bold text-slate-950">Specifications</h2>
+              <div className="border-b border-slate-200 bg-slate-50/80 px-4 py-3.5 sm:px-6 sm:py-4">
+                <h2 className="font-display text-lg font-bold text-slate-950 sm:text-xl">Specifications</h2>
               </div>
 
               <div className="divide-y divide-slate-200">
                 {groupedSpecs.map(([groupName, rows]) => (
-                  <div key={groupName} className="px-6 py-5">
+                  <div key={groupName} className="px-4 py-4 sm:px-6 sm:py-5">
                     <h3 className="mb-3 font-display text-base font-bold text-slate-900">
                       {groupName}
                     </h3>
@@ -692,8 +692,8 @@ export function ProductDetailPage() {
                           key={`${groupName}-${row.key}`}
                           className="grid gap-1 py-2.5 text-sm sm:grid-cols-12 sm:gap-4"
                         >
-                          <dt className="font-medium text-[#8B8B8B] sm:col-span-4">{row.key}</dt>
-                          <dd className="font-medium text-slate-900 sm:col-span-8">{row.value}</dd>
+                          <dt className="break-words font-medium text-[#8B8B8B] sm:col-span-4">{row.key}</dt>
+                          <dd className="break-words font-medium text-slate-900 sm:col-span-8">{row.value}</dd>
                         </div>
                       ))}
                     </dl>
@@ -703,7 +703,7 @@ export function ProductDetailPage() {
             </section>
 
             {/* AEO: Product Questions & Direct Answers */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-6">
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0061FE]">
                 <HelpCircle className="h-4 w-4" aria-hidden="true" />
                 <span>Product Questions &amp; Answers</span>

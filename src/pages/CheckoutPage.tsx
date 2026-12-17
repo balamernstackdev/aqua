@@ -158,7 +158,7 @@ export function CheckoutPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <nav aria-label="Breadcrumb" className="mb-3 text-xs text-slate-500">
         <Link to="/" className="hover:text-[#0061FE]">
           Home
@@ -171,7 +171,7 @@ export function CheckoutPage() {
         <span className="font-medium text-slate-900">Checkout</span>
       </nav>
 
-      <h1 className="font-display text-3xl font-bold tracking-tight text-slate-950">Final Checkout</h1>
+      <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Final Checkout</h1>
       <p className="mt-1 text-sm text-slate-600">
         Confirm delivery details and complete your order with Cash on Delivery (COD).
       </p>
@@ -189,7 +189,7 @@ export function CheckoutPage() {
         </div>
       ) : (
         <div className="mt-8 grid gap-8 lg:grid-cols-12">
-          <form onSubmit={handlePlaceOrder} noValidate className="space-y-6 lg:col-span-8">
+          <form onSubmit={handlePlaceOrder} noValidate className="min-w-0 space-y-6 lg:col-span-8">
             {user ? (
               <div className="flex items-center gap-2.5 rounded-xl border border-[#009B1C]/25 bg-[#ECFDF0] px-4 py-3 text-xs text-[#007B16]">
                 <UserCheck className="h-4 w-4 shrink-0" />
@@ -221,7 +221,7 @@ export function CheckoutPage() {
               </div>
             )}
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-6">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
               <h2 className="font-display text-lg font-bold text-slate-900">
                 1. Delivery &amp; Contact Information
               </h2>
@@ -341,7 +341,7 @@ export function CheckoutPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-6">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
               <h2 className="font-display text-lg font-bold text-slate-900">2. Payment Option</h2>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label
@@ -424,8 +424,8 @@ export function CheckoutPage() {
             </button>
           </form>
 
-          <aside className="lg:col-span-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+          <aside className="min-w-0 lg:col-span-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
               <h2 className="font-display text-lg font-bold text-slate-900">Items ({totalItems})</h2>
               <ul className="mt-4 divide-y divide-slate-100">
                 {items.map((item) => (

@@ -606,9 +606,9 @@ export function AccountPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-6">
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={`inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-xs font-semibold ${
@@ -621,8 +621,8 @@ export function AccountPage() {
               {user.accountType === 'b2b' ? 'Business / Commercial' : 'Individual / Home'}
             </span>
           </div>
-          <h1 className="mt-2 font-display text-3xl font-bold text-slate-950">{user.fullName}</h1>
-          <p className="mt-0.5 text-sm text-slate-600">
+          <h1 className="mt-2 break-words font-display text-2xl font-bold text-slate-950 sm:text-3xl">{user.fullName}</h1>
+          <p className="mt-0.5 break-all text-sm text-slate-600 sm:break-normal">
             {user.email} • {user.mobileNumber}
           </p>
         </div>
@@ -657,8 +657,8 @@ export function AccountPage() {
 
       <div className="mt-8 grid gap-8 lg:grid-cols-12">
         {/* Left: Orders & Enquiries */}
-        <div className="space-y-8 lg:col-span-7">
-          <section className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="min-w-0 space-y-6 sm:space-y-8 lg:col-span-7">
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900">
               <Package className="h-5 w-5 text-[#0061FE]" /> Your Orders ({orders.length})
             </h2>
@@ -761,7 +761,7 @@ export function AccountPage() {
             )}
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-6">
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900">
               <MessageSquare className="h-5 w-5 text-[#009B1C]" /> Your Enquiries ({enquiries.length})
             </h2>
@@ -799,8 +799,8 @@ export function AccountPage() {
         </div>
 
         {/* Right: Profile & Password Management */}
-        <div className="space-y-6 lg:col-span-5">
-          <section className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="min-w-0 space-y-6 lg:col-span-5">
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900">
               <User className="h-5 w-5 text-[#0061FE]" /> Profile Details
             </h2>
@@ -882,7 +882,7 @@ export function AccountPage() {
             </form>
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-6">
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900">
               <KeyRound className="h-5 w-5 text-slate-700" /> Change Password
             </h2>

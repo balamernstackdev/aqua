@@ -80,7 +80,7 @@ export function Header() {
     <header className="sticky top-0 z-40 bg-white shadow-sm">
       {/* Row 1: White utility bar (Logo, Search, Account, Cart, Guidance CTA) */}
       <div className="border-b border-slate-200/80">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-3 sm:gap-5 sm:px-6 lg:gap-8 lg:px-8">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-2.5 sm:gap-5 sm:px-6 sm:py-3 lg:gap-8 lg:px-8">
           {/* Left: Website Logo */}
           <Link
             to="/"
@@ -91,7 +91,7 @@ export function Header() {
             <img
               src="/images/ultra-groups-logo.png"
               alt="Ultra Groups"
-              className="h-8 w-auto max-w-[160px] object-contain sm:h-10 sm:max-w-[200px]"
+              className="h-7 w-auto max-w-[130px] object-contain sm:h-9 sm:max-w-[180px] lg:h-10 lg:max-w-[200px]"
             />
           </Link>
 

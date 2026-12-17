@@ -294,9 +294,9 @@ export function ProductsPage() {
           </aside>
 
           {/* Right: Search, Sort, Active Chips, and Product Grid */}
-          <div className="space-y-5 lg:col-span-9">
+          <div className="min-w-0 space-y-5 lg:col-span-9">
             {/* Search & Sort Bar */}
-            <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-3 sm:p-3.5 md:flex-row md:items-center">
               <div className="relative flex-1">
                 <Search
                   className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -330,11 +330,11 @@ export function ProductsPage() {
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                 <button
                   type="button"
                   onClick={() => setMobileFiltersOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 lg:hidden"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 sm:flex-none lg:hidden"
                 >
                   <SlidersHorizontal className="h-4 w-4 text-[#0061FE]" />
                   <span>Filters</span>
@@ -352,7 +352,7 @@ export function ProductsPage() {
                     setSort(e.target.value);
                     syncUrl({ srt: e.target.value });
                   }}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-[#0061FE] focus:outline-none"
+                  className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-[#0061FE] focus:outline-none sm:flex-none"
                 >
                   <option value="featured">Sort: Featured</option>
                   <option value="name_asc">Name: A to Z</option>

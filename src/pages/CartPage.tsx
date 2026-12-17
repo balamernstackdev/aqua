@@ -65,19 +65,19 @@ export function CartPage() {
           </div>
         </div>
       ) : (
-        <div className="mt-8 grid gap-8 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-8">
-            {items.map((item) => {
-              const itemKey = getCartItemKey(item);
-              return (
-              <div
-                key={itemKey}
-                className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center"
+      <div className="mt-8 grid gap-8 lg:grid-cols-12">
+        <div className="min-w-0 space-y-4 lg:col-span-8">
+          {items.map((item) => {
+            const itemKey = getCartItemKey(item);
+            return (
+            <div
+              key={itemKey}
+              className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center"
+            >
+              <Link
+                to={`/products/${item.slug}`}
+                className="h-36 w-full shrink-0 overflow-hidden rounded-xl bg-slate-50 p-2 sm:h-24 sm:w-32 sm:p-0"
               >
-                <Link
-                  to={`/products/${item.slug}`}
-                  className="h-24 w-32 shrink-0 overflow-hidden rounded-xl bg-slate-50"
-                >
                   <img src={item.imageUrl} alt={item.imageAlt} className="h-full w-full object-contain" />
                 </Link>
 
@@ -142,8 +142,8 @@ export function CartPage() {
             })}
           </div>
 
-          <aside className="lg:col-span-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+          <aside className="min-w-0 lg:col-span-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
               <h2 className="font-display text-lg font-bold text-slate-900">Order Summary</h2>
               <dl className="mt-4 space-y-2.5 border-b border-slate-100 pb-4 text-sm">
                 <div className="flex justify-between">

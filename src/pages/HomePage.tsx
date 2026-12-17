@@ -283,51 +283,97 @@ export function HomePage() {
           </div>
 
           {/* AEO Quick Selection Matrix */}
-          <div className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            <div className="border-b border-slate-200 bg-slate-50/80 px-6 py-3.5">
-              <h3 className="font-display text-base font-bold text-slate-900">
-                Quick Water Treatment Selection Matrix
-              </h3>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-200 text-left text-xs sm:text-sm">
-                <thead className="bg-slate-50/50 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  <tr>
-                    <th className="px-5 py-3">Water Source &amp; Condition</th>
-                    <th className="px-5 py-3">Recommended Technology</th>
-                    <th className="px-5 py-3">Typical Capacity</th>
-                    <th className="px-5 py-3">Key Consumables / Pre-Treatment</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
-                  <tr>
-                    <td className="px-5 py-3 font-semibold text-slate-900">Borewell / Tanker (High TDS &gt; 300 ppm)</td>
-                    <td className="px-5 py-3">Reverse Osmosis (RO)</td>
-                    <td className="px-5 py-3">12–15 LPH (Home) / 25–8000 LPH (Commercial)</td>
-                    <td className="px-5 py-3">Sediment, Carbon, 80 GPD / 4040 / 8040 Membranes</td>
-                  </tr>
-                  <tr>
-                    <td className="px-5 py-3 font-semibold text-slate-900">Municipal Supply (Low TDS &lt; 200 ppm)</td>
-                    <td className="px-5 py-3">UV / Ultrafiltration (UF) / Gravity</td>
-                    <td className="px-5 py-3">Point-of-use &amp; Countertop</td>
-                    <td className="px-5 py-3">Hollow-fiber UF membrane, inline carbon</td>
-                  </tr>
-                  <tr>
-                    <td className="px-5 py-3 font-semibold text-slate-900">Hard Water Scaling / High Iron</td>
-                    <td className="px-5 py-3">Water Softener / Iron Removal Vessel</td>
-                    <td className="px-5 py-3">Whole-house &amp; Industrial Vessels</td>
-                    <td className="px-5 py-3">FRP vessels, softening resin, multiport valves</td>
-                  </tr>
-                  <tr>
-                    <td className="px-5 py-3 font-semibold text-slate-900">Workplaces, Schools &amp; Clinics</td>
-                    <td className="px-5 py-3">Hot/Normal/Cold Dispensers &amp; SS Coolers</td>
-                    <td className="px-5 py-3">25–150 LPH Storage Coolers</td>
-                    <td className="px-5 py-3">LLDPE / SS 304 tanks, inline or RO integration</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
+          {(() => {
+            const matrixRows = [
+              {
+                source: 'Borewell / Tanker (High TDS > 300 ppm)',
+                technology: 'Reverse Osmosis (RO)',
+                capacity: '12–15 LPH (Home) / 25–8000 LPH (Commercial)',
+                consumables: 'Sediment, Carbon, 80 GPD / 4040 / 8040 Membranes',
+              },
+              {
+                source: 'Municipal Supply (Low TDS < 200 ppm)',
+                technology: 'UV / Ultrafiltration (UF) / Gravity',
+                capacity: 'Point-of-use & Countertop',
+                consumables: 'Hollow-fiber UF membrane, inline carbon',
+              },
+              {
+                source: 'Hard Water Scaling / High Iron',
+                technology: 'Water Softener / Iron Removal Vessel',
+                capacity: 'Whole-house & Industrial Vessels',
+                consumables: 'FRP vessels, softening resin, multiport valves',
+              },
+              {
+                source: 'Workplaces, Schools & Clinics',
+                technology: 'Hot/Normal/Cold Dispensers & SS Coolers',
+                capacity: '25–150 LPH Storage Coolers',
+                consumables: 'LLDPE / SS 304 tanks, inline or RO integration',
+              },
+            ];
+
+            return (
+              <div className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                <div className="border-b border-slate-200 bg-slate-50/80 px-4 py-3.5 sm:px-6">
+                  <h3 className="font-display text-base font-bold text-slate-900">
+                    Quick Water Treatment Selection Matrix
+                  </h3>
+                </div>
+
+                {/* Mobile Stacked Card View (no horizontal scrolling) */}
+                <div className="divide-y divide-slate-200 md:hidden">
+                  {matrixRows.map((row) => (
+                    <div key={row.source} className="space-y-2.5 p-4 text-xs">
+                      <p className="font-display text-sm font-bold text-slate-900">{row.source}</p>
+                      <dl className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        <div>
+                          <dt className="font-semibold uppercase tracking-wide text-[10px] text-slate-500">
+                            Recommended Technology
+                          </dt>
+                          <dd className="mt-0.5 font-medium text-slate-800">{row.technology}</dd>
+                        </div>
+                        <div>
+                          <dt className="font-semibold uppercase tracking-wide text-[10px] text-slate-500">
+                            Typical Capacity
+                          </dt>
+                          <dd className="mt-0.5 font-medium text-slate-800">{row.capacity}</dd>
+                        </div>
+                        <div>
+                          <dt className="font-semibold uppercase tracking-wide text-[10px] text-slate-500">
+                            Key Consumables
+                          </dt>
+                          <dd className="mt-0.5 font-medium text-slate-700">{row.consumables}</dd>
+                        </div>
+                      </dl>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Tablet & Desktop Table View */}
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="min-w-full divide-y divide-slate-200 text-left text-xs sm:text-sm">
+                    <thead className="bg-slate-50/50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      <tr>
+                        <th className="px-5 py-3">Water Source &amp; Condition</th>
+                        <th className="px-5 py-3">Recommended Technology</th>
+                        <th className="px-5 py-3">Typical Capacity</th>
+                        <th className="px-5 py-3">Key Consumables / Pre-Treatment</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-slate-700">
+                      {matrixRows.map((row) => (
+                        <tr key={row.source}>
+                          <td className="px-5 py-3 font-semibold text-slate-900">{row.source}</td>
+                          <td className="px-5 py-3">{row.technology}</td>
+                          <td className="px-5 py-3">{row.capacity}</td>
+                          <td className="px-5 py-3">{row.consumables}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </section>
 

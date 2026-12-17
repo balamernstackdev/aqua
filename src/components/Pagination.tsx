@@ -124,7 +124,7 @@ export function Pagination({
 
   return (
     <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-slate-200 pt-6 sm:flex-row">
-      <p className="text-sm text-slate-600">
+      <p className="text-center text-xs text-slate-600 sm:text-left sm:text-sm">
         Showing <strong className="text-slate-900">{rangeStart}–{rangeEnd}</strong> of{' '}
         <strong className="text-slate-900">{totalItems}</strong> {itemLabel}{' '}
         <span className="text-slate-400">
@@ -132,15 +132,15 @@ export function Pagination({
         </span>
       </p>
 
-      <nav aria-label="Pagination" className="flex flex-wrap items-center justify-center gap-1.5">
+      <nav aria-label="Pagination" className="flex max-w-full flex-wrap items-center justify-center gap-1 sm:gap-1.5">
         <button
           type="button"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1}
           aria-label="Previous page"
-          className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition-colors hover:border-[#0061FE]/50 hover:text-[#0061FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-slate-200 disabled:hover:text-slate-700"
+          className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-[#0061FE]/50 hover:text-[#0061FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-slate-200 disabled:hover:text-slate-700 sm:h-9 sm:px-3 sm:text-sm"
         >
-          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          <ChevronLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
           <span>Prev</span>
         </button>
 
@@ -149,7 +149,7 @@ export function Pagination({
             <span
               key={`ellipsis-${idx}`}
               aria-hidden="true"
-              className="inline-flex h-9 min-w-[2.25rem] items-center justify-center px-1 text-sm font-medium text-slate-400"
+              className="inline-flex h-8 min-w-[1.75rem] items-center justify-center px-0.5 text-xs font-medium text-slate-400 sm:h-9 sm:min-w-[2.25rem] sm:px-1 sm:text-sm"
             >
               …
             </span>
@@ -160,7 +160,7 @@ export function Pagination({
               onClick={() => onPageChange(token)}
               aria-label={`Page ${token}`}
               aria-current={token === currentPage ? 'page' : undefined}
-              className={`inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-lg border px-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-1 ${
+              className={`inline-flex h-8 min-w-[2rem] items-center justify-center rounded-lg border px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-1 sm:h-9 sm:min-w-[2.25rem] sm:px-2.5 sm:text-sm ${
                 token === currentPage
                   ? 'border-[#0061FE] bg-[#0061FE] text-white shadow-sm'
                   : 'border-slate-200 bg-white text-slate-700 hover:border-[#0061FE]/50 hover:text-[#0061FE]'
@@ -176,10 +176,10 @@ export function Pagination({
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
           aria-label="Next page"
-          className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition-colors hover:border-[#0061FE]/50 hover:text-[#0061FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-slate-200 disabled:hover:text-slate-700"
+          className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-[#0061FE]/50 hover:text-[#0061FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-slate-200 disabled:hover:text-slate-700 sm:h-9 sm:px-3 sm:text-sm"
         >
           <span>Next</span>
-          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
         </button>
       </nav>
     </div>

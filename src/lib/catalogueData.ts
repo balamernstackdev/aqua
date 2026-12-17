@@ -41,37 +41,37 @@ const CATEGORY_COPY: Record<string, { short: string; full: string; image: string
   'domestic-spares-filters': {
     short: 'Spun cartridges, inline filters, RO membranes, pumps, SMPS, and housings.',
     full: 'Replacement domestic filtration consumables and electrical spares including 10-inch sediment cartridges, carbon blocks, membranes, booster pumps, solenoid valves, and pre-filter housings.',
-    image: '/images/cat-spares.svg',
+    image: '/images/cat-spares.jpg',
     order: 3,
   },
   'commercial-industrial-ro': {
     short: 'Skid-mounted RO water plants from 100 LPH to 8000 LPH for institutions and industry.',
     full: 'Commercial and industrial reverse osmosis water treatment plants engineered for offices, schools, hotels, hospitals, and manufacturing facilities.',
-    image: '/images/cat-industrial.svg',
+    image: '/images/cat-industrial.jpg',
     order: 4,
   },
   'industrial-spares-membranes': {
     short: '4040/8040 membranes, FRP vessels, high-pressure pumps, dosing kits, and panels.',
     full: 'Industrial RO plant components including 4040 and 8040 membrane elements, FRP housings, vertical multistage pumps, dosing pumps, control panels, and flow instrumentation.',
-    image: '/images/cat-spares.svg',
+    image: '/images/cat-spares.jpg',
     order: 5,
   },
   'water-dispensers': {
     short: 'Floor-standing, tabletop, bottleless dispensers, and stainless-steel water coolers.',
     full: 'Hot, normal, and cold drinking water dispensers alongside stainless-steel commercial storage coolers for workplaces, schools, and clinics.',
-    image: '/images/cat-spares.svg',
+    image: '/images/cat-dispensers.jpg',
     order: 6,
   },
   'water-softeners-treatment': {
     short: 'Whole-house softeners, iron removal filters, sand/carbon vessels, and DM plants.',
     full: 'Water treatment vessels and softening systems designed for hard borewell water, iron reduction, turbidity pre-treatment, and industrial demineralization.',
-    image: '/images/cat-industrial.svg',
+    image: '/images/cat-industrial.jpg',
     order: 7,
   },
   'ultrafiltration-systems': {
     short: 'Domestic, whole-house, commercial, and industrial hollow-fiber UF skids.',
     full: 'Ultrafiltration (UF) systems for point-of-use kitchens, whole-house sediment and microbial barrier filtration, and industrial RO pre-treatment.',
-    image: '/images/cat-industrial.svg',
+    image: '/images/cat-industrial.jpg',
     order: 8,
   },
 };

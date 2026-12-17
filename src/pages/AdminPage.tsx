@@ -925,7 +925,7 @@ export function AdminPage() {
       {tab === 'products' && (
         <div className="mt-6 space-y-5">
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-            <div className="relative min-w-[220px] flex-1">
+            <div className="relative w-full min-w-0 flex-1 sm:min-w-[220px]">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="search"
@@ -945,7 +945,7 @@ export function AdminPage() {
                 setProdCatFilter(Number(e.target.value));
                 setProdPage(1);
               }}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm sm:w-auto"
             >
               <option value={0}>All Categories</option>
               {categories.map((c) => (
@@ -959,7 +959,7 @@ export function AdminPage() {
                 setProdStatusFilter(e.target.value);
                 setProdPage(1);
               }}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm sm:w-auto"
             >
               <option value="all">All Statuses</option>
               <option value="active">Active Only</option>
@@ -1355,7 +1355,7 @@ export function AdminPage() {
       {tab === 'orders' && (
         <div className="mt-6 space-y-5">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="relative min-w-[240px] flex-1">
+            <div className="relative w-full min-w-0 flex-1 sm:min-w-[240px]">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="search"
