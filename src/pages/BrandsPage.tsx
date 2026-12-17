@@ -230,7 +230,7 @@ export function BrandDetailPage() {
     return (
       <div className="mx-auto flex max-w-[1440px] items-center justify-center px-4 py-24 text-sm text-slate-600">
         <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0061FE]" aria-hidden="true" />
-        Loading brand products from Neon database...
+        Loading brand products
       </div>
     );
   }

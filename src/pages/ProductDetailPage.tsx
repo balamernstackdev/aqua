@@ -157,8 +157,8 @@ export function ProductDetailPage() {
       ? product.metaTitle || `${product.name} — ${product.category.name}`
       : 'Product Details',
     product?.metaDescription ||
-      product?.shortDescription ||
-      'View product specifications, configurations, and Cash on Delivery checkout options at Auro Water.',
+    product?.shortDescription ||
+    'View product specifications, configurations, and Cash on Delivery checkout options at Auro Water.',
     product ? `/products/${product.slug}` : undefined,
     { ogType: 'product', ogImage: primaryImageUrl }
   );
@@ -199,8 +199,7 @@ export function ProductDetailPage() {
       question: `What is ${product.name} used for?`,
       answer:
         product.shortDescription ||
-        `${product.name} is a ${product.category.name} product from ${product.brand.name}${
-          product.useCases.length > 0 ? `, suited for ${product.useCases.join(', ')}` : ''
+        `${product.name} is a ${product.category.name} product from ${product.brand.name}${product.useCases.length > 0 ? `, suited for ${product.useCases.join(', ')}` : ''
         }.`,
     });
 
@@ -215,9 +214,8 @@ export function ProductDetailPage() {
 
     derived.push({
       question: `How can I order ${product.name} or confirm installation & warranty details?`,
-      answer: `You can add ${product.name} directly to your cart for Cash on Delivery (COD) checkout${
-        activePrice != null ? ` (listed at INR ${activePrice.toLocaleString('en-IN')})` : ''
-      }, or submit a product guidance enquiry to confirm site plumbing, spares compatibility, and warranty terms.`,
+      answer: `You can add ${product.name} directly to your cart for Cash on Delivery (COD) checkout${activePrice != null ? ` (listed at INR ${activePrice.toLocaleString('en-IN')})` : ''
+        }, or submit a product guidance enquiry to confirm site plumbing, spares compatibility, and warranty terms.`,
     });
 
     return derived;
@@ -227,7 +225,7 @@ export function ProductDetailPage() {
     return (
       <div className="mx-auto flex max-w-[1440px] items-center justify-center px-4 py-24 text-sm text-slate-600">
         <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0061FE]" aria-hidden="true" />
-        Loading product details from Neon database...
+        Loading product details
       </div>
     );
   }
@@ -278,21 +276,21 @@ export function ProductDetailPage() {
   const offersJsonLd =
     pricedVariants.length > 1
       ? {
-          '@type': 'AggregateOffer',
-          priceCurrency: 'INR',
-          lowPrice: Math.min(...pricedVariants),
-          highPrice: Math.max(...pricedVariants),
-          offerCount: pricedVariants.length,
-          availability: mapSchemaAvailability(activeAvailabilityStatus),
-        }
+        '@type': 'AggregateOffer',
+        priceCurrency: 'INR',
+        lowPrice: Math.min(...pricedVariants),
+        highPrice: Math.max(...pricedVariants),
+        offerCount: pricedVariants.length,
+        availability: mapSchemaAvailability(activeAvailabilityStatus),
+      }
       : activePrice != null
         ? {
-            '@type': 'Offer',
-            priceCurrency: 'INR',
-            price: activePrice,
-            availability: mapSchemaAvailability(activeAvailabilityStatus),
-            url: `${siteConfig.siteUrl}/products/${product.slug}`,
-          }
+          '@type': 'Offer',
+          priceCurrency: 'INR',
+          price: activePrice,
+          availability: mapSchemaAvailability(activeAvailabilityStatus),
+          url: `${siteConfig.siteUrl}/products/${product.slug}`,
+        }
         : undefined;
 
   const productJsonLd: Record<string, unknown> = {
@@ -310,12 +308,12 @@ export function ProductDetailPage() {
     ...(offersJsonLd ? { offers: offersJsonLd } : {}),
     ...(effectiveSpecs.length > 0
       ? {
-          additionalProperty: effectiveSpecs.slice(0, 20).map((s) => ({
-            '@type': 'PropertyValue',
-            name: s.key,
-            value: s.value,
-          })),
-        }
+        additionalProperty: effectiveSpecs.slice(0, 20).map((s) => ({
+          '@type': 'PropertyValue',
+          name: s.key,
+          value: s.value,
+        })),
+      }
       : {}),
     url: `${siteConfig.siteUrl}/products/${product.slug}`,
   };
@@ -389,11 +387,10 @@ export function ProductDetailPage() {
                     type="button"
                     onClick={() => setSelectedImgIdx(idx)}
                     aria-label={`View image ${idx + 1} of ${product.name}`}
-                    className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border bg-white p-1 transition-all sm:h-20 sm:w-20 ${
-                      idx === selectedImgIdx
+                    className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border bg-white p-1 transition-all sm:h-20 sm:w-20 ${idx === selectedImgIdx
                         ? 'border-[#0061FE] ring-2 ring-[#0061FE]/20'
                         : 'border-slate-200 hover:border-slate-300'
-                    }`}
+                      }`}
                   >
                     <img src={img.url} alt={img.alt} className="h-full w-full object-contain" />
                   </button>
@@ -559,11 +556,10 @@ export function ProductDetailPage() {
                             type="button"
                             onClick={() => setSelectedVariantIdx(idx)}
                             aria-pressed={isSelected}
-                            className={`flex flex-col items-start rounded-xl border p-3 text-left transition-all ${
-                              isSelected
+                            className={`flex flex-col items-start rounded-xl border p-3 text-left transition-all ${isSelected
                                 ? 'border-[#0061FE] bg-white ring-2 ring-[#0061FE]/20 shadow-sm'
                                 : 'border-slate-200 bg-white hover:border-[#0061FE]/40'
-                            }`}
+                              }`}
                           >
                             <div className="flex w-full items-center justify-between gap-2">
                               <span className="font-display text-sm font-bold text-slate-900">{label}</span>

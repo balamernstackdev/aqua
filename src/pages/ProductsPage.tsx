@@ -311,9 +311,8 @@ export function ProductsPage() {
                     syncUrl({ q: e.target.value });
                   }}
                   placeholder="Search products, model, SKU, LPH capacity, or spare part..."
-                  className={`w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20 ${
-                    query ? 'pr-9' : 'pr-4'
-                  }`}
+                  className={`w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20 ${query ? 'pr-9' : 'pr-4'
+                    }`}
                 />
                 {query && (
                   <button
@@ -429,7 +428,7 @@ export function ProductsPage() {
             {loading ? (
               <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 text-sm text-slate-600">
                 <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0061FE]" aria-hidden="true" />
-                Loading products from Neon database...
+                Loading products
               </div>
             ) : error ? (
               <div className="rounded-2xl border border-orange-200 bg-orange-50 px-6 py-14 text-center text-sm text-slate-700">

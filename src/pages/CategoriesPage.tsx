@@ -68,7 +68,7 @@ export function CategoriesPage() {
         {loading ? (
           <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-16 text-sm text-slate-600">
             <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0061FE]" aria-hidden="true" />
-            Loading categories from database...
+            Loading categories
           </div>
         ) : error ? (
           <div className="rounded-2xl border border-orange-200 bg-orange-50 p-6 text-center text-sm text-slate-700">
@@ -182,7 +182,7 @@ export function CategoryDetailPage() {
     return (
       <div className="mx-auto flex max-w-[1440px] items-center justify-center px-4 py-24 text-sm text-slate-600">
         <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0061FE]" aria-hidden="true" />
-        Loading category products from Neon database...
+        Loading categories
       </div>
     );
   }
