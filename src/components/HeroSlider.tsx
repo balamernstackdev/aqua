@@ -7,38 +7,32 @@ interface HeroSlide {
   imageAlt: string;
   href: string;
   label: string;
-  fit: 'cover' | 'framed';
-  bgClass?: string;
 }
 
 const SLIDES: HeroSlide[] = [
   {
-    image: '/images/hero-water.jpg',
-    imageAlt: 'Auro Water modern glass and stainless steel water purification systems',
+    image: '/images/banner-3.jpg',
+    imageAlt: 'Auro Water complete range of domestic RO purifiers, under-sink systems, commercial RO plants, and dispensers',
     href: '/products',
-    label: 'Browse Auro Water products',
-    fit: 'framed',
+    label: 'Browse Auro Water Products',
   },
   {
-    image: '/images/cat-domestic.jpg',
-    imageAlt: 'Auro Water domestic RO water purifier systems',
+    image: '/images/banner-1.jpg',
+    imageAlt: 'Auro Water multi-stage pre-filtration, water softeners, UV sterilizers, and drinking water stations',
+    href: '/categories/water-softeners-treatment',
+    label: 'Explore Water Softeners and Treatment Systems',
+  },
+  {
+    image: '/images/banner-2.jpg',
+    imageAlt: 'Auro Water hot, normal, and cold stainless steel dispensers and domestic RO water purifiers',
     href: '/categories/domestic-ro-systems',
-    label: 'Explore Domestic RO Systems',
-    fit: 'framed',
+    label: 'Explore Domestic RO Systems and Dispensers',
   },
   {
-    image: '/images/banner-industrial-1920x600.svg',
-    imageAlt: 'Auro Water commercial and industrial RO plants',
-    href: '/categories/commercial-industrial-ro',
-    label: 'Explore Commercial and Industrial RO Plants',
-    fit: 'cover',
-  },
-  {
-    image: '/images/banner-spares-1920x600.svg',
-    imageAlt: 'Auro Water filtration cartridges, membranes, housings, and pumps',
-    href: '/categories/domestic-spares-filters',
-    label: 'Explore Filtration Spares and Membranes',
-    fit: 'cover',
+    image: '/images/banner-4.jpg',
+    imageAlt: 'Auro Water gravity filter pitchers, tap purifiers, wall-mount purifiers, and countertop hot and cold dispensers',
+    href: '/categories/domestic-water-purifiers',
+    label: 'Explore Domestic Water Purifiers and Countertop Dispensers',
   },
 ];
 
@@ -75,7 +69,7 @@ export function HeroSlider() {
       </h1>
 
       <div className="mx-auto max-w-[1440px] px-4 py-4 sm:px-6 lg:px-8">
-        <div className="group relative aspect-[16/5] max-h-[600px] min-h-[200px] w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card">
+        <div className="group relative aspect-[16/5] max-h-[600px] min-h-[180px] w-full overflow-hidden rounded-2xl shadow-card">
           {SLIDES.map((slide, idx) => (
             <Link
               key={slide.image}
@@ -83,20 +77,14 @@ export function HeroSlider() {
               aria-label={slide.label}
               aria-hidden={idx !== active}
               tabIndex={idx === active ? 0 : -1}
-              className={`absolute inset-0 flex h-full w-full items-center justify-center transition-opacity duration-500 ${
-                slide.bgClass || 'bg-white'
-              } ${
+              className={`absolute inset-0 block h-full w-full transition-opacity duration-500 ${
                 idx === active ? 'z-10 opacity-100' : 'pointer-events-none z-0 opacity-0'
               }`}
             >
               <img
                 src={slide.image}
                 alt={slide.imageAlt}
-                className={
-                  slide.fit === 'framed'
-                    ? 'h-full w-auto max-w-full object-contain'
-                    : 'h-full w-full object-cover'
-                }
+                className="h-full w-full object-cover"
               />
             </Link>
           ))}
@@ -124,7 +112,7 @@ export function HeroSlider() {
           <div
             role="tablist"
             aria-label="Banner slides"
-            className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-slate-950/35 px-3 py-1.5 backdrop-blur-md"
+            className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-slate-950/40 px-3 py-1.5 backdrop-blur-md"
           >
             {SLIDES.map((slide, idx) => (
               <button

@@ -10,7 +10,7 @@ export default defineConfig({
     },
   },
   server: {
-    port: 3000,
+    port: 5172,
     strictPort: false,
     proxy: {
       '/api': {
@@ -20,6 +20,6 @@ export default defineConfig({
     },
   },
   preview: {
-    port: 3000,
+    port: 5172,
   },
 });

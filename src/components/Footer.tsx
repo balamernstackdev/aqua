@@ -1,90 +1,120 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { getWhatsAppHref, siteConfig } from '@/lib/config';
 
+interface FooterLinkItem {
+  label: string;
+  to: string;
+  anchorId?: string;
+  external?: boolean;
+}
+
+const CATALOGUE_LINKS: FooterLinkItem[] = [
+  { label: 'All Products', to: '/products' },
+  { label: 'Product Categories', to: '/categories' },
+  { label: 'Brands', to: '/brands' },
+  { label: 'Cart & COD Checkout', to: '/cart' },
+  { label: 'Sign In / Sign Up', to: '/auth/signin' },
+  { label: 'Buying Guidance', to: '/#buying-guide', anchorId: 'buying-guide' },
+  { label: 'Frequently Asked Questions', to: '/#faq', anchorId: 'faq' },
+];
+
+const POLICY_LINKS: FooterLinkItem[] = [
+  { label: 'Privacy Policy', to: '/privacy-policy' },
+  { label: 'Terms of Use', to: '/terms' },
+  { label: 'Catalogue & Sample Data Notice', to: '/catalogue-notice' },
+  { label: 'XML Sitemap', to: '/sitemap.xml', external: true },
+];
+
 export function Footer() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const whatsappHref = getWhatsAppHref('Hello Auro Water, I would like product guidance.');
   const hasDirectContact = Boolean(
-    siteConfig.contactPhone || siteConfig.contactEmail || whatsappHref
+    siteConfig.contactPhone || siteConfig.contactEmail || whatsappHref || siteConfig.businessAddress
   );
 
+  function handleAnchorClick(e: React.MouseEvent<HTMLAnchorElement>, anchorId: string) {
+    e.preventDefault();
+    if (location.pathname === '/') {
+      document.getElementById(anchorId)?.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    navigate('/');
+    setTimeout(() => {
+      document.getElementById(anchorId)?.scrollIntoView({ behavior: 'smooth' });
+    }, 120);
+  }
+
   return (
-    <footer className="border-t border-slate-200 bg-slate-950 text-slate-300">
-      <div className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6 lg:px-8">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
-          {/* Column 1: Identity */}
-          <div className="space-y-4">
-            <Link to="/" className="inline-flex items-center gap-3">
-              <BrandMark className="h-9 w-9" />
-              <span className="font-display text-lg font-bold text-white">Auro Water</span>
+    <footer className="bg-white text-slate-600">
+      {/* Top blue-to-green brand accent line */}
+      <div
+        aria-hidden="true"
+        className="h-1 w-full bg-gradient-to-r from-[#0061FE] via-[#0099FF] to-[#009B1C]"
+      />
+
+      <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#DDE8FA]">
+          {/* Column 1: Auro Water Brand & Description */}
+          <div className="space-y-4 lg:pr-8">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-2"
+            >
+              <BrandMark className="h-10 w-10 shrink-0" />
+              <span className="font-display text-xl font-bold tracking-tight text-[#172338]">
+                Auro Water
+              </span>
             </Link>
-            <p className="text-sm leading-relaxed text-slate-400">
+            <p className="max-w-xs text-sm leading-relaxed text-slate-600">
               Structured product catalogue for domestic RO systems, water purifiers, commercial and
               industrial RO plants, filtration spares, water softeners, and dispensers.
             </p>
           </div>
 
           {/* Column 2: Catalogue */}
-          <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-white">Catalogue</h2>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              <li>
-                <Link to="/products" className="transition-colors hover:text-white">
-                  All Products
-                </Link>
-              </li>
-              <li>
-                <Link to="/categories" className="transition-colors hover:text-white">
-                  Product Categories
-                </Link>
-              </li>
-              <li>
-                <Link to="/brands" className="transition-colors hover:text-white">
-                  Brands
-                </Link>
-              </li>
-              {/* B2B temporarily disabled
-              <li>
-                <Link to="/b2b" className="transition-colors hover:text-white">
-                  B2B Services
-                </Link>
-              </li>
-              */}
-              <li>
-                <Link to="/cart" className="transition-colors hover:text-white">
-                  Cart &amp; COD Checkout
-                </Link>
-              </li>
-              <li>
-                <Link to="/auth/signin" className="transition-colors hover:text-white">
-                  Sign In / Sign Up
-                </Link>
-              </li>
-              <li>
-                <Link to="/#buying-guide" className="transition-colors hover:text-white">
-                  Buying Guidance
-                </Link>
-              </li>
-              <li>
-                <Link to="/#faq" className="transition-colors hover:text-white">
-                  Frequently Asked Questions
-                </Link>
-              </li>
+          <nav aria-label="Footer catalogue navigation" className="lg:px-8">
+            <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#172338]">
+              Catalogue
+            </h2>
+            <div aria-hidden="true" className="mt-2 h-[3px] w-10 rounded-full bg-[#0061FE]" />
+            <ul className="mt-5 space-y-2.5 text-sm">
+              {CATALOGUE_LINKS.map((item) => (
+                <li key={item.label}>
+                  <Link
+                    to={item.to}
+                    onClick={
+                      item.anchorId
+                        ? (e) => handleAnchorClick(e, item.anchorId!)
+                        : undefined
+                    }
+                    className="inline-block rounded text-slate-600 transition-colors hover:text-[#0061FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-2"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
-          </div>
+          </nav>
 
-          {/* Column 3: Direct Contact (Strictly Configurable) */}
-          <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-white">Contact</h2>
+          {/* Column 3: Contact */}
+          <div className="lg:px-8">
+            <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#172338]">
+              Contact
+            </h2>
+            <div aria-hidden="true" className="mt-2 h-[3px] w-10 rounded-full bg-[#0061FE]" />
+
             {hasDirectContact ? (
-              <ul className="mt-4 space-y-3 text-sm">
+              <ul className="mt-5 space-y-3 text-sm">
                 {siteConfig.contactPhone && (
                   <li>
                     <a
                       href={`tel:${siteConfig.contactPhone.replace(/[^\d+]/g, '')}`}
-                      className="inline-flex items-center gap-2 transition-colors hover:text-white"
+                      className="inline-flex items-center gap-2 rounded text-slate-700 transition-colors hover:text-[#0061FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
                     >
                       <Phone className="h-4 w-4 text-[#009B1C]" aria-hidden="true" />
                       <span>{siteConfig.contactPhone}</span>
@@ -95,7 +125,7 @@ export function Footer() {
                   <li>
                     <a
                       href={`mailto:${siteConfig.contactEmail}`}
-                      className="inline-flex items-center gap-2 transition-colors hover:text-white"
+                      className="inline-flex items-center gap-2 rounded text-slate-700 transition-colors hover:text-[#0061FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
                     >
                       <Mail className="h-4 w-4 text-[#0061FE]" aria-hidden="true" />
                       <span>{siteConfig.contactEmail}</span>
@@ -108,7 +138,7 @@ export function Footer() {
                       href={whatsappHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 transition-colors hover:text-white"
+                      className="inline-flex items-center gap-2 rounded text-slate-700 transition-colors hover:text-[#0061FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
                     >
                       <MessageCircle className="h-4 w-4 text-[#009B1C]" aria-hidden="true" />
                       <span>WhatsApp Enquiry</span>
@@ -116,62 +146,62 @@ export function Footer() {
                   </li>
                 )}
                 {siteConfig.businessAddress && (
-                  <li className="flex items-start gap-2 text-slate-400">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#8B8B8B]" aria-hidden="true" />
+                  <li className="flex items-start gap-2 text-slate-600">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
                     <span>{siteConfig.businessAddress}</span>
                   </li>
                 )}
               </ul>
             ) : (
-              <div className="mt-4 space-y-3 text-sm text-slate-400">
-                <p>
-                  Direct phone, email, and WhatsApp links can be enabled via environment variables.
-                </p>
-                <Link
-                  to="/enquiry"
-                  className="inline-flex items-center font-medium text-[#66A0FF] hover:text-white"
-                >
-                  Submit an online enquiry &rarr;
-                </Link>
-              </div>
+              <p className="mt-5 text-sm leading-relaxed text-slate-600">
+                Direct phone, email, and WhatsApp links can be enabled via environment variables.
+              </p>
             )}
+
+            <div className="mt-5">
+              <Link
+                to="/enquiry"
+                className="inline-flex items-center justify-center rounded-xl border-[1.5px] border-[#0061FE] bg-white px-4 py-2.5 text-sm font-semibold text-[#0061FE] transition-colors hover:bg-[#0061FE] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-2"
+              >
+                Submit an online enquiry &rarr;
+              </Link>
+            </div>
           </div>
 
-          {/* Column 4: Policies & Transparency */}
-          <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-white">
+          {/* Column 4: Policies & Info */}
+          <nav aria-label="Policies and information" className="lg:pl-8">
+            <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#172338]">
               Policies &amp; Info
             </h2>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              <li>
-                <Link to="/privacy-policy" className="transition-colors hover:text-white">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link to="/terms" className="transition-colors hover:text-white">
-                  Terms of Use
-                </Link>
-              </li>
-              <li>
-                <Link to="/catalogue-notice" className="transition-colors hover:text-white">
-                  Catalogue &amp; Sample Data Notice
-                </Link>
-              </li>
-              <li>
-                <Link to="/sitemap.xml" className="transition-colors hover:text-white">
-                  XML Sitemap
-                </Link>
-              </li>
+            <div aria-hidden="true" className="mt-2 h-[3px] w-10 rounded-full bg-[#0061FE]" />
+            <ul className="mt-5 space-y-2.5 text-sm">
+              {POLICY_LINKS.map((item) => (
+                <li key={item.label}>
+                  {item.external ? (
+                    <a
+                      href={item.to}
+                      className="inline-block rounded text-slate-600 transition-colors hover:text-[#0061FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-2"
+                    >
+                      {item.label}
+                    </a>
+                  ) : (
+                    <Link
+                      to={item.to}
+                      className="inline-block rounded text-slate-600 transition-colors hover:text-[#0061FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-2"
+                    >
+                      {item.label}
+                    </Link>
+                  )}
+                </li>
+              ))}
             </ul>
-          </div>
+          </nav>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-slate-800 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center">
+        {/* Bottom Copyright Row */}
+        <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-[#DDE8FA] pt-6 text-xs text-slate-500 sm:flex-row sm:items-center">
           <p>&copy; {new Date().getFullYear()} Auro Water. All rights reserved.</p>
-          <p>
-            Product specifications and availability are confirmed upon enquiry.
-          </p>
+          <p>Product specifications and availability are confirmed upon enquiry.</p>
         </div>
       </div>
     </footer>
