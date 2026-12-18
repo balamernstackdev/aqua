@@ -1,0 +1,88 @@
+import React, { useEffect, useState } from 'react';
+import { ArrowUp } from 'lucide-react';
+
+interface JumpTarget {
+  id: string;
+  label: string;
+}
+
+const JUMP_TARGETS: JumpTarget[] = [
+  { id: 'categories-section', label: 'Categories' },
+  // { id: 'shop-by-need', label: 'By TDS & Capacity' },
+  // { id: 'brands-strip', label: 'Brands' },
+  { id: 'featured-products', label: 'Popular' },
+  { id: 'domestic-ro-carousel', label: 'Domestic RO' },
+  { id: 'spares-carousel', label: 'Spares' },
+  { id: 'commercial-carousel', label: 'Commercial & Dispensers' },
+  { id: 'buying-guide', label: 'Buying Guide' },
+  { id: 'faq', label: 'FAQ' },
+];
+
+export function HomeSectionJumpBar() {
+  const [activeId, setActiveId] = useState<string>('categories-section');
+
+  function scrollToSection(id: string) {
+    setActiveId(id);
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  return (
+    <nav
+      aria-label="Homepage section quick jump"
+      className="mx-auto max-w-[1440px] px-4 pt-3 sm:px-6 lg:px-8"
+    >
+      <div className="no-scrollbar flex items-center gap-2 overflow-x-auto rounded-xl border border-slate-200/80 bg-[#F7FAFF] px-3 py-2">
+        <span className="shrink-0 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          Jump to:
+        </span>
+        {JUMP_TARGETS.map((item) => {
+          const isActive = activeId === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => scrollToSection(item.id)}
+              className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                isActive
+                  ? 'bg-[#0369A1] text-white shadow-sm'
+                  : 'bg-white text-slate-700 hover:bg-[#E0F2FE] hover:text-[#0369A1]'
+              }`}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+export function BackToTopButton() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    function onScroll() {
+      setVisible(window.scrollY > 420);
+    }
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <button
+      type="button"
+      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      aria-label="Back to top"
+      title="Back to top"
+      className="fixed bottom-5 right-5 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#0F2942] text-white shadow-lg ring-2 ring-white/80 transition-all hover:-translate-y-0.5 hover:bg-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 sm:bottom-6 sm:right-6"
+    >
+      <ArrowUp className="h-5 w-5" aria-hidden="true" />
+    </button>
+  );
+}

@@ -1,5 +1,7 @@
 import type { ProductCardItem } from './types';
 
+const haystackCache = new WeakMap<ProductCardItem, string>();
+
 export function tokenizeQuery(rawQuery: string): string[] {
   return rawQuery
     .trim()
@@ -19,8 +21,11 @@ export function matchesTokens(haystack: string, rawQuery: string): boolean {
 }
 
 export function buildProductSearchHaystack(product: ProductCardItem): string {
+  const cached = haystackCache.get(product);
+  if (cached !== undefined) return cached;
+
   const useCasesText = (product.useCases || []).join(' ');
-  return [
+  const built = [
     product.name,
     product.sku || '',
     product.modelNumber || '',
@@ -29,10 +34,17 @@ export function buildProductSearchHaystack(product: ProductCardItem): string {
     product.brand.name,
     useCasesText,
     product.specificationsSummary || '',
-  ].join(' ');
+  ]
+    .join(' ')
+    .toLowerCase();
+
+  haystackCache.set(product, built);
+  return built;
 }
 
 export function matchesProductQuery(product: ProductCardItem, rawQuery: string): boolean {
-  if (!rawQuery.trim()) return true;
-  return matchesTokens(buildProductSearchHaystack(product), rawQuery);
+  const tokens = tokenizeQuery(rawQuery);
+  if (tokens.length === 0) return true;
+  const haystack = buildProductSearchHaystack(product);
+  return tokens.every((token) => haystack.includes(token));
 }

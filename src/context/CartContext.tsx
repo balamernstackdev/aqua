@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 export interface CartItem {
   cartKey?: string;
@@ -26,6 +26,8 @@ export function getCartItemKey(item: Pick<CartItem, 'cartKey' | 'slug' | 'varian
 interface CartContextValue {
   items: CartItem[];
   totalItems: number;
+  hydrated: boolean;
+  storageError: string | null;
   addItem: (item: Omit<CartItem, 'quantity'>, quantity?: number) => void;
   updateQuantity: (cartKeyOrSlug: string, quantity: number) => void;
   removeItem: (cartKeyOrSlug: string) => void;
@@ -38,6 +40,7 @@ const CartContext = createContext<CartContextValue | null>(null);
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [storageError, setStorageError] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -48,8 +51,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           setItems(parsed);
         }
       }
+      setStorageError(null);
     } catch {
-      // ignore storage errors
+      setStorageError('Unable to read saved cart items from browser storage.');
     } finally {
       setHydrated(true);
     }
@@ -64,7 +68,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [items, hydrated]);
 
-  function addItem(item: Omit<CartItem, 'quantity'>, quantity = 1) {
+  const addItem = useCallback((item: Omit<CartItem, 'quantity'>, quantity = 1) => {
     const qty = Math.max(1, Math.min(500, quantity));
     const key = getCartItemKey(item);
     const normalizedItem: CartItem = { ...item, cartKey: key, quantity: qty };
@@ -78,45 +82,56 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
       return [...prev, normalizedItem];
     });
-  }
+  }, []);
 
-  function updateQuantity(cartKeyOrSlug: string, quantity: number) {
-    if (quantity <= 0) {
-      removeItem(cartKeyOrSlug);
-      return;
-    }
-    const qty = Math.min(500, quantity);
-    setItems((prev) =>
-      prev.map((i) =>
-        getCartItemKey(i) === cartKeyOrSlug || i.slug === cartKeyOrSlug
-          ? { ...i, quantity: qty }
-          : i
-      )
-    );
-  }
-
-  function removeItem(cartKeyOrSlug: string) {
+  const removeItem = useCallback((cartKeyOrSlug: string) => {
     setItems((prev) =>
       prev.filter((i) => getCartItemKey(i) !== cartKeyOrSlug && i.slug !== cartKeyOrSlug)
     );
-  }
+  }, []);
 
-  function clearCart() {
+  const updateQuantity = useCallback(
+    (cartKeyOrSlug: string, quantity: number) => {
+      if (quantity <= 0) {
+        removeItem(cartKeyOrSlug);
+        return;
+      }
+      const qty = Math.min(500, quantity);
+      setItems((prev) =>
+        prev.map((i) =>
+          getCartItemKey(i) === cartKeyOrSlug || i.slug === cartKeyOrSlug
+            ? { ...i, quantity: qty }
+            : i
+        )
+      );
+    },
+    [removeItem]
+  );
+
+  const clearCart = useCallback(() => {
     setItems([]);
-  }
+  }, []);
 
   const totalItems = useMemo(
     () => items.reduce((sum, item) => sum + item.quantity, 0),
     [items]
   );
 
-  return (
-    <CartContext.Provider
-      value={{ items, totalItems, addItem, updateQuantity, removeItem, clearCart }}
-    >
-      {children}
-    </CartContext.Provider>
+  const value = useMemo<CartContextValue>(
+    () => ({
+      items,
+      totalItems,
+      hydrated,
+      storageError,
+      addItem,
+      updateQuantity,
+      removeItem,
+      clearCart,
+    }),
+    [items, totalItems, hydrated, storageError, addItem, updateQuantity, removeItem, clearCart]
   );
+
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 
 export function useCart() {

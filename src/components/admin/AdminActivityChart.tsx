@@ -136,7 +136,7 @@ export function AdminActivityChart({
             aria-label="Chart date range"
             value={days}
             onChange={(e) => onDaysChange(Number(e.target.value) as 7 | 30 | 90)}
-            className="rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:border-[#0061FE]/50 focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+            className="rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:border-[#0369A1]/50 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
           >
             <option value={7}>Last 7 days</option>
             <option value={30}>Last 30 days</option>
@@ -149,7 +149,7 @@ export function AdminActivityChart({
       <div className="relative mt-4 flex-1">
         {loading ? (
           <div className="flex h-52 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 text-xs text-slate-500">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0061FE]" aria-hidden="true" />
+            <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0369A1]" aria-hidden="true" />
             Loading activity series...
           </div>
         ) : error ? (
@@ -169,7 +169,7 @@ export function AdminActivityChart({
                 <p className="font-bold text-[#172338]">
                   {formatAxisDate(activePoint.item.date)}
                 </p>
-                <p className="text-[#0061FE]">
+                <p className="text-[#0369A1]">
                   Enquiries: <strong>{activePoint.item.enquiries}</strong>
                 </p>
                 <p className="text-[#009B1C]">
@@ -187,8 +187,8 @@ export function AdminActivityChart({
             >
               <defs>
                 <linearGradient id="auroEnquiryFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#0061FE" stopOpacity="0.22" />
-                  <stop offset="100%" stopColor="#0061FE" stopOpacity="0.01" />
+                  <stop offset="0%" stopColor="#0369A1" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="#0369A1" stopOpacity="0.01" />
                 </linearGradient>
                 <linearGradient id="auroOrderFill" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#009B1C" stopOpacity="0.18" />
@@ -230,7 +230,7 @@ export function AdminActivityChart({
               <path
                 d={enquiryLine}
                 fill="none"
-                stroke="#0061FE"
+                stroke="#0369A1"
                 strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -286,7 +286,7 @@ export function AdminActivityChart({
                           cx={pt.x}
                           cy={pt.yEnq}
                           r={hoveredIdx === idx ? 4.5 : 3}
-                          fill="#0061FE"
+                          fill="#0369A1"
                           stroke="#FFFFFF"
                           strokeWidth="1.5"
                         />
@@ -318,7 +318,7 @@ export function AdminActivityChart({
       {/* Legend */}
       <div className="mt-2 flex items-center justify-center gap-6 border-t border-slate-100 pt-3 text-xs font-medium text-slate-600">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#0061FE]" aria-hidden="true" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#0369A1]" aria-hidden="true" />
           <span>Enquiries</span>
         </span>
         <span className="inline-flex items-center gap-1.5">

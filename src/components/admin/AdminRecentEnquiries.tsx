@@ -24,7 +24,7 @@ function getStatusPill(status: string): { label: string; className: string } {
     case 'contacted':
       return { label: 'In Progress', className: 'bg-[#FEF3C7] text-[#B45309]' };
     case 'qualified':
-      return { label: 'Follow Up', className: 'bg-[#EEF4FF] text-[#0061FE]' };
+      return { label: 'Follow Up', className: 'bg-[#E0F2FE] text-[#0369A1]' };
     case 'closed':
       return { label: 'Closed', className: 'bg-slate-100 text-slate-600' };
     default:
@@ -52,7 +52,7 @@ export function AdminRecentEnquiries({
         <button
           type="button"
           onClick={onViewAll}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-[#0061FE] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
         >
           <span>View all</span>
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

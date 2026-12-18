@@ -1,14 +1,50 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Banknote, Heart, Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Banknote,
+  FileText,
+  Heart,
+  Loader2,
+  Lock,
+  Minus,
+  Plus,
+  ShieldCheck,
+  ShoppingCart,
+  Trash2,
+} from 'lucide-react';
 import { getCartItemKey, useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
+import { formatInr } from '@/lib/currency';
 import { usePageMeta } from '@/lib/usePageMeta';
 
 export function CartPage() {
-  usePageMeta('Your Cart & Wishlist', 'Review your cart and saved wishlist items, then proceed to Cash on Delivery checkout.', '/cart', { noIndex: true });
-  const { items, totalItems, addItem, updateQuantity, removeItem, clearCart } = useCart();
-  const { items: wishlistItems, removeFromWishlist, clearWishlist } = useWishlist();
+  usePageMeta(
+    'Shopping Cart & Wishlist',
+    'Review your Auro Water cart and saved wishlist items, then proceed to Cash on Delivery checkout.',
+    '/cart',
+    { noIndex: true }
+  );
+
+  const {
+    items,
+    totalItems,
+    hydrated,
+    storageError,
+    addItem,
+    updateQuantity,
+    removeItem,
+    clearCart,
+  } = useCart();
+  const {
+    items: wishlistItems,
+    toggleWishlist,
+    isWishlisted,
+    removeFromWishlist,
+    clearWishlist,
+  } = useWishlist();
 
   const allPriced = items.length > 0 && items.every((i) => i.unitPrice != null);
   const subtotal = allPriced
@@ -16,178 +52,326 @@ export function CartPage() {
     : null;
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
-      <nav aria-label="Breadcrumb" className="mb-3 text-xs text-slate-500">
-        <Link to="/" className="hover:text-[#0061FE]">
+    <div className="mx-auto max-w-[1440px] px-4 pt-2 pb-8 sm:px-6 sm:pt-2.5 lg:px-8">
+      {/* Breadcrumb */}
+      <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+        <Link to="/" className="hover:text-[#0369A1]">
           Home
         </Link>
-        <span className="mx-2">/</span>
-        <span className="font-medium text-slate-900">Cart &amp; Wishlist</span>
+        <span>/</span>
+        <span className="font-semibold text-[#172338]">Cart &amp; Wishlist</span>
       </nav>
 
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-6">
-        <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-slate-950">
-            Your Cart
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            {totalItems} {totalItems === 1 ? 'item' : 'items'} in cart
-            {wishlistItems.length > 0 ? ` • ${wishlistItems.length} saved in wishlist` : ''}.
-          </p>
+      {/* Error State (if browser storage failed) */}
+      {storageError && (
+        <div
+          role="alert"
+          className="mb-6 flex items-start gap-2.5 rounded-2xl border border-[#FF4208]/30 bg-orange-50 px-4 py-3 text-xs font-medium text-[#C93000]"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{storageError}</span>
         </div>
-        {items.length > 0 && (
-          <button
-            type="button"
-            onClick={clearCart}
-            className="text-xs font-semibold text-slate-500 hover:text-[#FF4208]"
-          >
-            Clear cart
-          </button>
-        )}
-      </div>
+      )}
 
-      {items.length === 0 ? (
-        <div className="mt-10 rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EEF4FF] text-[#0061FE]">
-            <ShoppingCart className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <h2 className="mt-4 font-display text-xl font-bold text-slate-900">Your cart is empty</h2>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Browse domestic RO units, industrial plants, or filtration spares—or move an item from your wishlist below.
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
+      {/* Loading State while hydrating localStorage cart */}
+      {!hydrated ? (
+        <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 text-sm text-slate-600">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0369A1]" aria-hidden="true" />
+          <span>Loading your shopping cart...</span>
+        </div>
+      ) : items.length === 0 ? (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+              <h1 className="font-display text-2xl font-bold tracking-tight text-[#172338] sm:text-3xl">
+                Shopping cart
+              </h1>
+              <p className="mt-1 text-sm text-slate-600">
+                0 items in cart{wishlistItems.length > 0 ? ` • ${wishlistItems.length} saved in wishlist` : ''}.
+              </p>
+            </div>
             <Link
               to="/products"
-              className="rounded-lg bg-[#0061FE] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#004AC4]"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0369A1] underline-offset-4 hover:underline"
             >
-              Browse Products
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span>Continue shopping</span>
             </Link>
           </div>
-        </div>
-      ) : (
-      <div className="mt-8 grid gap-8 lg:grid-cols-12">
-        <div className="min-w-0 space-y-4 lg:col-span-8">
-          {items.map((item) => {
-            const itemKey = getCartItemKey(item);
-            return (
-            <div
-              key={itemKey}
-              className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center"
-            >
+
+          <div className="mt-8 rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center shadow-sm">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#E0F2FE] text-[#0369A1]">
+              <ShoppingCart className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <h2 className="mt-4 font-display text-xl font-bold text-[#172338]">Your cart is empty</h2>
+            <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-600">
+              Browse domestic RO purifiers, commercial systems, or filtration spares—or move a saved
+              item from your wishlist below.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
-                to={`/products/${item.slug}`}
-                className="h-36 w-full shrink-0 overflow-hidden rounded-xl bg-slate-50 p-2 sm:h-24 sm:w-32 sm:p-0"
+                to="/products"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2"
               >
-                  <img src={item.imageUrl} alt={item.imageAlt} className="h-full w-full object-contain" />
-                </Link>
-
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-[#0061FE]">{item.categoryName}</p>
-                  <Link
-                    to={`/products/${item.slug}`}
-                    className="mt-0.5 block font-display text-base font-bold text-slate-900 hover:text-[#0061FE]"
-                  >
-                    {item.name}
-                  </Link>
-                  {item.variantLabel && (
-                    <p className="mt-0.5 inline-flex rounded bg-[#EEF4FF] px-2 py-0.5 text-[11px] font-semibold text-[#0061FE]">
-                      {item.variantLabel}
-                    </p>
-                  )}
-                  <p className="mt-0.5 text-xs text-[#8B8B8B]">
-                    Brand: {item.brandName}
-                    {(item.variantSku || item.sku) ? ` • SKU: ${item.variantSku || item.sku}` : ''}
-                  </p>
-                  <p className="mt-1.5 text-xs font-medium text-slate-700">
-                    {item.unitPrice != null
-                      ? `INR ${(item.unitPrice * item.quantity).toLocaleString('en-IN')}`
-                      : 'Price confirmed on order confirmation'}
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 sm:justify-end">
-                  <div className="inline-flex items-center rounded-lg border border-slate-300 bg-white">
-                    <button
-                      type="button"
-                      onClick={() => updateQuantity(itemKey, item.quantity - 1)}
-                      aria-label={`Decrease quantity of ${item.name}`}
-                      className="px-2.5 py-2 text-slate-600 hover:bg-slate-50"
-                    >
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="min-w-[2rem] text-center text-sm font-semibold text-slate-900">
-                      {item.quantity}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => updateQuantity(itemKey, item.quantity + 1)}
-                      aria-label={`Increase quantity of ${item.name}`}
-                      className="px-2.5 py-2 text-slate-600 hover:bg-slate-50"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => removeItem(itemKey)}
-                    aria-label={`Remove ${item.name}`}
-                    className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-orange-50 hover:text-[#FF4208]"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
+                <span>Browse Products</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="grid items-start gap-8 lg:grid-cols-12">
+          {/* LEFT: Shopping cart header + Item Cards */}
+          <div className="min-w-0 space-y-4 lg:col-span-8">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-baseline gap-3">
+                <h1 className="font-display text-2xl font-bold tracking-tight text-[#172338] sm:text-3xl">
+                  Shopping cart
+                </h1>
+                <button
+                  type="button"
+                  onClick={clearCart}
+                  className="text-xs font-semibold text-slate-400 transition-colors hover:text-[#FF4208]"
+                >
+                  Clear cart
+                </button>
               </div>
-              );
-            })}
+
+              <Link
+                to="/products"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0369A1] underline underline-offset-4 hover:text-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <span>Continue shopping</span>
+              </Link>
+            </div>
+
+            <div className="space-y-3.5">
+              {items.map((item) => {
+                const itemKey = getCartItemKey(item);
+                const linePrice =
+                  item.unitPrice != null ? item.unitPrice * item.quantity : null;
+                const displaySku = item.variantSku || item.sku;
+
+                return (
+                  <article
+                    key={itemKey}
+                    className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_4px_rgba(15,23,42,0.04)] transition-colors hover:border-[#0369A1]/30 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-4">
+                      <Link
+                        to={`/products/${item.slug}`}
+                        className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-100 bg-slate-50/80 p-2 sm:h-28 sm:w-28"
+                      >
+                        <img
+                          src={item.imageUrl}
+                          alt={item.imageAlt}
+                          className="h-full w-full object-contain"
+                        />
+                      </Link>
+
+                      <div className="min-w-0 flex-1">
+                        <span className="inline-flex rounded-full bg-[#E0F2FE] px-2.5 py-0.5 text-[11px] font-semibold text-[#0369A1]">
+                          {item.categoryName}
+                        </span>
+
+                        <Link
+                          to={`/products/${item.slug}`}
+                          className="mt-1.5 block font-display text-base font-bold leading-snug text-[#172338] hover:text-[#0369A1] sm:text-lg"
+                        >
+                          {item.name}
+                        </Link>
+
+                        {item.variantLabel && (
+                          <p className="mt-1 inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                            {item.variantLabel}
+                          </p>
+                        )}
+
+                        <p className="mt-1 text-xs text-slate-500">
+                          Brand: <span className="font-medium text-slate-700">{item.brandName}</span>
+                          {displaySku ? ` • SKU: ${displaySku}` : ''}
+                        </p>
+
+                        <div className="mt-2 flex flex-wrap items-baseline gap-2">
+                          <p className="font-display text-base font-bold text-[#172338] sm:text-lg">
+                            {linePrice != null
+                              ? formatInr(linePrice)
+                              : 'Price confirmed on enquiry'}
+                          </p>
+                          {item.unitPrice != null && item.quantity > 1 && (
+                            <span className="text-xs text-slate-500">
+                              ({formatInr(item.unitPrice)} each)
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Quantity Stepper + Remove */}
+                    <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3 sm:justify-end sm:border-t-0 sm:pt-0">
+                      <div
+                        role="group"
+                        aria-label={`Quantity for ${item.name}`}
+                        className="inline-flex items-center rounded-xl border border-slate-200 bg-white shadow-xs"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(itemKey, item.quantity - 1)}
+                          aria-label={`Decrease quantity of ${item.name}`}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-l-xl text-slate-600 transition-colors hover:bg-slate-50 hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+                        >
+                          <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <span className="min-w-[2.25rem] text-center text-sm font-bold text-[#172338]">
+                          {item.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(itemKey, item.quantity + 1)}
+                          aria-label={`Increase quantity of ${item.name}`}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-r-xl text-slate-600 transition-colors hover:bg-slate-50 hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+                        >
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+
+                      <div className="hidden h-6 w-px bg-slate-200 sm:block" aria-hidden="true" />
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!isWishlisted(item.slug)) {
+                            toggleWishlist({
+                              slug: item.slug,
+                              name: item.name,
+                              sku: item.variantSku || item.sku,
+                              categoryName: item.categoryName,
+                              brandName: item.brandName,
+                              imageUrl: item.imageUrl,
+                              imageAlt: item.imageAlt,
+                              unitPrice: item.unitPrice,
+                            });
+                          }
+                          removeItem(itemKey);
+                        }}
+                        aria-label={`Save ${item.name} to wishlist`}
+                        title="Move to Wishlist"
+                        className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 transition-colors hover:border-[#FF4208]/40 hover:bg-orange-50/70 hover:text-[#FF4208] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4208]"
+                      >
+                        <Heart className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="hidden xl:inline">Save</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => removeItem(itemKey)}
+                        aria-label={`Remove ${item.name} from cart`}
+                        title={`Remove ${item.name}`}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-orange-50 hover:text-[#FF4208] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4208]"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           </div>
 
-          <aside className="min-w-0 lg:col-span-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
-              <h2 className="font-display text-lg font-bold text-slate-900">Order Summary</h2>
-              <dl className="mt-4 space-y-2.5 border-b border-slate-100 pb-4 text-sm">
-                <div className="flex justify-between">
+          {/* RIGHT: Order Summary Card */}
+          <aside className="min-w-0 lg:sticky lg:top-36 lg:col-span-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.05)] sm:p-6">
+              <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
+                <FileText className="h-5 w-5 text-[#172338]" aria-hidden="true" />
+                <h2 className="font-display text-lg font-bold text-[#172338]">Order Summary</h2>
+              </div>
+
+              {/* Itemized Breakdown: Name, Quantity & Price */}
+              <ul className="mt-4 max-h-60 divide-y divide-slate-100 overflow-y-auto border-b border-slate-100 pb-2 text-xs">
+                {items.map((item) => {
+                  const lineTotal =
+                    item.unitPrice != null ? item.unitPrice * item.quantity : null;
+                  return (
+                    <li
+                      key={`summary-${getCartItemKey(item)}`}
+                      className="flex items-start justify-between gap-3 py-2.5"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold text-[#172338]">
+                          {item.name}
+                          {item.variantLabel ? ` (${item.variantLabel})` : ''}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-slate-500">
+                          Qty: <strong className="text-slate-700">{item.quantity}</strong>
+                          {item.unitPrice != null ? ` × ${formatInr(item.unitPrice)}` : ''}
+                        </p>
+                      </div>
+                      <span className="shrink-0 font-bold text-[#172338]">
+                        {lineTotal != null ? formatInr(lineTotal) : 'Enquire'}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              <dl className="mt-4 space-y-2.5 text-sm">
+                <div className="flex items-center justify-between gap-2">
                   <dt className="text-slate-600">Total Items</dt>
-                  <dd className="font-semibold text-slate-900">{totalItems}</dd>
+                  <dd className="font-bold text-[#172338]">{totalItems}</dd>
                 </div>
-                <div className="flex justify-between">
-                  <dt className="text-slate-600">Estimated Subtotal</dt>
-                  <dd className="font-semibold text-slate-900">
-                    {subtotal != null
-                      ? `INR ${subtotal.toLocaleString('en-IN')}`
-                      : 'Confirmed on call / invoice'}
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="font-medium text-slate-700">Estimated Subtotal</dt>
+                  <dd className="font-display text-lg font-bold text-[#172338]">
+                    {subtotal != null ? formatInr(subtotal) : 'Confirmed on enquiry'}
                   </dd>
                 </div>
               </dl>
 
-              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#009B1C]/20 bg-[#ECFDF0] p-3 text-xs text-[#007B16]">
-                <Banknote className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-[#009B1C]/20 bg-[#ECFDF0] px-3.5 py-2.5 text-xs text-[#007B16]">
+                <Banknote className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
-                  <strong>Cash on Delivery (COD)</strong> is available at checkout.
+                  <strong className="font-bold">Cash on Delivery</strong> available at checkout
                 </span>
               </div>
 
               <Link
                 to="/checkout"
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0061FE] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#004AC4]"
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0369A1] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2"
               >
                 <span>Proceed to Checkout</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
+
+              {/* Concise Reassurance Strip */}
+              <div className="mt-5 grid grid-cols-3 gap-2 border-t border-slate-100 pt-4 text-[11px] text-slate-600">
+                <div className="flex items-center gap-1.5">
+                  <Lock className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+                  <span className="leading-tight font-medium">Secure Checkout</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#009B1C]" aria-hidden="true" />
+                  <span className="leading-tight font-medium">Safe Ordering</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Banknote className="h-3.5 w-3.5 shrink-0 text-[#0369A1]" aria-hidden="true" />
+                  <span className="leading-tight font-medium">COD Available</span>
+                </div>
+              </div>
             </div>
           </aside>
         </div>
       )}
 
       {/* Saved Wishlist Inside Cart Page */}
-      <section id="wishlist" className="mt-14 border-t border-slate-200 pt-10">
+      <section id="wishlist" className="mt-12 border-t border-slate-200 pt-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-50 text-[#FF4208]">
               <Heart className="h-5 w-5 fill-[#FF4208]" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="font-display text-xl font-bold text-slate-950">
+              <h2 className="font-display text-xl font-bold text-[#172338]">
                 Saved in Wishlist ({wishlistItems.length})
               </h2>
               <p className="text-xs text-slate-600">
@@ -222,25 +406,25 @@ export function CartPage() {
                 <div className="flex gap-3.5">
                   <Link
                     to={`/products/${wItem.slug}`}
-                    className="h-20 w-24 shrink-0 overflow-hidden rounded-xl bg-slate-50"
+                    className="h-20 w-24 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50 p-1.5"
                   >
                     <img
                       src={wItem.imageUrl}
                       alt={wItem.imageAlt}
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-contain"
                     />
                   </Link>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-semibold text-[#0061FE]">{wItem.categoryName}</p>
+                    <p className="text-[11px] font-semibold text-[#0369A1]">{wItem.categoryName}</p>
                     <Link
                       to={`/products/${wItem.slug}`}
-                      className="mt-0.5 line-clamp-2 font-display text-sm font-bold text-slate-900 hover:text-[#0061FE]"
+                      className="mt-0.5 line-clamp-2 font-display text-sm font-bold text-[#172338] hover:text-[#0369A1]"
                     >
                       {wItem.name}
                     </Link>
-                    <p className="mt-1 text-xs font-semibold text-[#172338]">
+                    <p className="mt-1 text-xs font-bold text-[#172338]">
                       {wItem.unitPrice != null
-                        ? `₹${wItem.unitPrice.toLocaleString('en-IN')}`
+                        ? formatInr(wItem.unitPrice)
                         : 'Price on enquiry'}
                     </p>
                   </div>
@@ -253,7 +437,7 @@ export function CartPage() {
                       addItem(wItem, 1);
                       removeFromWishlist(wItem.slug);
                     }}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#0061FE] px-3 py-2 text-xs font-semibold text-white hover:bg-[#004AC4]"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#0369A1] px-3 py-2 text-xs font-semibold text-white hover:bg-[#075985]"
                   >
                     <ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Move to Cart</span>

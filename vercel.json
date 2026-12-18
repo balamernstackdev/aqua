@@ -1,5 +1,25 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "headers": [
+    {
+      "source": "/images/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",
@@ -10,7 +30,15 @@
       "destination": "https://aqua-backend-62rw.onrender.com/sitemap.xml"
     },
     {
-      "source": "/((?!api/|assets/|images/|robots\\.txt|sitemap\\.xml).*)",
+      "source": "/llms.txt",
+      "destination": "https://aqua-backend-62rw.onrender.com/llms.txt"
+    },
+    {
+      "source": "/llms-full.txt",
+      "destination": "https://aqua-backend-62rw.onrender.com/llms-full.txt"
+    },
+    {
+      "source": "/((?!api/|assets/|images/|robots\\.txt|sitemap\\.xml|llms\\.txt|llms-full\\.txt).*)",
       "destination": "/index.html"
     }
   ]

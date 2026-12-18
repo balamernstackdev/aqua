@@ -1,10 +1,29 @@
 export const siteConfig = {
   name: 'Auro Water',
+  companyName: (import.meta.env.VITE_COMPANY_NAME || 'Ultra Groups').trim(),
   siteUrl: (import.meta.env.VITE_SITE_URL || 'http://localhost:5172').replace(/\/+$/, ''),
-  contactPhone: (import.meta.env.VITE_CONTACT_PHONE || '').trim(),
-  contactEmail: (import.meta.env.VITE_CONTACT_EMAIL || '').trim(),
+  contactPhone: (import.meta.env.VITE_CONTACT_PHONE || '+91 94448 47920').trim(),
+  contactPhones: String(
+    import.meta.env.VITE_CONTACT_PHONES || '+91 94448 47920, +91 98945 67920, +91 93636 47920'
+  )
+    .split(',')
+    .map((p: string) => p.trim())
+    .filter(Boolean) as string[],
+  contactEmail: (import.meta.env.VITE_CONTACT_EMAIL || 'oporinfo@gmail.com').trim(),
   whatsappNumber: (import.meta.env.VITE_WHATSAPP_NUMBER || '').replace(/[^\d]/g, ''),
-  businessAddress: (import.meta.env.VITE_BUSINESS_ADDRESS || '').trim(),
+  businessAddressLine1: (
+    import.meta.env.VITE_BUSINESS_ADDRESS_LINE1 || '3/770, Rasi Complex, Alagar Kovil Main Road'
+  ).trim(),
+  businessAddressLine2: (
+    import.meta.env.VITE_BUSINESS_ADDRESS_LINE2 || 'Surveyor Colony, Madurai - 625007, Tamil Nadu, India'
+  ).trim(),
+  businessAddress: (
+    import.meta.env.VITE_BUSINESS_ADDRESS ||
+    '3/770, Rasi Complex, Alagar Kovil Main Road, Surveyor Colony, Madurai - 625007, Tamil Nadu, India'
+  ).trim(),
+  businessAddressShort: (
+    import.meta.env.VITE_BUSINESS_ADDRESS_SHORT || 'Surveyor Colony, Madurai - 625007, Tamil Nadu, India'
+  ).trim(),
   businessHours: (import.meta.env.VITE_BUSINESS_HOURS || '').trim(),
 };
 

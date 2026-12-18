@@ -43,7 +43,7 @@ export function usePageMeta(
       ? ogImage.startsWith('http')
         ? ogImage
         : `${siteConfig.siteUrl}${ogImage.startsWith('/') ? ogImage : `/${ogImage}`}`
-      : `${siteConfig.siteUrl}/images/hero-water.jpg`;
+      : `${siteConfig.siteUrl}/images/hero-water.webp`;
 
     setMetaTag('name', 'description', resolvedDescription);
     setMetaTag('name', 'robots', noIndex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large');

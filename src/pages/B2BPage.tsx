@@ -49,7 +49,7 @@ export function B2BPage() {
       <section className="water-mesh-bg border-b border-slate-200">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="mb-3 text-xs text-slate-500">
-            <Link to="/" className="hover:text-[#0061FE]">Home</Link>
+            <Link to="/" className="hover:text-[#0369A1]">Home</Link>
             <span className="mx-2">/</span>
             <span className="font-medium text-slate-900">B2B Services</span>
           </nav>
@@ -71,7 +71,7 @@ export function B2BPage() {
             const Icon = svc.icon;
             return (
               <div key={svc.title} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[#EEF4FF] text-[#0061FE]">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[#E0F2FE] text-[#0369A1]">
                   <Icon className="h-5 w-5" />
                 </div>
                 <h2 className="font-display text-lg font-bold text-slate-900">{svc.title}</h2>
@@ -91,7 +91,7 @@ export function B2BPage() {
               <Link to="/auth/signup" className="rounded-lg bg-[#009B1C] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#007B16]">
                 Create B2B Account
               </Link>
-              <Link to="/products?segment=industrial" className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:border-[#0061FE]">
+              <Link to="/products?segment=industrial" className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:border-[#0369A1]">
                 Filter Industrial Products
               </Link>
             </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Filter,
@@ -124,6 +124,8 @@ export function ProductsPage() {
     scrollToResultsTop();
   }
 
+  const deferredQuery = useDeferredValue(query);
+
   const filteredProducts = useMemo(() => {
     const list = products.filter((p) => {
       if (selectedCategories.length > 0 && !selectedCategories.includes(p.category.slug)) {
@@ -132,7 +134,7 @@ export function ProductsPage() {
       if (selectedBrands.length > 0 && !selectedBrands.includes(p.brand.slug)) {
         return false;
       }
-      if (query.trim() && !matchesProductQuery(p, query)) {
+      if (deferredQuery.trim() && !matchesProductQuery(p, deferredQuery)) {
         return false;
       }
       return true;
@@ -145,7 +147,7 @@ export function ProductsPage() {
       if (a.isFeatured !== b.isFeatured) return a.isFeatured ? -1 : 1;
       return a.name.localeCompare(b.name);
     });
-  }, [products, query, selectedCategories, selectedBrands, sort]);
+  }, [products, deferredQuery, selectedCategories, selectedBrands, sort]);
 
   const {
     pageItems: visibleProducts,
@@ -154,7 +156,10 @@ export function ProductsPage() {
     totalItems,
     rangeStart,
     rangeEnd,
-  } = paginateItems(filteredProducts, rawPage, PAGE_SIZE);
+  } = useMemo(
+    () => paginateItems(filteredProducts, rawPage, PAGE_SIZE),
+    [filteredProducts, rawPage]
+  );
   const activeFilterCount =
     selectedCategories.length +
     selectedBrands.length +
@@ -164,10 +169,10 @@ export function ProductsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between border-b border-slate-200 pb-3">
         <div className="flex items-center gap-2 font-display text-sm font-bold text-slate-900">
-          <Filter className="h-4 w-4 text-[#0061FE]" />
+          <Filter className="h-4 w-4 text-[#0369A1]" />
           <span>Filters</span>
           {activeFilterCount > 0 && (
-            <span className="rounded-full bg-[#0061FE] px-2 py-0.5 text-[11px] font-bold text-white">
+            <span className="rounded-full bg-[#0369A1] px-2 py-0.5 text-[11px] font-bold text-white">
               {activeFilterCount}
             </span>
           )}
@@ -176,7 +181,7 @@ export function ProductsPage() {
           <button
             type="button"
             onClick={resetAll}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#0061FE] hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] hover:underline"
           >
             <RotateCcw className="h-3 w-3" />
             Clear all
@@ -198,7 +203,7 @@ export function ProductsPage() {
                   type="checkbox"
                   checked={selectedCategories.includes(cat.slug)}
                   onChange={() => toggleCategory(cat.slug)}
-                  className="h-4 w-4 rounded border-slate-300 text-[#0061FE] focus:ring-[#0061FE]"
+                  className="h-4 w-4 rounded border-slate-300 text-[#0369A1] focus:ring-[#0369A1]"
                 />
                 <span className="leading-snug">{cat.name}</span>
               </span>
@@ -222,7 +227,7 @@ export function ProductsPage() {
                   type="checkbox"
                   checked={selectedBrands.includes(brand.slug)}
                   onChange={() => toggleBrand(brand.slug)}
-                  className="h-4 w-4 rounded border-slate-300 text-[#0061FE] focus:ring-[#0061FE]"
+                  className="h-4 w-4 rounded border-slate-300 text-[#0369A1] focus:ring-[#0369A1]"
                 />
                 <span className="leading-snug">{brand.name}</span>
               </span>
@@ -266,9 +271,9 @@ export function ProductsPage() {
       <JsonLd data={collectionJsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
       <section className="bg-white">
-        <div className="mx-auto max-w-[1440px] px-4 pt-5 pb-2 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-[1440px] px-4 pt-2 pb-2 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="mb-2 text-xs text-slate-500">
-            <Link to="/" className="hover:text-[#0061FE]">
+            <Link to="/" className="hover:text-[#0369A1]">
               Home
             </Link>
             <span className="mx-2">/</span>
@@ -311,7 +316,7 @@ export function ProductsPage() {
                     syncUrl({ q: e.target.value });
                   }}
                   placeholder="Search products, model, SKU, LPH capacity, or spare part..."
-                  className={`w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20 ${query ? 'pr-9' : 'pr-4'
+                  className={`w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20 ${query ? 'pr-9' : 'pr-4'
                     }`}
                 />
                 {query && (
@@ -335,10 +340,10 @@ export function ProductsPage() {
                   onClick={() => setMobileFiltersOpen(true)}
                   className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 sm:flex-none lg:hidden"
                 >
-                  <SlidersHorizontal className="h-4 w-4 text-[#0061FE]" />
+                  <SlidersHorizontal className="h-4 w-4 text-[#0369A1]" />
                   <span>Filters</span>
                   {activeFilterCount > 0 && (
-                    <span className="rounded-full bg-[#0061FE] px-1.5 text-xs text-white">
+                    <span className="rounded-full bg-[#0369A1] px-1.5 text-xs text-white">
                       {activeFilterCount}
                     </span>
                   )}
@@ -351,7 +356,7 @@ export function ProductsPage() {
                     setSort(e.target.value);
                     syncUrl({ srt: e.target.value });
                   }}
-                  className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-[#0061FE] focus:outline-none sm:flex-none"
+                  className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-[#0369A1] focus:outline-none sm:flex-none"
                 >
                   <option value="featured">Sort: Featured</option>
                   <option value="name_asc">Name: A to Z</option>
@@ -399,7 +404,7 @@ export function ProductsPage() {
                         key={slug}
                         type="button"
                         onClick={() => toggleCategory(slug)}
-                        className="inline-flex items-center gap-1 rounded-full bg-[#EEF4FF] px-2.5 py-1 font-semibold text-[#0061FE]"
+                        className="inline-flex items-center gap-1 rounded-full bg-[#E0F2FE] px-2.5 py-1 font-semibold text-[#0369A1]"
                       >
                         <span>{cat?.name || slug}</span>
                         <X className="h-3 w-3" />
@@ -427,7 +432,7 @@ export function ProductsPage() {
             {/* Product Grid */}
             {loading ? (
               <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 text-sm text-slate-600">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0061FE]" aria-hidden="true" />
+                <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0369A1]" aria-hidden="true" />
                 Loading products
               </div>
             ) : error ? (
@@ -436,7 +441,7 @@ export function ProductsPage() {
                 <button
                   type="button"
                   onClick={() => void reload()}
-                  className="mt-4 rounded-lg bg-[#0061FE] px-5 py-2.5 text-sm font-semibold text-white"
+                  className="mt-4 rounded-lg bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white"
                 >
                   Retry
                 </button>
@@ -452,7 +457,7 @@ export function ProductsPage() {
                 <button
                   type="button"
                   onClick={resetAll}
-                  className="mt-4 rounded-lg bg-[#0061FE] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#004AC4]"
+                  className="mt-4 rounded-lg bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#075985]"
                 >
                   Reset All Filters
                 </button>
@@ -474,18 +479,6 @@ export function ProductsPage() {
                   onPageChange={handlePageChange}
                   itemLabel="matching products"
                 />
-
-                {/* AEO & EEO Catalogue Guidance Summary */}
-                <section className="mt-8 rounded-2xl border border-slate-200 bg-slate-50/70 p-6">
-                  <h2 className="font-display text-base font-bold text-slate-900">
-                    How to Choose from the Auro Water Catalogue
-                  </h2>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
-                    Filter the catalogue by <strong>Categories</strong> (such as Domestic RO Systems,
-                    Domestic Spares &amp; Filters, and Water Dispensers) and <strong>Brands</strong>,
-                    or search by product name, model number, SKU, or LPH capacity.
-                  </p>
-                </section>
               </>
             )}
           </div>
@@ -517,7 +510,7 @@ export function ProductsPage() {
             <button
               type="button"
               onClick={() => setMobileFiltersOpen(false)}
-              className="mt-6 w-full rounded-lg bg-[#0061FE] py-2.5 text-sm font-semibold text-white"
+              className="mt-6 w-full rounded-lg bg-[#0369A1] py-2.5 text-sm font-semibold text-white"
             >
               Show {filteredProducts.length} Products
             </button>

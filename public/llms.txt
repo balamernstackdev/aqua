@@ -1,0 +1,13 @@
+# Auro Water (Ultra Groups)
+
+> Structured product catalogue for domestic RO systems, UV/UF water purifiers, commercial & industrial RO plants (100–8000 LPH), water softeners, dispensers, and filtration spares across India. Supports online Razorpay checkout and Cash on Delivery (COD).
+
+## Key Pages
+- [Home](/): Featured water treatment categories, systems, and buying guidance.
+- [All Products](/products): Searchable and filterable water treatment catalogue.
+- [Categories](/categories): Domestic RO, Spares & Filters, Commercial & Industrial RO, Dispensers.
+- [Brands](/brands): Supported water purification brands and components.
+- [Get Product Guidance](/enquiry): Technical sizing and spares guidance form.
+- [Contact Us](/contact): Registered office & factory address, email, and phone support.
+- [Full Catalogue for LLMs](/llms-full.txt): Complete dynamic markdown catalogue served from PostgreSQL.
+- [XML Sitemap](/sitemap.xml): Live index of all public URLs.

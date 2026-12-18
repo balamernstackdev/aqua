@@ -9,6 +9,7 @@ import {
   ChevronUp,
   Eye,
   EyeOff,
+  Heart,
   KeyRound,
   LogIn,
   LogOut,
@@ -23,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { apiFetch } from '@/lib/api';
+import { formatInr } from '@/lib/currency';
 import { usePageMeta } from '@/lib/usePageMeta';
 
 interface OrderDetailItem {
@@ -42,6 +44,8 @@ interface ExpandedOrderDetail {
   cityArea: string;
   pincode: string;
   paymentStatus: string;
+  razorpayPaymentId?: string | null;
+  paidAt?: string | null;
   notes: string | null;
   items: OrderDetailItem[];
 }
@@ -115,22 +119,22 @@ export function SignInPage() {
   }
 
   return (
-    <section aria-label="Sign in to Auro Water" className="mx-auto max-w-[1440px] px-4 pt-2.5 pb-8 sm:px-6 sm:pt-3 sm:pb-10 lg:px-8">
+    <section aria-label="Sign in to Auro Water" className="mx-auto max-w-[1440px] px-4 pt-2 pb-8 sm:px-6 sm:pt-2.5 sm:pb-10 lg:px-8">
       <div className="relative grid overflow-hidden rounded-2xl border border-[#DCE7FA] bg-gradient-to-br from-[#F0F7FD] via-[#E8F4FC] to-[#DCEEFB] shadow-card lg:min-h-[600px] lg:grid-cols-12">
         {/* Left Panel: Lifestyle Visual, Headline, Supporting Copy & Trust Points */}
-        <div className="relative flex flex-col justify-center overflow-hidden px-5 py-10 sm:px-10 sm:py-14 lg:col-span-7 lg:px-14 lg:py-16">
+        <div className="relative flex flex-col justify-start overflow-hidden px-5 pt-8 pb-56 sm:px-10 sm:pt-10 sm:pb-64 lg:col-span-7 lg:px-12 lg:pt-11 lg:pb-12">
           <img
-            src="/images/login-hero.jpg"
+            src="/images/login-hero.webp"
             alt="Modern Auro Water countertop water purifier beside a glass of fresh water in a bright kitchen"
-            className="absolute inset-0 h-full w-full object-cover object-center lg:object-right"
+            className="absolute inset-0 h-full w-full object-cover object-bottom lg:object-right-bottom"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[#F2F8FD]/95 via-[#F2F8FD]/82 to-[#F2F8FD]/30 sm:to-transparent"
+            className="absolute inset-0 bg-gradient-to-b from-[#F2F8FD]/92 via-[#F2F8FD]/70 to-transparent lg:bg-gradient-to-r lg:from-[#F2F8FD]/92 lg:via-[#F2F8FD]/55 lg:to-transparent"
           />
 
-          <div className="relative z-10 max-w-md">
-            <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-[#172338] sm:text-4xl lg:text-[2.65rem]">
+          <div className="relative z-10 max-w-[390px]">
+            <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-[#172338] sm:text-4xl lg:text-[2.5rem]">
               Better water
               <br />
               starts here
@@ -149,31 +153,31 @@ export function SignInPage() {
               />
             </svg>
 
-            <p className="mt-4 text-sm leading-relaxed text-[#334155] sm:text-base">
+            <p className="mt-3.5 text-sm leading-relaxed text-[#334155]">
               Trusted RO and water-treatment solutions for Indian homes and businesses. Pure, safe
               and great-tasting water, every day.
             </p>
 
             {/* Trust Points */}
-            <ul className="mt-7 grid grid-cols-1 gap-3.5 border-t border-slate-300/60 pt-5 sm:grid-cols-3 sm:gap-4">
-              <li className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/90 text-[#009B1C] shadow-sm ring-1 ring-[#009B1C]/20">
+            <ul className="mt-5 grid grid-cols-1 gap-2.5 border-t border-slate-300/60 pt-4 sm:grid-cols-3 sm:gap-3">
+              <li className="flex items-center gap-2">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/95 text-[#009B1C] shadow-sm ring-1 ring-[#009B1C]/20">
                   <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <span className="text-xs font-bold leading-snug text-[#172338]">
                   Genuine Products
                 </span>
               </li>
-              <li className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/90 text-[#009B1C] shadow-sm ring-1 ring-[#009B1C]/20">
+              <li className="flex items-center gap-2">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/95 text-[#009B1C] shadow-sm ring-1 ring-[#009B1C]/20">
                   <Truck className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <span className="text-xs font-bold leading-snug text-[#172338]">
                   Pan-India Delivery
                 </span>
               </li>
-              <li className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/90 text-[#009B1C] shadow-sm ring-1 ring-[#009B1C]/20">
+              <li className="flex items-center gap-2">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/95 text-[#009B1C] shadow-sm ring-1 ring-[#009B1C]/20">
                   <Award className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <span className="text-xs font-bold leading-snug text-[#172338]">
@@ -231,7 +235,7 @@ export function SignInPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter your email"
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-[#172338] placeholder:text-slate-400 transition-colors focus:border-[#0061FE] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-[#172338] placeholder:text-slate-400 transition-colors focus:border-[#0369A1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
                 />
               </div>
 
@@ -248,13 +252,13 @@ export function SignInPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 pr-10 text-sm text-[#172338] placeholder:text-slate-400 transition-colors focus:border-[#0061FE] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 pr-10 text-sm text-[#172338] placeholder:text-slate-400 transition-colors focus:border-[#0369A1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((p) => !p)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition-colors hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition-colors hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -271,7 +275,7 @@ export function SignInPage() {
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-[#0061FE] focus:ring-2 focus:ring-[#0061FE]/30"
+                    className="h-4 w-4 rounded border-slate-300 text-[#0369A1] focus:ring-2 focus:ring-[#0369A1]/30"
                   />
                   <span>Remember me</span>
                 </label>
@@ -279,7 +283,7 @@ export function SignInPage() {
                 <Link
                   to="/enquiry"
                   title="Self-service password reset is not configured yet; submit a support request via our enquiry page."
-                  className="font-semibold text-[#0061FE] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
+                  className="font-semibold text-[#0369A1] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
                 >
                   Forgot password?
                 </Link>
@@ -288,7 +292,7 @@ export function SignInPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0061FE] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#004AC4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-2 disabled:opacity-60"
+                className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0369A1] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 disabled:opacity-60"
               >
                 <LogIn className="h-4 w-4" aria-hidden="true" />
                 <span>{submitting ? 'Signing in...' : 'Sign in'}</span>
@@ -299,7 +303,7 @@ export function SignInPage() {
               New to Auro Water?{' '}
               <Link
                 to="/auth/signup"
-                className="font-semibold text-[#0061FE] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
+                className="font-semibold text-[#0369A1] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
               >
                 Create a customer account
               </Link>
@@ -410,11 +414,18 @@ export function SignUpPage() {
           companyName: accountType === 'b2b' ? companyName.trim() : '',
           gstNumber: accountType === 'b2b' ? gstNumber.trim() : '',
           password,
+          acceptedTerms: agreedToTerms,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        if (data.fieldErrors) setFieldErrors(data.fieldErrors);
+        if (data.fieldErrors) {
+          const mappedErrors = { ...data.fieldErrors } as Record<string, string>;
+          if (mappedErrors.acceptedTerms && !mappedErrors.terms) {
+            mappedErrors.terms = mappedErrors.acceptedTerms;
+          }
+          setFieldErrors(mappedErrors);
+        }
         setError(data.error || 'Could not create your account.');
         return;
       }
@@ -434,12 +445,12 @@ export function SignUpPage() {
   const getInputStateClass = (hasError: boolean) =>
     hasError
       ? 'border-[#DC2626] focus:border-[#DC2626] focus:ring-[#DC2626]/20'
-      : 'border-slate-200 hover:border-slate-300 focus:border-[#0061FE] focus:ring-[#0061FE]/20';
+      : 'border-slate-200 hover:border-slate-300 focus:border-[#0369A1] focus:ring-[#0369A1]/20';
 
   return (
     <section
       aria-label="Customer registration"
-      className="bg-white pt-2 pb-8 sm:pt-3 sm:pb-10"
+      className="bg-white pt-2 pb-8 sm:pt-2.5 sm:pb-10"
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_12px_36px_rgba(23,35,56,0.06)]">
@@ -459,7 +470,7 @@ export function SignUpPage() {
                   >
                     <path
                       d="M2 6.5C34 1.5 84 1.5 130 5.5"
-                      stroke="#0061FE"
+                      stroke="#0369A1"
                       strokeWidth="2.8"
                       strokeLinecap="round"
                     />
@@ -480,7 +491,7 @@ export function SignUpPage() {
 
               <div className="overflow-hidden rounded-2xl border border-white/80 bg-white/60 shadow-sm">
                 <img
-                  src="/images/signup-purifier.jpg"
+                  src="/images/signup-purifier.webp"
                   alt="Modern Auro Water countertop purifier pouring fresh drinking water into a glass"
                   className="h-44 w-full object-cover object-center sm:h-52 lg:h-56"
                 />
@@ -541,8 +552,8 @@ export function SignUpPage() {
                   type="button"
                   aria-pressed={accountType === 'individual'}
                   onClick={() => setAccountType('individual')}
-                  className={`flex items-center justify-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-2 ${accountType === 'individual'
-                    ? 'border-[#0061FE] bg-[#EEF4FF]/80 text-[#0061FE] shadow-sm'
+                  className={`flex items-center justify-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 ${accountType === 'individual'
+                    ? 'border-[#0369A1] bg-[#E0F2FE]/80 text-[#0369A1] shadow-sm'
                     : 'border-slate-200 bg-white text-[#172338] hover:border-slate-300 hover:bg-slate-50'
                     }`}
                 >
@@ -554,7 +565,7 @@ export function SignUpPage() {
                   type="button"
                   aria-pressed={accountType === 'b2b'}
                   onClick={() => setAccountType('b2b')}
-                  className={`flex items-center justify-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-2 ${accountType === 'b2b'
+                  className={`flex items-center justify-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 ${accountType === 'b2b'
                     ? 'border-[#009B1C] bg-[#ECFDF0]/90 text-[#007B16] shadow-sm'
                     : 'border-slate-200 bg-white text-[#172338] hover:border-slate-300 hover:bg-slate-50'
                     }`}
@@ -758,7 +769,7 @@ export function SignUpPage() {
                         onClick={() => setShowPassword((prev) => !prev)}
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
                         aria-pressed={showPassword}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-500 transition-colors hover:text-[#172338] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-500 transition-colors hover:text-[#172338] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
                       >
                         {showPassword ? (
                           <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -802,7 +813,7 @@ export function SignUpPage() {
                         onClick={() => setShowConfirmPassword((prev) => !prev)}
                         aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
                         aria-pressed={showConfirmPassword}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-500 transition-colors hover:text-[#172338] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-500 transition-colors hover:text-[#172338] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
                       >
                         {showConfirmPassword ? (
                           <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -831,7 +842,7 @@ export function SignUpPage() {
                       }}
                       aria-invalid={Boolean(fieldErrors.terms)}
                       aria-describedby={fieldErrors.terms ? 'su-terms-error' : undefined}
-                      className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 text-[#0061FE] focus:ring-2 focus:ring-[#0061FE]/30 focus:ring-offset-1"
+                      className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 text-[#0369A1] focus:ring-2 focus:ring-[#0369A1]/30 focus:ring-offset-1"
                     />
                     <p className="text-xs leading-relaxed text-slate-700">
                       <label htmlFor="su-terms" className="cursor-pointer">
@@ -839,7 +850,7 @@ export function SignUpPage() {
                       </label>
                       <Link
                         to="/terms"
-                        className="font-semibold text-[#0061FE] underline underline-offset-2 hover:text-[#004AC4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
+                        className="font-semibold text-[#0369A1] underline underline-offset-2 hover:text-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
                       >
                         Terms &amp; Conditions
                       </Link>{' '}
@@ -848,7 +859,7 @@ export function SignUpPage() {
                       </label>
                       <Link
                         to="/privacy-policy"
-                        className="font-semibold text-[#0061FE] underline underline-offset-2 hover:text-[#004AC4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
+                        className="font-semibold text-[#0369A1] underline underline-offset-2 hover:text-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
                       >
                         Privacy Policy
                       </Link>
@@ -865,7 +876,7 @@ export function SignUpPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0061FE] px-5 py-3 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(0,97,254,0.22)] transition-colors hover:bg-[#004AC4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0369A1] px-5 py-3 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(3,105,161,0.22)] transition-colors hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <UserPlus className="h-4 w-4" aria-hidden="true" />
                   <span>
@@ -878,7 +889,7 @@ export function SignUpPage() {
                 Already have an account?{' '}
                 <Link
                   to="/auth/signin"
-                  className="font-semibold text-[#0061FE] underline underline-offset-2 hover:text-[#004AC4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
+                  className="font-semibold text-[#0369A1] underline underline-offset-2 hover:text-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
                 >
                   Sign in
                 </Link>
@@ -1011,7 +1022,7 @@ export function AccountPage() {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center">
         <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-card">
-          <User className="mx-auto h-10 w-10 text-[#0061FE]" />
+          <User className="mx-auto h-10 w-10 text-[#0369A1]" />
           <h1 className="mt-4 font-display text-2xl font-bold text-slate-950">Sign In Required</h1>
           <p className="mt-2 text-sm text-slate-600">
             Sign in or create an account to view your orders, enquiries, and profile settings.
@@ -1019,7 +1030,7 @@ export function AccountPage() {
           <div className="mt-6 flex justify-center gap-3">
             <Link
               to="/auth/signin"
-              className="rounded-lg bg-[#0061FE] px-5 py-2.5 text-sm font-semibold text-white"
+              className="rounded-lg bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white"
             >
               Sign In
             </Link>
@@ -1036,21 +1047,10 @@ export function AccountPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+    <div className="mx-auto max-w-[1440px] px-4 pt-2 pb-8 sm:px-6 sm:pt-2.5 sm:pb-10 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-6">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-xs font-semibold ${isAdmin ? 'bg-[#172338] text-[#FFD101]' : 'bg-[#EEF4FF] text-[#0061FE]'
-                }`}
-            >
-              {isAdmin ? 'Administrator Role' : 'Customer Role'}
-            </span>
-            <span className="inline-flex rounded-full bg-slate-100 px-3 py-0.5 text-xs font-medium text-slate-700">
-              {user.accountType === 'b2b' ? 'Business / Commercial' : 'Individual / Home'}
-            </span>
-          </div>
-          <h1 className="mt-2 break-words font-display text-2xl font-bold text-slate-950 sm:text-3xl">{user.fullName}</h1>
+          <h1 className="break-words font-display text-2xl font-bold text-slate-950 sm:text-3xl">{user.fullName}</h1>
           <p className="mt-0.5 break-all text-sm text-slate-600 sm:break-normal">
             {user.email} • {user.mobileNumber}
           </p>
@@ -1060,14 +1060,20 @@ export function AccountPage() {
           {isAdmin && (
             <Link
               to="/admin"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0061FE] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#004AC4]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0369A1] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#075985]"
             >
               <ShieldCheck className="h-4 w-4" /> Admin Console
             </Link>
           )}
           <Link
+            to="/wishlist"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:border-[#FF4208] hover:text-[#FF4208]"
+          >
+            <Heart className="h-4 w-4 text-[#FF4208]" /> Wishlist
+          </Link>
+          <Link
             to="/cart"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:border-[#0061FE]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:border-[#0369A1]"
           >
             <ShoppingCart className="h-4 w-4" /> Cart
           </Link>
@@ -1089,12 +1095,12 @@ export function AccountPage() {
         <div className="min-w-0 space-y-6 sm:space-y-8 lg:col-span-7">
           <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900">
-              <Package className="h-5 w-5 text-[#0061FE]" /> Your Orders ({orders.length})
+              <Package className="h-5 w-5 text-[#0369A1]" /> Your Orders ({orders.length})
             </h2>
             {orders.length === 0 ? (
               <p className="mt-4 text-sm text-slate-500">
                 No orders placed yet.{' '}
-                <Link to="/products" className="font-semibold text-[#0061FE] hover:underline">
+                <Link to="/products" className="font-semibold text-[#0369A1] hover:underline">
                   Browse products
                 </Link>
               </p>
@@ -1110,9 +1116,13 @@ export function AccountPage() {
                           <p className="font-mono font-bold text-slate-900">{o.orderNumber}</p>
                           <p className="text-xs text-slate-500">
                             {o.itemCount} {o.itemCount === 1 ? 'item' : 'items'} •{' '}
-                            {o.paymentMethod === 'cod' ? 'Cash on Delivery (COD)' : 'B2B Invoice'}
+                            {o.paymentMethod === 'cod'
+                              ? 'Cash on Delivery (COD)'
+                              : o.paymentMethod === 'razorpay'
+                                ? 'Online (Razorpay)'
+                                : 'B2B Invoice'}
                             {o.subtotalAmount != null
-                              ? ` • INR ${o.subtotalAmount.toLocaleString('en-IN')}`
+                              ? ` • ${formatInr(o.subtotalAmount)}`
                               : ''}
                           </p>
                           <p className="text-[11px] text-slate-400">
@@ -1126,7 +1136,7 @@ export function AccountPage() {
                           <button
                             type="button"
                             onClick={() => void toggleOrderDetail(o.orderNumber)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-[#0061FE]"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-[#0369A1]"
                           >
                             <span>{isOpen ? 'Hide' : 'Details'}</span>
                             {isOpen ? (
@@ -1148,6 +1158,14 @@ export function AccountPage() {
                                 <strong>Delivery:</strong> {detail.shippingAddress}, {detail.cityArea}{' '}
                                 ({detail.pincode})
                               </p>
+                              {detail.razorpayPaymentId && (
+                                <p className="text-slate-600">
+                                  <strong>Razorpay Payment ID:</strong>{' '}
+                                  <span className="font-mono font-semibold text-slate-900">
+                                    {detail.razorpayPaymentId}
+                                  </span>
+                                </p>
+                              )}
                               <ul className="divide-y divide-slate-200/80 border-t border-slate-200 pt-2">
                                 {detail.items.map((it) => (
                                   <li
@@ -1157,12 +1175,12 @@ export function AccountPage() {
                                     <div>
                                       <Link
                                         to={`/products/${it.productSlug}`}
-                                        className="font-semibold text-slate-900 hover:text-[#0061FE]"
+                                        className="font-semibold text-slate-900 hover:text-[#0369A1]"
                                       >
                                         {it.productName}
                                       </Link>
                                       {it.variantLabel && (
-                                        <span className="ml-1.5 rounded bg-[#EEF4FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#0061FE]">
+                                        <span className="ml-1.5 rounded bg-[#E0F2FE] px-1.5 py-0.5 text-[10px] font-semibold text-[#0369A1]">
                                           {it.variantLabel}
                                         </span>
                                       )}
@@ -1173,7 +1191,7 @@ export function AccountPage() {
                                     </div>
                                     <span className="font-semibold text-slate-800">
                                       {it.lineTotal != null
-                                        ? `INR ${it.lineTotal.toLocaleString('en-IN')}`
+                                        ? formatInr(it.lineTotal)
                                         : 'Confirm'}
                                     </span>
                                   </li>
@@ -1197,7 +1215,7 @@ export function AccountPage() {
             {enquiries.length === 0 ? (
               <p className="mt-4 text-sm text-slate-500">
                 No enquiries submitted while signed in.{' '}
-                <Link to="/enquiry" className="font-semibold text-[#0061FE] hover:underline">
+                <Link to="/enquiry" className="font-semibold text-[#0369A1] hover:underline">
                   Get product guidance
                 </Link>
               </p>
@@ -1217,7 +1235,7 @@ export function AccountPage() {
                         <p className="mt-1 line-clamp-2 text-xs text-slate-600">{enq.message}</p>
                       )}
                     </div>
-                    <span className="shrink-0 rounded-full bg-[#EEF4FF] px-2.5 py-0.5 text-xs font-semibold capitalize text-[#0061FE]">
+                    <span className="shrink-0 rounded-full bg-[#E0F2FE] px-2.5 py-0.5 text-xs font-semibold capitalize text-[#0369A1]">
                       {enq.status}
                     </span>
                   </li>
@@ -1231,7 +1249,7 @@ export function AccountPage() {
         <div className="min-w-0 space-y-6 lg:col-span-5">
           <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900">
-              <User className="h-5 w-5 text-[#0061FE]" /> Profile Details
+              <User className="h-5 w-5 text-[#0369A1]" /> Profile Details
             </h2>
 
             {profileMsg && (
@@ -1258,7 +1276,7 @@ export function AccountPage() {
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0061FE] focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0369A1] focus:outline-none"
                 />
               </div>
               <div>
@@ -1268,7 +1286,7 @@ export function AccountPage() {
                   required
                   value={mobileNumber}
                   onChange={(e) => setMobileNumber(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0061FE] focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0369A1] focus:outline-none"
                 />
               </div>
               <div>
@@ -1277,7 +1295,7 @@ export function AccountPage() {
                   type="text"
                   value={cityArea}
                   onChange={(e) => setCityArea(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0061FE] focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0369A1] focus:outline-none"
                 />
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -1287,7 +1305,7 @@ export function AccountPage() {
                     type="text"
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0061FE] focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0369A1] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -1296,14 +1314,14 @@ export function AccountPage() {
                     type="text"
                     value={gstNumber}
                     onChange={(e) => setGstNumber(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase focus:border-[#0061FE] focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase focus:border-[#0369A1] focus:outline-none"
                   />
                 </div>
               </div>
               <button
                 type="submit"
                 disabled={profileSaving}
-                className="w-full rounded-lg bg-[#0061FE] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#004AC4] disabled:opacity-60"
+                className="w-full rounded-lg bg-[#0369A1] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#075985] disabled:opacity-60"
               >
                 {profileSaving ? 'Saving...' : 'Save Profile'}
               </button>
@@ -1339,7 +1357,7 @@ export function AccountPage() {
                   required
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0061FE] focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0369A1] focus:outline-none"
                 />
               </div>
               <div>
@@ -1352,7 +1370,7 @@ export function AccountPage() {
                   minLength={8}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0061FE] focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0369A1] focus:outline-none"
                 />
               </div>
               <button

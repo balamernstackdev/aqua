@@ -123,7 +123,7 @@ export function B2BServiceForm() {
               required
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
             />
             {fieldErrors.companyName && (
               <p className="mt-1 text-xs text-[#FF4208]">{fieldErrors.companyName}</p>
@@ -140,7 +140,7 @@ export function B2BServiceForm() {
               required
               value={contactName}
               onChange={(e) => setContactName(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
             />
             {fieldErrors.contactName && (
               <p className="mt-1 text-xs text-[#FF4208]">{fieldErrors.contactName}</p>
@@ -157,7 +157,7 @@ export function B2BServiceForm() {
               required
               value={mobileNumber}
               onChange={(e) => setMobileNumber(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
             />
             {fieldErrors.mobileNumber && (
               <p className="mt-1 text-xs text-[#FF4208]">{fieldErrors.mobileNumber}</p>
@@ -174,7 +174,7 @@ export function B2BServiceForm() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
             />
             {fieldErrors.email && (
               <p className="mt-1 text-xs text-[#FF4208]">{fieldErrors.email}</p>
@@ -191,7 +191,7 @@ export function B2BServiceForm() {
               required
               value={cityArea}
               onChange={(e) => setCityArea(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
             />
             {fieldErrors.cityArea && (
               <p className="mt-1 text-xs text-[#FF4208]">{fieldErrors.cityArea}</p>
@@ -207,7 +207,7 @@ export function B2BServiceForm() {
               type="text"
               value={gstNumber}
               onChange={(e) => setGstNumber(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm uppercase focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm uppercase focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
             />
           </div>
         </div>
@@ -221,7 +221,7 @@ export function B2BServiceForm() {
               id="b2b-service"
               value={serviceType}
               onChange={(e) => setServiceType(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+              className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
             >
               {B2B_SERVICES.map((s) => (
                 <option key={s} value={s}>
@@ -241,7 +241,7 @@ export function B2BServiceForm() {
               value={capacityRequirement}
               onChange={(e) => setCapacityRequirement(e.target.value)}
               placeholder="e.g. 500 LPH RO, 50 cartridges/month"
-              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
             />
           </div>
         </div>
@@ -256,14 +256,14 @@ export function B2BServiceForm() {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Share raw water TDS, daily operating hours, delivery schedule, or spare part codes..."
-            className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+            className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
           />
         </div>
 
         <button
           type="submit"
           disabled={status === 'submitting'}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0061FE] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#004AC4] disabled:opacity-60"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0369A1] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#075985] disabled:opacity-60"
         >
           <Send className="h-4 w-4" aria-hidden="true" />
           <span>{status === 'submitting' ? 'Submitting Request...' : 'Submit B2B Service Request'}</span>

@@ -1,15 +1,32 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Banknote, CheckCircle2, HelpCircle, Layers, Loader2, Shield, Wrench } from 'lucide-react';
-import type { ProductDetail, ProductVariantOption } from '@/lib/types';
-import { apiFetch } from '@/lib/api';
+import { CheckCircle2, HelpCircle, Layers, Loader2, Shield, Wrench } from 'lucide-react';
+import type { ProductCardItem, ProductDetail, ProductVariantOption } from '@/lib/types';
+import { useCatalogue } from '@/context/CatalogueContext';
 import { getAvailabilityLabel, siteConfig } from '@/lib/config';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { AddToCartButton } from '@/components/AddToCartButton';
 import { BrandLogo } from '@/components/BrandLogo';
 import { WishlistButton } from '@/components/WishlistButton';
 import { ProductCard } from '@/components/ProductCard';
+import { ProductImageZoom } from '@/components/ProductImageZoom';
 import { JsonLd } from '@/components/JsonLd';
+
+function buildPreviewFromSummary(summary: ProductCardItem): ProductDetail {
+  return {
+    ...summary,
+    useCases: summary.useCases || [],
+    description: summary.shortDescription || '',
+    warrantyDetails: null,
+    serviceDetails: null,
+    images: summary.primaryImage
+      ? [{ id: 1, url: summary.primaryImage.url, alt: summary.primaryImage.alt, isPrimary: true }]
+      : [],
+    specifications: [],
+    variants: [],
+    relatedProducts: [],
+  };
+}
 
 function formatVariantLabel(v: ProductVariantOption): string {
   if (v.variantName && v.variantName.trim()) return v.variantName.trim();
@@ -35,30 +52,75 @@ function mapSchemaAvailability(status: string): string {
 
 export function ProductDetailPage() {
   const { slug = '' } = useParams();
-  const [product, setProduct] = useState<ProductDetail | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { getCachedProductDetail, getProductSummary, fetchProductDetail } = useCatalogue();
+
+  const initialCached = slug ? getCachedProductDetail(slug) : null;
+  const initialSummary = !initialCached && slug ? getProductSummary(slug) : null;
+
+  const [product, setProduct] = useState<ProductDetail | null>(
+    () => initialCached || (initialSummary ? buildPreviewFromSummary(initialSummary) : null)
+  );
+  const [isPreview, setIsPreview] = useState<boolean>(
+    () => !initialCached && Boolean(initialSummary)
+  );
+  const [loading, setLoading] = useState<boolean>(
+    () => !initialCached && !initialSummary
+  );
   const [error, setError] = useState<string | null>(null);
   const [selectedImgIdx, setSelectedImgIdx] = useState(0);
-  const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
-  const [selectedAttrs, setSelectedAttrs] = useState<Record<string, string>>({});
+  const [selectedVariantIdx, setSelectedVariantIdx] = useState(() => {
+    if (!initialCached?.variants?.length) return 0;
+    const defIdx = initialCached.variants.findIndex((v) => v.isDefault);
+    return defIdx >= 0 ? defIdx : 0;
+  });
+  const [selectedAttrs, setSelectedAttrs] = useState<Record<string, string>>(() => {
+    if (!initialCached?.variants?.length) return {};
+    const defIdx = initialCached.variants.findIndex((v) => v.isDefault);
+    const idx = defIdx >= 0 ? defIdx : 0;
+    return { ...(initialCached.variants[idx]?.attributes || {}) };
+  });
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
+    const cached = getCachedProductDetail(slug);
+    const summary = !cached ? getProductSummary(slug) : null;
+
     setError(null);
     setSelectedImgIdx(0);
+
+    if (cached) {
+      setProduct(cached);
+      setIsPreview(false);
+      setLoading(false);
+      if (cached.variants && cached.variants.length > 0) {
+        const defIdx = cached.variants.findIndex((v) => v.isDefault);
+        const idx = defIdx >= 0 ? defIdx : 0;
+        setSelectedVariantIdx(idx);
+        setSelectedAttrs({ ...(cached.variants[idx]?.attributes || {}) });
+      } else {
+        setSelectedVariantIdx(0);
+        setSelectedAttrs({});
+      }
+      return;
+    }
+
+    if (summary) {
+      setProduct(buildPreviewFromSummary(summary));
+      setIsPreview(true);
+      setLoading(false);
+    } else {
+      setProduct(null);
+      setIsPreview(false);
+      setLoading(true);
+    }
     setSelectedVariantIdx(0);
     setSelectedAttrs({});
 
-    apiFetch(`/api/products/${encodeURIComponent(slug)}`, { cache: 'no-store' })
-      .then(async (res) => {
-        if (res.status === 404) return null;
-        if (!res.ok) throw new Error('Failed to load product details from backend.');
-        return (await res.json()) as ProductDetail;
-      })
+    fetchProductDetail(slug)
       .then((data) => {
         if (!cancelled) {
           setProduct(data);
+          setIsPreview(false);
           if (data?.variants && data.variants.length > 0) {
             const defIdx = data.variants.findIndex((v) => v.isDefault);
             const idx = defIdx >= 0 ? defIdx : 0;
@@ -68,7 +130,7 @@ export function ProductDetailPage() {
         }
       })
       .catch((err) => {
-        if (!cancelled) {
+        if (!cancelled && !summary) {
           setError(err instanceof Error ? err.message : 'Unable to fetch product details.');
         }
       })
@@ -79,7 +141,7 @@ export function ProductDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, getCachedProductDetail, getProductSummary, fetchProductDetail]);
 
   const variants = product?.variants || [];
 
@@ -150,7 +212,7 @@ export function ProductDetailPage() {
     activeVariant?.availabilityStatus || product?.availabilityStatus || 'enquire';
   const activeVariantLabel = activeVariant ? formatVariantLabel(activeVariant) : null;
 
-  const primaryImageUrl = product?.images?.[0]?.url || '/images/cat-domestic.jpg';
+  const primaryImageUrl = product?.images?.[0]?.url || '/images/cat-domestic.webp';
 
   usePageMeta(
     product
@@ -224,7 +286,7 @@ export function ProductDetailPage() {
   if (loading) {
     return (
       <div className="mx-auto flex max-w-[1440px] items-center justify-center px-4 py-24 text-sm text-slate-600">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0061FE]" aria-hidden="true" />
+        <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0369A1]" aria-hidden="true" />
         Loading product details
       </div>
     );
@@ -237,7 +299,7 @@ export function ProductDetailPage() {
         <p className="mt-2 text-sm text-slate-600">{error}</p>
         <Link
           to="/products"
-          className="mt-6 inline-flex rounded-lg bg-[#0061FE] px-5 py-2.5 text-sm font-semibold text-white"
+          className="mt-6 inline-flex rounded-lg bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white"
         >
           Back to Products
         </Link>
@@ -254,7 +316,7 @@ export function ProductDetailPage() {
         </p>
         <Link
           to="/products"
-          className="mt-6 inline-flex rounded-lg bg-[#0061FE] px-5 py-2.5 text-sm font-semibold text-white"
+          className="mt-6 inline-flex rounded-lg bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white"
         >
           Browse All Products
         </Link>
@@ -266,7 +328,7 @@ export function ProductDetailPage() {
   const galleryImages =
     product.images.length > 0
       ? product.images
-      : [{ id: 1, url: '/images/cat-domestic.jpg', alt: product.name, isPrimary: true }];
+      : [{ id: 1, url: '/images/cat-domestic.webp', alt: product.name, isPrimary: true }];
   const activeImage = galleryImages[selectedImgIdx] || galleryImages[0];
 
   const pricedVariants = variants
@@ -293,11 +355,26 @@ export function ProductDetailPage() {
         }
         : undefined;
 
+  const additionalProperties = [
+    ...effectiveSpecs.slice(0, 20).map((s) => ({
+      '@type': 'PropertyValue',
+      name: s.key,
+      value: s.value,
+    })),
+    ...(Array.isArray(product.geoKeyFacts)
+      ? product.geoKeyFacts.slice(0, 10).map((fact, idx) => ({
+        '@type': 'PropertyValue',
+        name: `Key Fact ${idx + 1}`,
+        value: fact,
+      }))
+      : []),
+  ];
+
   const productJsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
-    description: product.description || product.shortDescription || product.name,
+    description: product.geoSummary || product.description || product.shortDescription || product.name,
     category: product.category.name,
     image: galleryImages.map((img) =>
       img.url.startsWith('http') ? img.url : `${siteConfig.siteUrl}${img.url}`
@@ -306,15 +383,8 @@ export function ProductDetailPage() {
     ...(activeSku ? { sku: activeSku } : {}),
     ...(product.modelNumber ? { mpn: product.modelNumber } : {}),
     ...(offersJsonLd ? { offers: offersJsonLd } : {}),
-    ...(effectiveSpecs.length > 0
-      ? {
-        additionalProperty: effectiveSpecs.slice(0, 20).map((s) => ({
-          '@type': 'PropertyValue',
-          name: s.key,
-          value: s.value,
-        })),
-      }
-      : {}),
+    ...(product.geoRegions ? { areaServed: product.geoRegions } : {}),
+    ...(additionalProperties.length > 0 ? { additionalProperty: additionalProperties } : {}),
     url: `${siteConfig.siteUrl}/products/${product.slug}`,
   };
 
@@ -355,18 +425,18 @@ export function ProductDetailPage() {
       <JsonLd data={breadcrumbJsonLd} />
       <JsonLd data={faqJsonLd} />
 
-      <div className="mx-auto max-w-[1440px] px-4 pt-3 sm:px-6 lg:px-8">
-        <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-4 py-3">
+      <div className="mx-auto max-w-[1440px] px-4 pt-2 sm:px-6 lg:px-8">
+        <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-3">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-            <Link to="/" className="hover:text-[#0061FE]">
+            <Link to="/" className="hover:text-[#0369A1]">
               Home
             </Link>
             <span>/</span>
-            <Link to="/products" className="hover:text-[#0061FE]">
+            <Link to="/products" className="hover:text-[#0369A1]">
               Products
             </Link>
             <span>/</span>
-            <Link to={`/categories/${product.category.slug}`} className="hover:text-[#0061FE]">
+            <Link to={`/categories/${product.category.slug}`} className="hover:text-[#0369A1]">
               {product.category.name}
             </Link>
             <span>/</span>
@@ -375,10 +445,10 @@ export function ProductDetailPage() {
         </div>
       </div>
 
-      <article className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <article className="mx-auto max-w-[1440px] px-4 pt-4 pb-6 sm:px-6 sm:pt-5 sm:pb-8 lg:px-8">
         <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
           {/* LEFT: Sticky Image Gallery + Cart & Wishlist Actions */}
-          <div className="min-w-0 lg:sticky lg:top-36 lg:col-span-5">
+          <div className="min-w-0 lg:sticky lg:top-36 lg:z-30 lg:col-span-5">
             <div className="flex flex-col-reverse gap-3 sm:flex-row">
               <div className="flex gap-2.5 overflow-x-auto pb-1 sm:w-20 sm:flex-col sm:overflow-visible sm:pb-0">
                 {galleryImages.map((img, idx) => (
@@ -388,7 +458,7 @@ export function ProductDetailPage() {
                     onClick={() => setSelectedImgIdx(idx)}
                     aria-label={`View image ${idx + 1} of ${product.name}`}
                     className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border bg-white p-1 transition-all sm:h-20 sm:w-20 ${idx === selectedImgIdx
-                        ? 'border-[#0061FE] ring-2 ring-[#0061FE]/20'
+                        ? 'border-[#0369A1] ring-2 ring-[#0369A1]/20'
                         : 'border-slate-200 hover:border-slate-300'
                       }`}
                   >
@@ -397,18 +467,12 @@ export function ProductDetailPage() {
                 ))}
               </div>
 
-              <div className="relative flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <img
-                  src={activeImage.url}
-                  alt={activeImage.alt}
-                  className="aspect-[4/3] w-full rounded-xl object-contain"
-                />
-              </div>
+              <ProductImageZoom src={activeImage.url} alt={activeImage.alt} />
             </div>
 
             <div className="mt-5 space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
               {activeVariantLabel && (
-                <div className="rounded-lg border border-[#0061FE]/20 bg-[#EEF4FF]/70 px-3 py-2 text-xs text-[#004AC4]">
+                <div className="rounded-lg border border-[#0369A1]/20 bg-[#E0F2FE]/70 px-3 py-2 text-xs text-[#075985]">
                   Selected Configuration: <strong>{activeVariantLabel}</strong>
                 </div>
               )}
@@ -443,28 +507,34 @@ export function ProductDetailPage() {
                   unitPrice: activePrice,
                 }}
               />
-
-              <div className="flex items-center justify-center gap-2 pt-1 text-xs font-medium text-slate-600">
-                <Banknote className="h-4 w-4 text-[#009B1C]" aria-hidden="true" />
-                <span>Cash on Delivery (COD) available at checkout</span>
-              </div>
             </div>
           </div>
 
           {/* RIGHT: Product Header, Variants, AEO Quick Summary, Highlights, Overview & Specs */}
           <div className="min-w-0 space-y-6 sm:space-y-8 lg:col-span-7">
+            {isPreview && (
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#DCE8FA] bg-[#F5FAFF] px-3 py-1 text-xs font-medium text-[#0369A1]">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <span>Loading full specifications &amp; configurations...</span>
+              </div>
+            )}
             <div className="border-b border-slate-200 pb-6">
               <div className="flex flex-wrap items-center gap-3">
                 <Link
                   to={`/brands/${product.brand.slug}`}
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:border-[#0061FE]"
+                  className="inline-flex items-center gap-2 rounded-full bg-slate-100 py-1 pl-2 pr-3 text-xs font-semibold text-slate-800 transition-colors hover:bg-[#E0F2FE] hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2"
                 >
-                  <BrandLogo slug={product.brand.slug} name={product.brand.name} size="sm" />
+                  <BrandLogo
+                    slug={product.brand.slug}
+                    name={product.brand.name}
+                    size="xs"
+                    bordered={false}
+                  />
                   <span>{product.brand.name}</span>
                 </Link>
                 <Link
                   to={`/categories/${product.category.slug}`}
-                  className="rounded-full bg-[#EEF4FF] px-3 py-1 text-xs font-semibold text-[#0061FE]"
+                  className="rounded-full bg-[#E0F2FE] px-3 py-1 text-xs font-semibold text-[#0369A1]"
                 >
                   {product.category.name}
                 </Link>
@@ -513,7 +583,7 @@ export function ProductDetailPage() {
               {variants.length > 0 && (
                 <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
-                    <Layers className="h-4 w-4 text-[#0061FE]" aria-hidden="true" />
+                    <Layers className="h-4 w-4 text-[#0369A1]" aria-hidden="true" />
                     <span>Select Configuration / Variant ({variants.length})</span>
                   </div>
                   {variantAttributes.length > 0 ? (
@@ -532,7 +602,7 @@ export function ProductDetailPage() {
                               id={fieldId}
                               value={selectedAttrs[attrName] ?? options[0]}
                               onChange={(e) => handleAttributeChange(attrName, e.target.value)}
-                              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 shadow-sm focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+                              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 shadow-sm focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
                             >
                               {options.map((opt) => (
                                 <option key={opt} value={opt}>
@@ -557,14 +627,14 @@ export function ProductDetailPage() {
                             onClick={() => setSelectedVariantIdx(idx)}
                             aria-pressed={isSelected}
                             className={`flex flex-col items-start rounded-xl border p-3 text-left transition-all ${isSelected
-                                ? 'border-[#0061FE] bg-white ring-2 ring-[#0061FE]/20 shadow-sm'
-                                : 'border-slate-200 bg-white hover:border-[#0061FE]/40'
+                                ? 'border-[#0369A1] bg-white ring-2 ring-[#0369A1]/20 shadow-sm'
+                                : 'border-slate-200 bg-white hover:border-[#0369A1]/40'
                               }`}
                           >
                             <div className="flex w-full items-center justify-between gap-2">
                               <span className="font-display text-sm font-bold text-slate-900">{label}</span>
                               {vPrice != null && vPrice > 0 && (
-                                <span className="text-xs font-bold text-[#0061FE]">
+                                <span className="text-xs font-bold text-[#0369A1]">
                                   ₹{vPrice.toLocaleString('en-IN')}
                                 </span>
                               )}
@@ -581,19 +651,30 @@ export function ProductDetailPage() {
               )}
             </div>
 
-            {/* AEO Quick Answer Summary */}
+            {/* AEO & GEO Quick Answer Summary */}
             <section
               aria-label="Quick product summary"
-              className="rounded-2xl border border-[#0061FE]/15 bg-[#F7FAFF] p-5"
+              className="rounded-2xl border border-[#0369A1]/15 bg-[#F7FAFF] p-5"
             >
-              <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#0061FE]">
+              <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#0369A1]">
                 At a Glance
               </h2>
               <p className="mt-1.5 text-sm leading-relaxed text-slate-800">
-                {product.shortDescription ||
+                {product.geoSummary ||
+                  product.shortDescription ||
                   `${product.name} by ${product.brand.name} is categorized under ${product.category.name}.`}
               </p>
-              <dl className="mt-3 grid gap-3 border-t border-[#0061FE]/10 pt-3 text-xs sm:grid-cols-3">
+              {Array.isArray(product.geoKeyFacts) && product.geoKeyFacts.length > 0 && (
+                <ul className="mt-3 space-y-1.5 border-t border-[#0369A1]/10 pt-3 text-xs text-slate-700">
+                  {product.geoKeyFacts.map((fact, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#009B1C]" aria-hidden="true" />
+                      <span>{fact}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <dl className="mt-3 grid gap-3 border-t border-[#0369A1]/10 pt-3 text-xs sm:grid-cols-3">
                 <div>
                   <dt className="font-semibold text-slate-500">Category</dt>
                   <dd className="mt-0.5 font-semibold text-slate-900">{product.category.name}</dd>
@@ -603,9 +684,12 @@ export function ProductDetailPage() {
                   <dd className="mt-0.5 font-semibold text-slate-900">{product.brand.name}</dd>
                 </div>
                 <div>
-                  <dt className="font-semibold text-slate-500">Primary Applications</dt>
+                  <dt className="font-semibold text-slate-500">
+                    {product.geoRegions ? 'Service Regions' : 'Primary Applications'}
+                  </dt>
                   <dd className="mt-0.5 font-semibold text-slate-900">
-                    {product.useCases.length > 0 ? product.useCases.slice(0, 3).join(', ') : product.category.name}
+                    {product.geoRegions ||
+                      (product.useCases.length > 0 ? product.useCases.slice(0, 3).join(', ') : product.category.name)}
                   </dd>
                 </div>
               </dl>
@@ -617,7 +701,7 @@ export function ProductDetailPage() {
                 <ul className="space-y-2 text-sm text-slate-800 sm:col-span-9">
                   {effectiveSpecs.map((spec) => (
                     <li key={spec.id} className="flex items-start gap-2">
-                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0061FE]" />
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0369A1]" />
                       <span>
                         <strong className="font-semibold text-slate-900">{spec.key}:</strong>{' '}
                         {spec.value}
@@ -653,7 +737,7 @@ export function ProductDetailPage() {
                 {product.warrantyDetails && (
                   <div className="rounded-xl border border-slate-200 bg-white p-4">
                     <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                      <Shield className="h-4 w-4 text-[#0061FE]" />
+                      <Shield className="h-4 w-4 text-[#0369A1]" />
                       <span>Warranty Details</span>
                     </div>
                     <p className="mt-1.5 text-sm text-slate-600">{product.warrantyDetails}</p>
@@ -700,7 +784,7 @@ export function ProductDetailPage() {
 
             {/* AEO: Product Questions & Direct Answers */}
             <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0061FE]">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0369A1]">
                 <HelpCircle className="h-4 w-4" aria-hidden="true" />
                 <span>Product Questions &amp; Answers</span>
               </div>
@@ -733,7 +817,7 @@ export function ProductDetailPage() {
               </h2>
               <Link
                 to={`/categories/${product.category.slug}`}
-                className="text-sm font-semibold text-[#0061FE] hover:underline"
+                className="text-sm font-semibold text-[#0369A1] hover:underline"
               >
                 View all &rarr;
               </Link>

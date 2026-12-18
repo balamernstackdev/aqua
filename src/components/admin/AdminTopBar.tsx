@@ -136,7 +136,7 @@ export function AdminTopBar({
             type="button"
             onClick={onOpenMobileSidebar}
             aria-label="Open admin menu"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:border-[#0061FE]/40 hover:text-[#0061FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] lg:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:border-[#0369A1]/40 hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] lg:hidden"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -145,7 +145,7 @@ export function AdminTopBar({
             <button
               type="button"
               onClick={() => onSelectTab('overview')}
-              className="font-medium text-slate-500 transition-colors hover:text-[#0061FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
+              className="font-medium text-slate-500 transition-colors hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
             >
               Admin
             </button>
@@ -178,7 +178,7 @@ export function AdminTopBar({
                   setSearchFocused(true);
                 }}
                 placeholder="Search products, categories, brands..."
-                className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] py-2 pl-9 pr-3 text-sm text-[#172338] placeholder:text-slate-400 transition-colors focus:border-[#0061FE] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+                className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] py-2 pl-9 pr-3 text-sm text-[#172338] placeholder:text-slate-400 transition-colors focus:border-[#0369A1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
               />
             </form>
 
@@ -191,7 +191,7 @@ export function AdminTopBar({
                       setSearchFocused(false);
                       onSearchProducts(globalSearch.trim());
                     }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left font-semibold text-[#0061FE] hover:bg-[#F7FAFF]"
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left font-semibold text-[#0369A1] hover:bg-[#F7FAFF]"
                   >
                     <Package className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>Search products matching &ldquo;{globalSearch.trim()}&rdquo;</span>
@@ -210,7 +210,7 @@ export function AdminTopBar({
                             setSearchFocused(false);
                             onSelectTab('categories');
                           }}
-                          className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-slate-700 hover:bg-slate-50 hover:text-[#0061FE]"
+                          className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-slate-700 hover:bg-slate-50 hover:text-[#0369A1]"
                         >
                           <span className="flex items-center gap-2 font-medium">
                             <FolderTree className="h-3.5 w-3.5 text-[#009B1C]" aria-hidden="true" />
@@ -235,7 +235,7 @@ export function AdminTopBar({
                             setSearchFocused(false);
                             onSelectTab('brands');
                           }}
-                          className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-slate-700 hover:bg-slate-50 hover:text-[#0061FE]"
+                          className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-slate-700 hover:bg-slate-50 hover:text-[#0369A1]"
                         >
                           <span className="flex items-center gap-2 font-medium">
                             <Tag className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
@@ -261,7 +261,7 @@ export function AdminTopBar({
               }}
               aria-expanded={notifOpen}
               aria-label={`Notifications (${unreadTotal} pending items)`}
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:border-[#0061FE]/40 hover:text-[#0061FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:border-[#0369A1]/40 hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
               {unreadTotal > 0 && (
@@ -303,7 +303,7 @@ export function AdminTopBar({
                           }}
                           className="flex w-full items-start gap-2.5 px-4 py-3 text-left hover:bg-[#F7FAFF]"
                         >
-                          <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#0061FE]" aria-hidden="true" />
+                          <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#0369A1]" aria-hidden="true" />
                           <div className="min-w-0 flex-1">
                             <p className="truncate font-semibold text-slate-900">
                               Enquiry from {enq.name}
@@ -346,7 +346,7 @@ export function AdminTopBar({
                       setNotifOpen(false);
                       onSelectTab('enquiries');
                     }}
-                    className="text-xs font-semibold text-[#0061FE] hover:underline"
+                    className="text-xs font-semibold text-[#0369A1] hover:underline"
                   >
                     Open Enquiries Inbox &rarr;
                   </button>
@@ -367,7 +367,7 @@ export function AdminTopBar({
               }}
               aria-expanded={profileOpen}
               aria-label="Open admin profile menu"
-              className="inline-flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm font-semibold text-[#172338] transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
+              className="inline-flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm font-semibold text-[#172338] transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
             >
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#DCEBFF] text-[#172338]">
                 <User className="h-4 w-4" aria-hidden="true" />
@@ -390,7 +390,7 @@ export function AdminTopBar({
                   <Link
                     to="/account"
                     onClick={() => setProfileOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 hover:bg-slate-50 hover:text-[#0061FE]"
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 hover:bg-slate-50 hover:text-[#0369A1]"
                   >
                     <User className="h-4 w-4 text-slate-400" aria-hidden="true" />
                     <span>My Account Profile</span>
@@ -401,7 +401,7 @@ export function AdminTopBar({
                       setProfileOpen(false);
                       onSelectTab('settings');
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left hover:bg-slate-50 hover:text-[#0061FE]"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left hover:bg-slate-50 hover:text-[#0369A1]"
                   >
                     <Settings className="h-4 w-4 text-slate-400" aria-hidden="true" />
                     <span>Admin Settings</span>
@@ -409,7 +409,7 @@ export function AdminTopBar({
                   <Link
                     to="/"
                     onClick={() => setProfileOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 hover:bg-slate-50 hover:text-[#0061FE]"
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 hover:bg-slate-50 hover:text-[#0369A1]"
                   >
                     <ExternalLink className="h-4 w-4 text-slate-400" aria-hidden="true" />
                     <span>View Public Storefront</span>

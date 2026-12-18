@@ -14,9 +14,9 @@ export function BrandMark({ className = 'h-9 w-9' }: BrandMarkProps) {
       aria-hidden="true"
     >
       {/* Clean geometric water-drop emblem using the sampled palette */}
-      <rect x="2" y="2" width="16" height="16" rx="4" fill="#0061FE" />
+      <rect x="2" y="2" width="16" height="16" rx="4" fill="#0369A1" />
       <path d="M10 5.5L14.5 10L10 14.5L5.5 10L10 5.5Z" fill="#FFFFFF" />
-      <rect x="22" y="2" width="16" height="16" rx="8" fill="#EEF4FF" stroke="#0061FE" strokeWidth="1.5" />
+      <rect x="22" y="2" width="16" height="16" rx="8" fill="#E0F2FE" stroke="#0369A1" strokeWidth="1.5" />
       <circle cx="27" cy="10" r="2.2" fill="#FFD101" />
       <circle cx="33" cy="10" r="2.2" fill="#009B1C" />
       <path
@@ -25,7 +25,7 @@ export function BrandMark({ className = 'h-9 w-9' }: BrandMarkProps) {
       />
       <path
         d="M22 22H38V26C38 32.6274 32.6274 38 26 38H22V22Z"
-        fill="#0061FE"
+        fill="#0369A1"
       />
       <circle cx="30" cy="30" r="3" fill="#FF4208" />
     </svg>

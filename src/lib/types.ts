@@ -78,6 +78,9 @@ export interface ProductDetail extends ProductCardItem {
   metaTitle?: string | null;
   metaDescription?: string | null;
   faqItems?: ProductFaqItem[];
+  geoSummary?: string | null;
+  geoRegions?: string | null;
+  geoKeyFacts?: string[];
   updatedAt?: string;
   variants?: ProductVariantOption[];
   images: Array<{

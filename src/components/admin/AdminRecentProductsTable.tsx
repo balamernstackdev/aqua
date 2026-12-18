@@ -40,7 +40,7 @@ export function AdminRecentProductsTable({
         <button
           type="button"
           onClick={onViewAllProducts}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-[#0061FE] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
         >
           <span>View all products</span>
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -89,15 +89,15 @@ export function AdminRecentProductsTable({
                     <button
                       type="button"
                       onClick={() => onEditProduct(product.id)}
-                      className="group flex items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
+                      className="group flex items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
                     >
                       <img
-                        src={product.imageUrl || '/images/cat-domestic.jpg'}
+                        src={product.imageUrl || '/images/cat-domestic.webp'}
                         alt={product.imageAlt}
                         className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 bg-white object-contain p-0.5"
                       />
                       <div className="min-w-0">
-                        <p className="max-w-xs truncate font-semibold text-[#172338] group-hover:text-[#0061FE]">
+                        <p className="max-w-xs truncate font-semibold text-[#172338] group-hover:text-[#0369A1]">
                           {product.name}
                         </p>
                         {product.isSample && (

@@ -9,11 +9,15 @@ import { ProductDetailPage } from './pages/ProductDetailPage';
 import { CategoriesPage, CategoryDetailPage } from './pages/CategoriesPage';
 import { BrandsPage, BrandDetailPage } from './pages/BrandsPage';
 import { CartPage } from './pages/CartPage';
+import { WishlistPage } from './pages/WishlistPage';
 import { CheckoutPage } from './pages/CheckoutPage';
+import { OrderSuccessPage } from './pages/OrderSuccessPage';
 import { AccountPage, SignInPage, SignUpPage } from './pages/AuthPages';
 import { AdminPage } from './pages/AdminPage';
 // import { B2BPage } from './pages/B2BPage'; // B2B temporarily disabled
-import { EnquiryPage, PolicyPage } from './pages/EnquiryPage';
+import { EnquiryPage } from './pages/EnquiryPage';
+import { AboutPage, HelpPage, PolicyPage } from './pages/InfoPolicyPages';
+import { ContactPage } from './pages/ContactPage';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -40,16 +44,27 @@ function AppLayout() {
           <Route path="/brands" element={<BrandsPage />} />
           <Route path="/brands/:slug" element={<BrandDetailPage />} />
           <Route path="/cart" element={<CartPage />} />
+          <Route path="/wishlist" element={<WishlistPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/checkout/success" element={<OrderSuccessPage />} />
           {/* <Route path="/b2b" element={<B2BPage />} /> */}
           <Route path="/enquiry" element={<EnquiryPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/contact-us" element={<ContactPage />} />
           <Route path="/auth/signin" element={<SignInPage />} />
           <Route path="/auth/signup" element={<SignUpPage />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/admin/:section" element={<AdminPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/about-us" element={<AboutPage />} />
+          <Route path="/help" element={<HelpPage />} />
           <Route path="/privacy-policy" element={<PolicyPage type="privacy" />} />
           <Route path="/terms" element={<PolicyPage type="terms" />} />
+          <Route path="/terms-and-conditions" element={<PolicyPage type="terms" />} />
+          <Route path="/return-policy" element={<PolicyPage type="return" />} />
+          <Route path="/return-and-cancellation-policy" element={<PolicyPage type="return" />} />
+          <Route path="/shipping-policy" element={<PolicyPage type="shipping" />} />
           <Route path="/catalogue-notice" element={<PolicyPage type="notice" />} />
           <Route path="*" element={<HomePage />} />
         </Routes>

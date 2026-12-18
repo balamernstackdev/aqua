@@ -1,56 +1,691 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   Banknote,
-  Building2,
+  BookmarkCheck,
   CheckCircle2,
+  CreditCard,
+  MapPin,
+  Plus,
+  ShieldCheck,
   ShoppingCart,
-  UserCheck,
+  Trash2,
 } from 'lucide-react';
 import { getCartItemKey, useCart } from '@/context/CartContext';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth, type SavedAddress } from '@/context/AuthContext';
 import { apiFetch } from '@/lib/api';
+import { formatInr } from '@/lib/currency';
+import {
+  INDIA_STATES_AND_CITIES,
+  matchIndiaLocation,
+  OTHER_CITY_OPTION,
+} from '@/lib/indiaLocations';
 import { usePageMeta } from '@/lib/usePageMeta';
+import { cacheOrderConfirmation, type OrderConfirmationData } from './OrderSuccessPage';
 
-interface PlacedOrderResult {
-  orderNumber: string;
-  paymentMethod: string;
-  itemCount: number;
-  message: string;
+interface RazorpaySuccessResponse {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayFailureResponse {
+  error?: {
+    code?: string;
+    description?: string;
+    reason?: string;
+  };
+}
+
+interface RazorpayOptions {
+  key: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  order_id: string;
+  prefill?: {
+    name?: string;
+    email?: string;
+    contact?: string;
+  };
+  notes?: Record<string, string>;
+  theme?: {
+    color?: string;
+  };
+  modal?: {
+    ondismiss?: () => void;
+  };
+  handler: (response: RazorpaySuccessResponse) => void;
+}
+
+interface RazorpayInstance {
+  open: () => void;
+  on: (event: 'payment.failed', callback: (response: RazorpayFailureResponse) => void) => void;
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: RazorpayOptions) => RazorpayInstance;
+  }
+}
+
+interface PaymentConfig {
+  razorpayEnabled: boolean;
+  mode: 'test' | 'live' | 'unconfigured';
+}
+
+function loadRazorpayScript(): Promise<boolean> {
+  if (typeof window === 'undefined') return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+
+  return new Promise((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+    );
+    if (existing) {
+      existing.addEventListener('load', () => resolve(Boolean(window.Razorpay)), { once: true });
+      existing.addEventListener('error', () => resolve(false), { once: true });
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
+const LOCAL_ADDRESS_STORAGE_KEY = 'auro_water_saved_addresses_v1';
+
+interface LocalSavedAddress {
+  localKey: string;
+  dbId?: number;
+  label: string;
+  recipientName: string;
+  mobileNumber: string;
+  email: string;
+  shippingAddress: string;
+  stateName: string;
+  cityName: string;
+  pincode: string;
+  isDefault?: boolean;
+  source: 'db' | 'order' | 'local';
+}
+
+function readLocalAddresses(): LocalSavedAddress[] {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_ADDRESS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalAddresses(list: LocalSavedAddress[]) {
+  try {
+    window.localStorage.setItem(LOCAL_ADDRESS_STORAGE_KEY, JSON.stringify(list.slice(0, 10)));
+  } catch {
+    // ignore storage quota errors
+  }
 }
 
 export function CheckoutPage() {
-  usePageMeta('Final Checkout (COD)', 'Complete your Auro Water order with Cash on Delivery (COD) or B2B Proforma Invoice.', '/checkout', { noIndex: true });
+  usePageMeta(
+    'Final Checkout',
+    'Complete your Auro Water order online via Razorpay or with Cash on Delivery (COD).',
+    '/checkout',
+    { noIndex: true }
+  );
 
+  const navigate = useNavigate();
   const { items, totalItems, clearCart } = useCart();
-  const { user, refreshAuth } = useAuth();
+  const { user, addresses: dbAddresses, orders: userOrders, refreshAuth } = useAuth();
 
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [mobileNumber, setMobileNumber] = useState('');
   const [shippingAddress, setShippingAddress] = useState('');
-  const [cityArea, setCityArea] = useState('');
+  const [selectedState, setSelectedState] = useState('');
+  const [selectedCity, setSelectedCity] = useState('');
+  const [customCity, setCustomCity] = useState('');
   const [pincode, setPincode] = useState('');
+  const [addressLabel, setAddressLabel] = useState<'Home' | 'Office' | 'Other'>('Home');
+  const [saveAddress, setSaveAddress] = useState(true);
+  const [localSavedAddresses, setLocalSavedAddresses] = useState<LocalSavedAddress[]>([]);
+  const [activeAddressKey, setActiveAddressKey] = useState<string | null>(null);
+  const [autoAppliedInitial, setAutoAppliedInitial] = useState(false);
+  const [savingAddressOnly, setSavingAddressOnly] = useState(false);
+  const [addressToast, setAddressToast] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [gstNumber, setGstNumber] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'b2b_invoice'>('cod');
+  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'razorpay'>('cod');
   const [notes, setNotes] = useState('');
 
+  const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [statusLabel, setStatusLabel] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [placedOrder, setPlacedOrder] = useState<PlacedOrderResult | null>(null);
+
+  const { allItemsHavePrice, estimatedSubtotal } = useMemo(() => {
+    if (items.length === 0) {
+      return { allItemsHavePrice: false, estimatedSubtotal: null as number | null };
+    }
+    let total = 0;
+    for (const item of items) {
+      if (item.unitPrice == null || item.unitPrice <= 0) {
+        return { allItemsHavePrice: false, estimatedSubtotal: null as number | null };
+      }
+      total += item.unitPrice * item.quantity;
+    }
+    return {
+      allItemsHavePrice: true,
+      estimatedSubtotal: Math.round(total * 100) / 100,
+    };
+  }, [items]);
+
+  useEffect(() => {
+    if (!allItemsHavePrice && paymentMethod === 'razorpay') {
+      setPaymentMethod('cod');
+    }
+  }, [allItemsHavePrice, paymentMethod]);
+
+  useEffect(() => {
+    let active = true;
+    async function fetchPaymentConfig() {
+      try {
+        const res = await apiFetch('/api/orders/payment-config', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = (await res.json()) as PaymentConfig;
+        if (active) {
+          setPaymentConfig(data);
+        }
+      } catch {
+        // leave null; handled gracefully if user attempts online payment
+      }
+    }
+    void fetchPaymentConfig();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    setLocalSavedAddresses(readLocalAddresses());
+  }, []);
 
   useEffect(() => {
     if (!user) return;
     setCustomerName((prev) => prev || user.fullName);
     setCustomerEmail((prev) => prev || user.email);
     setMobileNumber((prev) => prev || user.mobileNumber);
-    setCityArea((prev) => prev || user.cityArea || '');
+    if (user.cityArea && !shippingAddress) {
+      const matched = matchIndiaLocation(user.cityArea);
+      setSelectedState((prev) => prev || matched.state);
+      setSelectedCity((prev) => prev || matched.city);
+      setCustomCity((prev) => prev || matched.customCity);
+    }
     setCompanyName((prev) => prev || user.companyName || '');
     setGstNumber((prev) => prev || user.gstNumber || '');
-  }, [user]);
+  }, [user, shippingAddress]);
+
+  const savedAddressOptions = useMemo<LocalSavedAddress[]>(() => {
+    const merged: LocalSavedAddress[] = [];
+    const seen = new Set<string>();
+
+    const makeDedupKey = (addr: string, pin: string) =>
+      `${addr.trim().toLowerCase()}::${pin.trim().toLowerCase()}`;
+
+    for (const a of dbAddresses as SavedAddress[]) {
+      const dedup = makeDedupKey(a.shippingAddress, a.pincode);
+      if (seen.has(dedup)) continue;
+      seen.add(dedup);
+      merged.push({
+        localKey: `db-${a.id}`,
+        dbId: a.id,
+        label: a.label || 'Saved',
+        recipientName: a.recipientName,
+        mobileNumber: a.mobileNumber,
+        email: a.email || '',
+        shippingAddress: a.shippingAddress,
+        stateName: a.stateName || '',
+        cityName: a.cityName || '',
+        pincode: a.pincode,
+        isDefault: a.isDefault,
+        source: 'db',
+      });
+    }
+
+    if (user) {
+      for (const ord of userOrders) {
+        if (!ord.shippingAddress || !ord.pincode) continue;
+        const dedup = makeDedupKey(ord.shippingAddress, ord.pincode);
+        if (seen.has(dedup)) continue;
+        seen.add(dedup);
+        const parsedLoc = matchIndiaLocation(ord.cityArea || '');
+        merged.push({
+          localKey: `ord-${ord.id}`,
+          label: 'Past Order',
+          recipientName: user.fullName,
+          mobileNumber: user.mobileNumber,
+          email: user.email,
+          shippingAddress: ord.shippingAddress,
+          stateName: parsedLoc.state,
+          cityName: parsedLoc.city === OTHER_CITY_OPTION ? parsedLoc.customCity : parsedLoc.city,
+          pincode: ord.pincode,
+          source: 'order',
+        });
+      }
+    }
+
+    for (const loc of localSavedAddresses) {
+      const dedup = makeDedupKey(loc.shippingAddress, loc.pincode);
+      if (seen.has(dedup)) continue;
+      seen.add(dedup);
+      merged.push(loc);
+    }
+
+    return merged;
+  }, [dbAddresses, userOrders, user, localSavedAddresses]);
+
+  function applySavedAddress(addr: LocalSavedAddress) {
+    setActiveAddressKey(addr.localKey);
+    setCustomerName(addr.recipientName || user?.fullName || '');
+    setMobileNumber(addr.mobileNumber || user?.mobileNumber || '');
+    setCustomerEmail(addr.email || user?.email || '');
+    setShippingAddress(addr.shippingAddress);
+    setPincode(addr.pincode);
+    setFieldErrors({});
+    setAddressToast('');
+
+    const combinedCityState =
+      addr.cityName && addr.stateName
+        ? `${addr.cityName}, ${addr.stateName}`
+        : addr.cityName || addr.stateName || '';
+    const matched = matchIndiaLocation(combinedCityState);
+    if (matched.state) {
+      setSelectedState(matched.state);
+      setSelectedCity(matched.city);
+      setCustomCity(matched.customCity);
+    } else {
+      setSelectedState(addr.stateName || '');
+      if (addr.cityName) {
+        setSelectedCity(OTHER_CITY_OPTION);
+        setCustomCity(addr.cityName);
+      } else {
+        setSelectedCity('');
+        setCustomCity('');
+      }
+    }
+  }
+
+  function startNewAddress() {
+    setActiveAddressKey('new');
+    setShippingAddress('');
+    setSelectedState('');
+    setSelectedCity('');
+    setCustomCity('');
+    setPincode('');
+    setFieldErrors({});
+    setAddressToast('');
+  }
+
+  // Auto-select the default/most recent saved address once on initial load
+  useEffect(() => {
+    if (autoAppliedInitial || savedAddressOptions.length === 0) return;
+    if (shippingAddress.trim().length > 0 || pincode.trim().length > 0) {
+      setAutoAppliedInitial(true);
+      return;
+    }
+    const defaultAddr =
+      savedAddressOptions.find((a) => a.isDefault) || savedAddressOptions[0];
+    if (defaultAddr) {
+      applySavedAddress(defaultAddr);
+      setAutoAppliedInitial(true);
+    }
+  }, [savedAddressOptions, autoAppliedInitial, shippingAddress, pincode]);
+
+  function persistLocalAddressSnapshot() {
+    if (!saveAddress || !shippingAddress.trim() || !pincode.trim()) return;
+    const resolvedCityVal =
+      selectedCity === OTHER_CITY_OPTION ? customCity.trim() : selectedCity.trim();
+    const newEntry: LocalSavedAddress = {
+      localKey: `local-${Date.now()}`,
+      label: addressLabel,
+      recipientName: customerName.trim(),
+      mobileNumber: mobileNumber.trim(),
+      email: customerEmail.trim(),
+      shippingAddress: shippingAddress.trim(),
+      stateName: selectedState,
+      cityName: resolvedCityVal,
+      pincode: pincode.trim(),
+      isDefault: true,
+      source: 'local',
+    };
+    const filtered = localSavedAddresses.filter(
+      (a) =>
+        !(
+          a.shippingAddress.trim().toLowerCase() === newEntry.shippingAddress.toLowerCase() &&
+          a.pincode.trim().toLowerCase() === newEntry.pincode.toLowerCase()
+        )
+    );
+    const updated = [newEntry, ...filtered];
+    setLocalSavedAddresses(updated);
+    writeLocalAddresses(updated);
+  }
+
+  async function handleSaveAddressNow() {
+    setErrorMsg('');
+    setAddressToast('');
+    const resolvedCityVal =
+      selectedCity === OTHER_CITY_OPTION ? customCity.trim() : selectedCity.trim();
+    if (!customerName.trim() || !mobileNumber.trim() || !shippingAddress.trim() || !selectedState || !resolvedCityVal || !pincode.trim()) {
+      setErrorMsg('Please fill Name, Mobile, Street Address, State, City, and PIN before saving.');
+      return;
+    }
+
+    setSavingAddressOnly(true);
+    try {
+      persistLocalAddressSnapshot();
+      if (user) {
+        const res = await apiFetch('/api/auth/addresses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            label: addressLabel,
+            recipientName: customerName.trim(),
+            mobileNumber: mobileNumber.trim(),
+            email: customerEmail.trim(),
+            shippingAddress: shippingAddress.trim(),
+            stateName: selectedState,
+            cityName: resolvedCityVal,
+            pincode: pincode.trim(),
+            isDefault: true,
+          }),
+        });
+        if (!res.ok) {
+          const d = await res.json().catch(() => null);
+          setErrorMsg(d?.error || 'Could not save address to your account.');
+          return;
+        }
+        await refreshAuth();
+      }
+      setAddressToast('Address saved! You can select it anytime for future orders.');
+    } finally {
+      setSavingAddressOnly(false);
+    }
+  }
+
+  async function handleDeleteSavedAddress(addr: LocalSavedAddress) {
+    if (addr.dbId && user) {
+      await apiFetch(`/api/auth/addresses/${addr.dbId}`, { method: 'DELETE' });
+      await refreshAuth();
+    }
+    const nextLocal = localSavedAddresses.filter(
+      (a) =>
+        !(
+          a.localKey === addr.localKey ||
+          (a.shippingAddress.trim().toLowerCase() === addr.shippingAddress.trim().toLowerCase() &&
+            a.pincode.trim().toLowerCase() === addr.pincode.trim().toLowerCase())
+        )
+    );
+    setLocalSavedAddresses(nextLocal);
+    writeLocalAddresses(nextLocal);
+    if (activeAddressKey === addr.localKey) {
+      setActiveAddressKey(null);
+    }
+  }
+
+  const availableCities = useMemo(() => {
+    const found = INDIA_STATES_AND_CITIES.find((s) => s.state === selectedState);
+    return found ? found.cities : [];
+  }, [selectedState]);
+
+  const resolvedCityName =
+    selectedCity === OTHER_CITY_OPTION ? customCity.trim() : selectedCity.trim();
+  const cityArea =
+    resolvedCityName && selectedState
+      ? `${resolvedCityName}, ${selectedState}`
+      : resolvedCityName;
+
+  function buildOrderItemsPayload() {
+    return items.map((i) => ({
+      productSlug: i.slug,
+      productName: i.name,
+      sku: i.variantSku || i.sku,
+      variantId: i.variantId ?? null,
+      variantSku: i.variantSku ?? null,
+      variantLabel: i.variantLabel ?? null,
+      quantity: i.quantity,
+    }));
+  }
+
+  async function handleCodCheckout() {
+    setStatusLabel('Placing COD Order...');
+    const res = await apiFetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customerName,
+        customerEmail,
+        mobileNumber,
+        shippingAddress,
+        cityArea,
+        stateName: selectedState,
+        cityName: resolvedCityName,
+        saveAddress,
+        addressLabel,
+        pincode,
+        companyName,
+        gstNumber,
+        paymentMethod: 'cod',
+        notes,
+        items: buildOrderItemsPayload(),
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      if (data.fieldErrors) setFieldErrors(data.fieldErrors);
+      setErrorMsg(data.error || 'Unable to place order. Ensure backend & PostgreSQL are running.');
+      setSubmitting(false);
+      setStatusLabel('');
+      return;
+    }
+
+    persistLocalAddressSnapshot();
+    clearCart();
+    if (user) void refreshAuth();
+    const orderConfirmation: OrderConfirmationData = {
+      orderNumber: data.order.orderNumber,
+      confirmationToken: data.order.confirmationToken,
+      paymentMethod: data.order.paymentMethod,
+      paymentStatus: data.order.paymentStatus,
+      orderStatus: data.order.orderStatus || 'placed',
+      subtotalAmount: data.order.subtotalAmount,
+      itemCount: data.order.itemCount,
+      message: data.message,
+      createdAt: data.order.createdAt,
+    };
+    cacheOrderConfirmation(orderConfirmation);
+    setSubmitting(false);
+    setStatusLabel('');
+    const query = new URLSearchParams({ order: orderConfirmation.orderNumber });
+    if (orderConfirmation.confirmationToken) {
+      query.set('token', orderConfirmation.confirmationToken);
+    }
+    navigate(`/checkout/success?${query.toString()}`, {
+      state: { order: orderConfirmation },
+    });
+  }
+
+  async function handleRazorpayCheckout() {
+    setStatusLabel('Initializing Razorpay Checkout...');
+
+    const scriptLoaded = await loadRazorpayScript();
+    if (!scriptLoaded || !window.Razorpay) {
+      setErrorMsg(
+        'Unable to load Razorpay Checkout script. Please check your internet connection or use Cash on Delivery (COD).'
+      );
+      setSubmitting(false);
+      setStatusLabel('');
+      return;
+    }
+
+    const createRes = await apiFetch('/api/orders/razorpay/create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customerName,
+        customerEmail,
+        mobileNumber,
+        shippingAddress,
+        cityArea,
+        stateName: selectedState,
+        cityName: resolvedCityName,
+        saveAddress,
+        addressLabel,
+        pincode,
+        companyName,
+        gstNumber,
+        notes,
+        items: buildOrderItemsPayload(),
+      }),
+    });
+
+    const createData = await createRes.json();
+    if (!createRes.ok) {
+      if (createData.fieldErrors) setFieldErrors(createData.fieldErrors);
+      setErrorMsg(createData.error || 'Unable to start Razorpay payment.');
+      setSubmitting(false);
+      setStatusLabel('');
+      return;
+    }
+
+    const orderNumber: string = createData.order.orderNumber;
+    const itemCount: number = createData.order.itemCount;
+    const razorpayOrderId: string = createData.razorpayOrder.id;
+
+    let paymentHandled = false;
+
+    const rzp = new window.Razorpay({
+      key: createData.keyId,
+      amount: createData.razorpayOrder.amount,
+      currency: createData.razorpayOrder.currency || 'INR',
+      name: 'Auro Water',
+      description: `Order ${orderNumber}`,
+      order_id: razorpayOrderId,
+      prefill: {
+        name: customerName.trim(),
+        email: customerEmail.trim() || undefined,
+        contact: mobileNumber.trim(),
+      },
+      notes: {
+        order_number: orderNumber,
+      },
+      theme: {
+        color: '#0369A1',
+      },
+      modal: {
+        ondismiss: () => {
+          if (!paymentHandled) {
+            setSubmitting(false);
+            setStatusLabel('');
+            setErrorMsg(
+              `Payment window closed before completion (Order ${orderNumber}). You can try paying again or choose Cash on Delivery (COD).`
+            );
+          }
+        },
+      },
+      handler: async (response: RazorpaySuccessResponse) => {
+        paymentHandled = true;
+        setStatusLabel('Verifying Payment...');
+        try {
+          const verifyRes = await apiFetch('/api/orders/razorpay/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              orderNumber,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            }),
+          });
+          const verifyData = await verifyRes.json();
+          if (!verifyRes.ok) {
+            setErrorMsg(
+              verifyData.error ||
+                `Payment verification failed for order ${orderNumber}. Please contact support.`
+            );
+            return;
+          }
+
+          persistLocalAddressSnapshot();
+          clearCart();
+          if (user) void refreshAuth();
+          const orderConfirmation: OrderConfirmationData = {
+            orderNumber: verifyData.order.orderNumber,
+            confirmationToken: verifyData.order.confirmationToken,
+            paymentMethod: 'razorpay',
+            paymentStatus: verifyData.order.paymentStatus,
+            orderStatus: verifyData.order.orderStatus || 'confirmed',
+            subtotalAmount: verifyData.order.subtotalAmount,
+            razorpayPaymentId: verifyData.order.razorpayPaymentId,
+            itemCount: verifyData.order.itemCount ?? itemCount,
+            message: verifyData.message,
+            createdAt: verifyData.order.paidAt,
+          };
+          cacheOrderConfirmation(orderConfirmation);
+          const query = new URLSearchParams({ order: orderConfirmation.orderNumber });
+          if (orderConfirmation.confirmationToken) {
+            query.set('token', orderConfirmation.confirmationToken);
+          }
+          navigate(`/checkout/success?${query.toString()}`, {
+            state: { order: orderConfirmation },
+          });
+        } catch {
+          setErrorMsg(
+            `Payment completed on Razorpay, but verification could not reach the server for order ${orderNumber}. Please contact support with Payment ID ${response.razorpay_payment_id}.`
+          );
+        } finally {
+          setSubmitting(false);
+          setStatusLabel('');
+        }
+      },
+    });
+
+    rzp.on('payment.failed', async (failureResp: RazorpayFailureResponse) => {
+      paymentHandled = true;
+      const reason =
+        failureResp?.error?.description ||
+        failureResp?.error?.reason ||
+        'Payment failed or was declined.';
+      try {
+        await apiFetch('/api/orders/razorpay/failure', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderNumber,
+            razorpay_order_id: razorpayOrderId,
+            reason,
+          }),
+        });
+      } catch {
+        // ignore failure-logging network error
+      }
+      setErrorMsg(`Razorpay payment failed: ${reason}`);
+      setSubmitting(false);
+      setStatusLabel('');
+    });
+
+    setStatusLabel('Complete Payment in Razorpay...');
+    rzp.open();
+  }
 
   async function handlePlaceOrder(e: React.FormEvent) {
     e.preventDefault();
@@ -58,122 +693,52 @@ export function CheckoutPage() {
     setFieldErrors({});
     if (items.length === 0) return;
 
+    const nextFieldErrors: Record<string, string> = {};
+    if (!selectedState) {
+      nextFieldErrors.state = 'Please select your state.';
+    }
+    if (!resolvedCityName || resolvedCityName.length < 2) {
+      nextFieldErrors.cityArea = 'Please select or enter your city / area.';
+    }
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors);
+      setErrorMsg('Please complete the required state and city fields.');
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const res = await apiFetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          customerName,
-          customerEmail,
-          mobileNumber,
-          shippingAddress,
-          cityArea,
-          pincode,
-          companyName,
-          gstNumber,
-          paymentMethod,
-          notes,
-          items: items.map((i) => ({
-            productSlug: i.slug,
-            productName: i.name,
-            sku: i.variantSku || i.sku,
-            variantId: i.variantId ?? null,
-            variantSku: i.variantSku ?? null,
-            variantLabel: i.variantLabel ?? null,
-            quantity: i.quantity,
-          })),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        if (data.fieldErrors) setFieldErrors(data.fieldErrors);
-        setErrorMsg(data.error || 'Unable to place order. Ensure backend & PostgreSQL are running.');
-        return;
+      if (paymentMethod === 'razorpay') {
+        await handleRazorpayCheckout();
+      } else {
+        await handleCodCheckout();
       }
-
-      clearCart();
-      if (user) void refreshAuth();
-      setPlacedOrder({
-        orderNumber: data.order.orderNumber,
-        paymentMethod: data.order.paymentMethod,
-        itemCount: data.order.itemCount,
-        message: data.message,
-      });
     } catch {
       setErrorMsg('Unable to reach the backend API. Please ensure the Express server is running.');
-    } finally {
       setSubmitting(false);
+      setStatusLabel('');
     }
   }
 
-  if (placedOrder) {
-    return (
-      <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="rounded-2xl border border-[#009B1C]/25 bg-white p-8 text-center shadow-card">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#ECFDF0] text-[#009B1C]">
-            <CheckCircle2 className="h-8 w-8" />
-          </div>
-          <h1 className="mt-4 font-display text-2xl font-bold text-slate-950 sm:text-3xl">
-            Order Placed Successfully
-          </h1>
-          <p className="mt-2 text-sm text-slate-600">{placedOrder.message}</p>
-          <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4 text-left text-sm">
-            <div className="flex justify-between py-1">
-              <span className="text-slate-600">Order Reference</span>
-              <span className="font-mono font-bold text-slate-900">{placedOrder.orderNumber}</span>
-            </div>
-            <div className="flex justify-between py-1">
-              <span className="text-slate-600">Payment Option</span>
-              <span className="font-semibold text-[#007B16]">
-                {placedOrder.paymentMethod === 'cod'
-                  ? 'Cash on Delivery (COD)'
-                  : 'B2B Proforma Invoice'}
-              </span>
-            </div>
-            <div className="flex justify-between py-1">
-              <span className="text-slate-600">Total Quantity</span>
-              <span className="font-semibold text-slate-900">{placedOrder.itemCount}</span>
-            </div>
-          </div>
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
-            {user && (
-              <Link
-                to="/account"
-                className="rounded-lg bg-[#0061FE] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#004AC4]"
-              >
-                View My Orders
-              </Link>
-            )}
-            <Link
-              to="/products"
-              className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 hover:border-[#0061FE]"
-            >
-              Continue Shopping
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+    <div className="mx-auto max-w-[1440px] px-4 pt-2 pb-8 sm:px-6 sm:pt-2.5 sm:pb-10 lg:px-8">
       <nav aria-label="Breadcrumb" className="mb-3 text-xs text-slate-500">
-        <Link to="/" className="hover:text-[#0061FE]">
+        <Link to="/" className="hover:text-[#0369A1]">
           Home
         </Link>
         <span className="mx-2">/</span>
-        <Link to="/cart" className="hover:text-[#0061FE]">
+        <Link to="/cart" className="hover:text-[#0369A1]">
           Cart
         </Link>
         <span className="mx-2">/</span>
         <span className="font-medium text-slate-900">Checkout</span>
       </nav>
 
-      <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Final Checkout</h1>
+      <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+        Final Checkout
+      </h1>
       <p className="mt-1 text-sm text-slate-600">
-        Confirm delivery details and complete your order with Cash on Delivery (COD).
+        Confirm delivery details and complete your order online via Razorpay or with Cash on Delivery (COD).
       </p>
 
       {items.length === 0 ? (
@@ -182,7 +747,7 @@ export function CheckoutPage() {
           <p className="mt-3 font-display text-lg font-bold text-slate-900">Your cart is empty</p>
           <Link
             to="/products"
-            className="mt-4 inline-flex rounded-lg bg-[#0061FE] px-5 py-2.5 text-sm font-semibold text-white"
+            className="mt-4 inline-flex rounded-lg bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white"
           >
             Browse Products
           </Link>
@@ -190,17 +755,10 @@ export function CheckoutPage() {
       ) : (
         <div className="mt-8 grid gap-8 lg:grid-cols-12">
           <form onSubmit={handlePlaceOrder} noValidate className="min-w-0 space-y-6 lg:col-span-8">
-            {user ? (
-              <div className="flex items-center gap-2.5 rounded-xl border border-[#009B1C]/25 bg-[#ECFDF0] px-4 py-3 text-xs text-[#007B16]">
-                <UserCheck className="h-4 w-4 shrink-0" />
-                <span>
-                  Signed in as <strong>{user.fullName}</strong> ({user.email}).
-                </span>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0061FE]/20 bg-[#EEF4FF] px-4 py-3 text-xs text-slate-700">
+            {!user && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0369A1]/20 bg-[#E0F2FE] px-4 py-3 text-xs text-slate-700">
                 <span>Sign in to auto-fill your details and track orders in your account.</span>
-                <div className="flex gap-3 font-semibold text-[#0061FE]">
+                <div className="flex gap-3 font-semibold text-[#0369A1]">
                   <Link to="/auth/signin" className="underline">
                     Sign In
                   </Link>
@@ -222,9 +780,102 @@ export function CheckoutPage() {
             )}
 
             <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
-              <h2 className="font-display text-lg font-bold text-slate-900">
-                1. Delivery &amp; Contact Information
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold text-slate-900">
+                  1. Delivery &amp; Contact Information
+                </h2>
+                {savedAddressOptions.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={startNewAddress}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#0369A1]/30 bg-[#E0F2FE]/70 px-3 py-1.5 text-xs font-semibold text-[#0369A1] hover:bg-[#0369A1] hover:text-white"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Use New Address</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Saved Address Selector */}
+              {savedAddressOptions.length > 0 && (
+                <div className="mt-4 rounded-xl border border-slate-200 bg-[#F7FAFF] p-3.5">
+                  <div className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#172338]">
+                    <MapPin className="h-3.5 w-3.5 text-[#0369A1]" aria-hidden="true" />
+                    <span>Select a Saved Address ({savedAddressOptions.length})</span>
+                  </div>
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {savedAddressOptions.map((addr) => {
+                      const isSelected = activeAddressKey === addr.localKey;
+                      return (
+                        <div
+                          key={addr.localKey}
+                          className={`relative flex items-start justify-between gap-2 rounded-xl border p-3 text-left text-xs transition-all ${
+                            isSelected
+                              ? 'border-[#0369A1] bg-white ring-2 ring-[#0369A1]/20 shadow-xs'
+                              : 'border-slate-200 bg-white hover:border-[#0369A1]/45'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => applySavedAddress(addr)}
+                            className="min-w-0 flex-1 text-left focus-visible:outline-none"
+                          >
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="rounded-md bg-[#E0F2FE] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#0369A1]">
+                                {addr.label}
+                              </span>
+                              {addr.isDefault && (
+                                <span className="rounded-md bg-[#ECFDF0] px-2 py-0.5 text-[10px] font-bold text-[#007B16]">
+                                  Default
+                                </span>
+                              )}
+                              {isSelected && (
+                                <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#0369A1]">
+                                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                                  Using
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-1.5 truncate font-bold text-[#172338]">
+                              {addr.recipientName} · {addr.mobileNumber}
+                            </p>
+                            <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-slate-600">
+                              {addr.shippingAddress}
+                              {addr.cityName || addr.stateName
+                                ? `, ${[addr.cityName, addr.stateName].filter(Boolean).join(', ')}`
+                                : ''}{' '}
+                              — {addr.pincode}
+                            </p>
+                          </button>
+
+                          {(addr.source === 'db' || addr.source === 'local') && (
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteSavedAddress(addr)}
+                              aria-label={`Delete saved address ${addr.label}`}
+                              title="Delete saved address"
+                              className="shrink-0 rounded-lg p-1 text-slate-400 hover:bg-orange-50 hover:text-[#FF4208]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {addressToast && (
+                <div
+                  role="status"
+                  className="mt-4 flex items-center gap-2 rounded-xl border border-[#009B1C]/25 bg-[#ECFDF0] px-3.5 py-2.5 text-xs font-medium text-[#007B16]"
+                >
+                  <BookmarkCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{addressToast}</span>
+                </div>
+              )}
+
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="chk-name" className="block text-xs font-semibold text-slate-700">
@@ -236,7 +887,7 @@ export function CheckoutPage() {
                     required
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0061FE] focus:outline-none"
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0369A1] focus:outline-none"
                   />
                   {fieldErrors.customerName && (
                     <p className="mt-1 text-xs text-[#FF4208]">{fieldErrors.customerName}</p>
@@ -252,7 +903,7 @@ export function CheckoutPage() {
                     required
                     value={mobileNumber}
                     onChange={(e) => setMobileNumber(e.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0061FE] focus:outline-none"
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0369A1] focus:outline-none"
                   />
                   {fieldErrors.mobileNumber && (
                     <p className="mt-1 text-xs text-[#FF4208]">{fieldErrors.mobileNumber}</p>
@@ -267,8 +918,11 @@ export function CheckoutPage() {
                     type="email"
                     value={customerEmail}
                     onChange={(e) => setCustomerEmail(e.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0061FE] focus:outline-none"
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0369A1] focus:outline-none"
                   />
+                  {fieldErrors.customerEmail && (
+                    <p className="mt-1 text-xs text-[#FF4208]">{fieldErrors.customerEmail}</p>
+                  )}
                 </div>
                 <div className="sm:col-span-2">
                   <label htmlFor="chk-addr" className="block text-xs font-semibold text-slate-700">
@@ -280,25 +934,100 @@ export function CheckoutPage() {
                     required
                     value={shippingAddress}
                     onChange={(e) => setShippingAddress(e.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0061FE] focus:outline-none"
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0369A1] focus:outline-none"
                   />
                   {fieldErrors.shippingAddress && (
                     <p className="mt-1 text-xs text-[#FF4208]">{fieldErrors.shippingAddress}</p>
                   )}
                 </div>
                 <div>
-                  <label htmlFor="chk-city" className="block text-xs font-semibold text-slate-700">
-                    City / Area <span className="text-[#FF4208]">*</span>
+                  <label htmlFor="chk-state" className="block text-xs font-semibold text-slate-700">
+                    State / Union Territory <span className="text-[#FF4208]">*</span>
                   </label>
-                  <input
-                    id="chk-city"
-                    type="text"
+                  <select
+                    id="chk-state"
                     required
-                    value={cityArea}
-                    onChange={(e) => setCityArea(e.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0061FE] focus:outline-none"
-                  />
+                    value={selectedState}
+                    onChange={(e) => {
+                      const nextState = e.target.value;
+                      setSelectedState(nextState);
+                      setSelectedCity('');
+                      setCustomCity('');
+                      setFieldErrors((prev) => ({ ...prev, state: '', cityArea: '' }));
+                    }}
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
+                  >
+                    <option value="">Select state...</option>
+                    {INDIA_STATES_AND_CITIES.map((entry) => (
+                      <option key={entry.state} value={entry.state}>
+                        {entry.state}
+                      </option>
+                    ))}
+                  </select>
+                  {fieldErrors.state && (
+                    <p className="mt-1 text-xs text-[#FF4208]">{fieldErrors.state}</p>
+                  )}
                 </div>
+
+                <div>
+                  <label htmlFor="chk-city" className="block text-xs font-semibold text-slate-700">
+                    City / District <span className="text-[#FF4208]">*</span>
+                  </label>
+                  <select
+                    id="chk-city"
+                    required
+                    disabled={!selectedState}
+                    value={selectedCity}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedCity(val);
+                      if (val !== OTHER_CITY_OPTION) {
+                        setCustomCity('');
+                      }
+                      setFieldErrors((prev) => ({ ...prev, cityArea: '' }));
+                    }}
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+                  >
+                    <option value="">
+                      {selectedState ? 'Select city...' : 'Select state first'}
+                    </option>
+                    {availableCities.map((cityName) => (
+                      <option key={cityName} value={cityName}>
+                        {cityName}
+                      </option>
+                    ))}
+                    {selectedState && (
+                      <option value={OTHER_CITY_OPTION}>Other City / Area</option>
+                    )}
+                  </select>
+                  {fieldErrors.cityArea && selectedCity !== OTHER_CITY_OPTION && (
+                    <p className="mt-1 text-xs text-[#FF4208]">{fieldErrors.cityArea}</p>
+                  )}
+                </div>
+
+                {selectedCity === OTHER_CITY_OPTION && (
+                  <div>
+                    <label htmlFor="chk-custom-city" className="block text-xs font-semibold text-slate-700">
+                      Enter City / Area Name <span className="text-[#FF4208]">*</span>
+                    </label>
+                    <input
+                      id="chk-custom-city"
+                      type="text"
+                      required
+                      value={customCity}
+                      onChange={(e) => {
+                        setCustomCity(e.target.value);
+                        setFieldErrors((prev) => ({ ...prev, cityArea: '' }));
+                      }}
+                      placeholder="Enter your town or area"
+                      className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
+                    />
+                    {fieldErrors.cityArea && (
+                      <p className="mt-1 text-xs text-[#FF4208]">{fieldErrors.cityArea}</p>
+                    )}
+                  </div>
+                )}
+
                 <div>
                   <label htmlFor="chk-pin" className="block text-xs font-semibold text-slate-700">
                     PIN / Postal Code <span className="text-[#FF4208]">*</span>
@@ -309,35 +1038,56 @@ export function CheckoutPage() {
                     required
                     value={pincode}
                     onChange={(e) => setPincode(e.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0061FE] focus:outline-none"
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0369A1] focus:outline-none"
                   />
+                  {fieldErrors.pincode && (
+                    <p className="mt-1 text-xs text-[#FF4208]">{fieldErrors.pincode}</p>
+                  )}
                 </div>
-                {/* B2B Company & GSTIN fields temporarily commented out
-                <div>
-                  <label htmlFor="chk-co" className="block text-xs font-semibold text-slate-700">
-                    Company Name (Optional — B2B)
-                  </label>
-                  <input
-                    id="chk-co"
-                    type="text"
-                    value={companyName}
-                    onChange={(e) => setCompanyName(e.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0061FE] focus:outline-none"
-                  />
+
+                {/* Auto-save address controls */}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-3 sm:col-span-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#172338]">
+                      <input
+                        type="checkbox"
+                        checked={saveAddress}
+                        onChange={(e) => setSaveAddress(e.target.checked)}
+                        className="h-4 w-4 rounded border-slate-300 text-[#0369A1] focus:ring-2 focus:ring-[#0369A1]/30"
+                      />
+                      <span>Auto-save address for future orders</span>
+                    </label>
+
+                    {saveAddress && (
+                      <div className="flex items-center gap-1.5 text-[11px]">
+                        {(['Home', 'Office', 'Other'] as const).map((lbl) => (
+                          <button
+                            key={lbl}
+                            type="button"
+                            onClick={() => setAddressLabel(lbl)}
+                            className={`rounded-full px-2.5 py-0.5 font-semibold transition-colors ${
+                              addressLabel === lbl
+                                ? 'bg-[#0369A1] text-white'
+                                : 'border border-slate-200 bg-white text-slate-600 hover:border-[#0369A1]/40'
+                            }`}
+                          >
+                            {lbl}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={savingAddressOnly}
+                    onClick={() => void handleSaveAddressNow()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#0369A1]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#0369A1] transition-colors hover:bg-[#0369A1] hover:text-white disabled:opacity-60"
+                  >
+                    <BookmarkCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{savingAddressOnly ? 'Saving...' : 'Save Address Now'}</span>
+                  </button>
                 </div>
-                <div>
-                  <label htmlFor="chk-gst" className="block text-xs font-semibold text-slate-700">
-                    GSTIN (Optional — B2B Invoice)
-                  </label>
-                  <input
-                    id="chk-gst"
-                    type="text"
-                    value={gstNumber}
-                    onChange={(e) => setGstNumber(e.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm uppercase focus:border-[#0061FE] focus:outline-none"
-                  />
-                </div>
-                */}
               </div>
             </div>
 
@@ -345,10 +1095,10 @@ export function CheckoutPage() {
               <h2 className="font-display text-lg font-bold text-slate-900">2. Payment Option</h2>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label
-                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
                     paymentMethod === 'cod'
-                      ? 'border-[#0061FE] bg-[#EEF4FF]/60 ring-1 ring-[#0061FE]'
-                      : 'border-slate-200'
+                      ? 'border-[#0369A1] bg-[#E0F2FE]/60 ring-1 ring-[#0369A1]'
+                      : 'border-slate-200 hover:border-slate-300'
                   }`}
                 >
                   <input
@@ -356,7 +1106,7 @@ export function CheckoutPage() {
                     name="paymentMethod"
                     checked={paymentMethod === 'cod'}
                     onChange={() => setPaymentMethod('cod')}
-                    className="mt-1 h-4 w-4 text-[#0061FE]"
+                    className="mt-1 h-4 w-4 text-[#0369A1]"
                   />
                   <div>
                     <div className="flex items-center gap-1.5 font-display text-sm font-bold text-slate-900">
@@ -369,33 +1119,58 @@ export function CheckoutPage() {
                   </div>
                 </label>
 
-                {/* B2B Proforma Invoice option temporarily commented out
                 <label
-                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${
-                    paymentMethod === 'b2b_invoice'
-                      ? 'border-[#0061FE] bg-[#EEF4FF]/60 ring-1 ring-[#0061FE]'
-                      : 'border-slate-200'
+                  className={`flex items-start gap-3 rounded-xl border p-4 transition-colors ${
+                    !allItemsHavePrice
+                      ? 'cursor-not-allowed border-slate-200 bg-slate-50 opacity-65'
+                      : paymentMethod === 'razorpay'
+                        ? 'cursor-pointer border-[#0369A1] bg-[#E0F2FE]/60 ring-1 ring-[#0369A1]'
+                        : 'cursor-pointer border-slate-200 hover:border-slate-300'
                   }`}
                 >
                   <input
                     type="radio"
                     name="paymentMethod"
-                    checked={paymentMethod === 'b2b_invoice'}
-                    onChange={() => setPaymentMethod('b2b_invoice')}
-                    className="mt-1 h-4 w-4 text-[#0061FE]"
+                    disabled={!allItemsHavePrice}
+                    checked={paymentMethod === 'razorpay'}
+                    onChange={() => setPaymentMethod('razorpay')}
+                    className="mt-1 h-4 w-4 text-[#0369A1]"
                   />
-                  <div>
-                    <div className="flex items-center gap-1.5 font-display text-sm font-bold text-slate-900">
-                      <Building2 className="h-4 w-4 text-[#0061FE]" />
-                      <span>B2B Proforma Invoice</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5 font-display text-sm font-bold text-slate-900">
+                      <CreditCard className="h-4 w-4 text-[#0369A1]" />
+                      <span>Pay Online (Razorpay)</span>
+                      {paymentConfig?.mode === 'test' && (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">
+                          Test Mode
+                        </span>
+                      )}
                     </div>
                     <p className="mt-1 text-xs text-slate-600">
-                      For commercial, institutional, and bulk orders with GST billing.
+                      {allItemsHavePrice
+                        ? 'UPI, Debit/Credit Cards, NetBanking & Wallets secured by Razorpay.'
+                        : 'Available when all cart items have verified pricing. Use COD for enquiry-priced items.'}
                     </p>
+                    {paymentConfig && !paymentConfig.razorpayEnabled && (
+                      <p className="mt-1.5 text-[11px] font-medium text-[#C93000]">
+                        Server keys not configured yet (set RAZORPAY_KEY_ID &amp; RAZORPAY_KEY_SECRET).
+                      </p>
+                    )}
                   </div>
                 </label>
-                */}
               </div>
+
+              {paymentMethod === 'razorpay' && (
+                <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#0369A1]/20 bg-[#F7FAFF] px-3.5 py-2.5 text-xs text-slate-700">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#0369A1]" />
+                  <span>
+                    You will be prompted to complete payment securely via Razorpay Checkout
+                    {estimatedSubtotal != null
+                      ? ` for ${formatInr(estimatedSubtotal)}.`
+                      : '.'}
+                  </span>
+                </div>
+              )}
 
               <div className="mt-4">
                 <label htmlFor="chk-notes" className="block text-xs font-semibold text-slate-700">
@@ -406,7 +1181,7 @@ export function CheckoutPage() {
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0061FE] focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0369A1] focus:outline-none"
                 />
               </div>
             </div>
@@ -414,13 +1189,15 @@ export function CheckoutPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex w-full items-center justify-center rounded-xl bg-[#0061FE] px-6 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-[#004AC4] disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center rounded-xl bg-[#0369A1] px-6 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-[#075985] disabled:opacity-60"
             >
               {submitting
-                ? 'Placing Order...'
-                : paymentMethod === 'cod'
-                  ? 'Confirm & Place Cash on Delivery (COD) Order'
-                  : 'Place B2B Invoice Order'}
+                ? statusLabel || 'Processing...'
+                : paymentMethod === 'razorpay'
+                  ? estimatedSubtotal != null
+                    ? `Pay ${formatInr(estimatedSubtotal)} with Razorpay`
+                    : 'Pay Online with Razorpay'
+                  : 'Confirm & Place Cash on Delivery (COD) Order'}
             </button>
           </form>
 
@@ -433,7 +1210,7 @@ export function CheckoutPage() {
                     <div className="min-w-0">
                       <p className="font-semibold text-slate-900">{item.name}</p>
                       {item.variantLabel && (
-                        <p className="text-[11px] font-medium text-[#0061FE]">{item.variantLabel}</p>
+                        <p className="text-[11px] font-medium text-[#0369A1]">{item.variantLabel}</p>
                       )}
                       <p className="text-xs text-[#8B8B8B]">
                         Qty: {item.quantity}
@@ -442,12 +1219,23 @@ export function CheckoutPage() {
                     </div>
                     <span className="shrink-0 text-xs font-medium text-slate-700">
                       {item.unitPrice != null
-                        ? `INR ${(item.unitPrice * item.quantity).toLocaleString('en-IN')}`
+                        ? formatInr(item.unitPrice * item.quantity)
                         : 'Confirm'}
                     </span>
                   </li>
                 ))}
               </ul>
+
+              <div className="mt-4 border-t border-slate-200 pt-4 text-sm">
+                <div className="flex items-center justify-between font-bold text-slate-900">
+                  <span>Order Total</span>
+                  <span>
+                    {estimatedSubtotal != null
+                      ? formatInr(estimatedSubtotal)
+                      : 'Confirm on Dispatch'}
+                  </span>
+                </div>
+              </div>
             </div>
           </aside>
         </div>

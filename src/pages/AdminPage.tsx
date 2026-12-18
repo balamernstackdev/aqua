@@ -22,6 +22,7 @@ import {
   Tag,
   Trash2,
   X,
+  ZoomIn,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCatalogue } from '@/context/CatalogueContext';
@@ -94,6 +95,9 @@ interface ProductFormState {
   metaTitle: string;
   metaDescription: string;
   faqItems: Array<{ question: string; answer: string }>;
+  geoSummary: string;
+  geoRegions: string;
+  geoKeyFacts: string[];
   images: Array<{ url: string; alt: string; isPrimary: boolean }>;
   specifications: Array<{ group: string; key: string; value: string }>;
   variants: VariantDraft[];
@@ -141,10 +145,15 @@ interface AdminOrderRow {
 
 interface AdminOrderDetail extends AdminOrderRow {
   notes: string | null;
+  razorpayOrderId?: string | null;
+  razorpayPaymentId?: string | null;
+  paidAt?: string | null;
   items: Array<{
     id: number;
     productName: string;
     productSlug: string;
+    productImageUrl?: string | null;
+    productImageAlt?: string | null;
     variantLabel: string | null;
     sku: string | null;
     quantity: number;
@@ -260,6 +269,13 @@ export function AdminPage() {
   const [orders, setOrders] = useState<AdminOrderRow[]>([]);
   const [orderSearch, setOrderSearch] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<AdminOrderDetail | null>(null);
+  const [previewOrderImage, setPreviewOrderImage] = useState<{
+    url: string;
+    alt: string;
+    name: string;
+    slug?: string;
+    unitPrice?: number | null;
+  } | null>(null);
   const [enquiries, setEnquiries] = useState<AdminEnquiryRow[]>([]);
   const [b2bRequests, setB2bRequests] = useState<AdminB2bRow[]>([]);
   const [usersList, setUsersList] = useState<AdminUserRow[]>([]);
@@ -413,7 +429,10 @@ export function AdminPage() {
       metaTitle: '',
       metaDescription: '',
       faqItems: [],
-      images: [{ url: '/images/cat-domestic.jpg', alt: '', isPrimary: true }],
+      geoSummary: '',
+      geoRegions: '',
+      geoKeyFacts: [],
+      images: [{ url: '/images/cat-domestic.webp', alt: '', isPrimary: true }],
       specifications: [],
       variants: [],
     });
@@ -449,6 +468,9 @@ export function AdminPage() {
       metaTitle: product.metaTitle || '',
       metaDescription: product.metaDescription || '',
       faqItems: Array.isArray(product.faqItems) ? product.faqItems : [],
+      geoSummary: product.geoSummary || '',
+      geoRegions: product.geoRegions || '',
+      geoKeyFacts: Array.isArray(product.geoKeyFacts) ? product.geoKeyFacts : [],
       images:
         Array.isArray(product.images) && product.images.length > 0
           ? product.images
@@ -509,6 +531,9 @@ export function AdminPage() {
         metaTitle: productForm.metaTitle || null,
         metaDescription: productForm.metaDescription || null,
         faqItems: productForm.faqItems.filter((f) => f.question.trim() && f.answer.trim()),
+        geoSummary: productForm.geoSummary || null,
+        geoRegions: productForm.geoRegions || null,
+        geoKeyFacts: productForm.geoKeyFacts.map((f) => f.trim()).filter(Boolean),
         images: productForm.images.filter((img) => img.url.trim()),
         specifications: productForm.specifications.filter((sp) => sp.key.trim() && sp.value.trim()),
         variants: productForm.variants.map((v, idx) => {
@@ -718,7 +743,7 @@ export function AdminPage() {
   if (authLoading) {
     return (
       <div className="mx-auto flex max-w-4xl items-center justify-center px-4 py-20 text-sm text-slate-600">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0061FE]" /> Checking administrator session...
+        <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0369A1]" /> Checking administrator session...
       </div>
     );
   }
@@ -727,7 +752,7 @@ export function AdminPage() {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center">
         <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-card">
-          <ShieldCheck className="mx-auto h-10 w-10 text-[#0061FE]" />
+          <ShieldCheck className="mx-auto h-10 w-10 text-[#0369A1]" />
           <h1 className="mt-4 font-display text-2xl font-bold text-slate-950">Admin Sign In Required</h1>
           <p className="mt-2 text-sm text-slate-600">
             Sign in with an administrator account to manage products, variants, orders, enquiries, and user roles.
@@ -735,13 +760,13 @@ export function AdminPage() {
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link
               to="/auth/signin?redirect=/admin"
-              className="rounded-lg bg-[#0061FE] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#004AC4]"
+              className="rounded-lg bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#075985]"
             >
               Sign In to Continue
             </Link>
             <Link
               to="/"
-              className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-[#0061FE]"
+              className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-[#0369A1]"
             >
               Back to Storefront
             </Link>
@@ -763,7 +788,7 @@ export function AdminPage() {
           <div className="mt-6 flex justify-center gap-3">
             <Link
               to="/account"
-              className="rounded-lg bg-[#0061FE] px-4 py-2 text-sm font-semibold text-white"
+              className="rounded-lg bg-[#0369A1] px-4 py-2 text-sm font-semibold text-white"
             >
               Go to My Account
             </Link>
@@ -833,7 +858,7 @@ export function AdminPage() {
                     void loadCategoriesAndBrands();
                     notify('ok', 'Overview refreshed from PostgreSQL.');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-[#0061FE]/50 hover:text-[#0061FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-[#0369A1]/50 hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Refresh</span>
@@ -841,7 +866,7 @@ export function AdminPage() {
                 <button
                   type="button"
                   onClick={openCreateProduct}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0061FE] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#004AC4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0369A1] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   <span>Add Product</span>
@@ -870,7 +895,7 @@ export function AdminPage() {
                     if (tab === 'users') void loadUsers();
                     notify('ok', 'Data refreshed.');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-[#0061FE]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-[#0369A1]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Refresh</span>
@@ -878,7 +903,7 @@ export function AdminPage() {
                 <button
                   type="button"
                   onClick={openCreateProduct}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0061FE] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#004AC4]"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0369A1] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#075985]"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   <span>Add Product</span>
@@ -922,7 +947,7 @@ export function AdminPage() {
                   <button
                     type="button"
                     onClick={() => void loadOverview()}
-                    className="rounded-lg bg-[#0061FE] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#004AC4]"
+                    className="rounded-lg bg-[#0369A1] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#075985]"
                   >
                     Retry
                   </button>
@@ -1020,7 +1045,7 @@ export function AdminPage() {
                   setProdPage(1);
                 }}
                 placeholder="Search by product name, slug, SKU, or model..."
-                className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-[#0061FE] focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-[#0369A1] focus:outline-none"
               />
             </div>
 
@@ -1085,7 +1110,7 @@ export function AdminPage() {
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <img
-                            src={p.primaryImageUrl || '/images/cat-domestic.jpg'}
+                            src={p.primaryImageUrl || '/images/cat-domestic.webp'}
                             alt={p.name}
                             className="h-11 w-11 shrink-0 rounded-lg border border-slate-200 bg-white object-contain p-0.5"
                           />
@@ -1110,8 +1135,8 @@ export function AdminPage() {
                           onClick={() => void openEditProduct(p.id, 'variants')}
                           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
                             p.variantCount > 0
-                              ? 'bg-[#EEF4FF] text-[#0061FE] hover:bg-[#0061FE] hover:text-white'
-                              : 'border border-slate-200 text-slate-600 hover:border-[#0061FE] hover:text-[#0061FE]'
+                              ? 'bg-[#E0F2FE] text-[#0369A1] hover:bg-[#0369A1] hover:text-white'
+                              : 'border border-slate-200 text-slate-600 hover:border-[#0369A1] hover:text-[#0369A1]'
                           }`}
                         >
                           <Boxes className="h-3 w-3" />
@@ -1148,7 +1173,7 @@ export function AdminPage() {
                           <button
                             type="button"
                             onClick={() => void openEditProduct(p.id, 'basic')}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#0061FE] hover:text-[#0061FE]"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#0369A1] hover:text-[#0369A1]"
                           >
                             <Edit3 className="h-3.5 w-3.5" /> Edit
                           </button>
@@ -1208,18 +1233,18 @@ export function AdminPage() {
                   slug: '',
                   shortDescription: '',
                   description: '',
-                  imageUrl: '/images/cat-domestic.jpg',
+                  imageUrl: '/images/cat-domestic.webp',
                   displayOrder: categories.length + 1,
                 })
               }
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0061FE] px-4 py-2 text-xs font-semibold text-white"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0369A1] px-4 py-2 text-xs font-semibold text-white"
             >
               <Plus className="h-4 w-4" /> Add Category
             </button>
           </div>
 
           {catForm && (
-            <form onSubmit={saveCategory} className="space-y-4 rounded-2xl border border-[#0061FE]/30 bg-[#F7FAFF] p-5">
+            <form onSubmit={saveCategory} className="space-y-4 rounded-2xl border border-[#0369A1]/30 bg-[#F7FAFF] p-5">
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-base font-bold text-slate-900">
                   {catForm.id ? 'Edit Category' : 'New Category'}
@@ -1252,7 +1277,7 @@ export function AdminPage() {
               </div>
               <input
                 type="text"
-                placeholder="Image URL (e.g. /images/cat-domestic.jpg)"
+                placeholder="Image URL (e.g. /images/cat-domestic.webp)"
                 value={catForm.imageUrl}
                 onChange={(e) => setCatForm({ ...catForm, imageUrl: e.target.value })}
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
@@ -1273,7 +1298,7 @@ export function AdminPage() {
               />
               <div className="flex justify-end gap-2">
                 <button type="button" onClick={() => setCatForm(null)} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold">Cancel</button>
-                <button type="submit" className="rounded-lg bg-[#0061FE] px-4 py-2 text-xs font-semibold text-white">Save Category</button>
+                <button type="submit" className="rounded-lg bg-[#0369A1] px-4 py-2 text-xs font-semibold text-white">Save Category</button>
               </div>
             </form>
           )}
@@ -1305,7 +1330,7 @@ export function AdminPage() {
                         displayOrder: c.displayOrder,
                       })
                     }
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#0061FE]"
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#0369A1]"
                   >
                     Edit
                   </button>
@@ -1333,14 +1358,14 @@ export function AdminPage() {
               onClick={() =>
                 setBrandForm({ name: '', slug: '', description: '', logoUrl: '', websiteUrl: '' })
               }
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0061FE] px-4 py-2 text-xs font-semibold text-white"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0369A1] px-4 py-2 text-xs font-semibold text-white"
             >
               <Plus className="h-4 w-4" /> Add Brand
             </button>
           </div>
 
           {brandForm && (
-            <form onSubmit={saveBrand} className="space-y-4 rounded-2xl border border-[#0061FE]/30 bg-[#F7FAFF] p-5">
+            <form onSubmit={saveBrand} className="space-y-4 rounded-2xl border border-[#0369A1]/30 bg-[#F7FAFF] p-5">
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-base font-bold text-slate-900">
                   {brandForm.id ? 'Edit Brand' : 'New Brand'}
@@ -1365,7 +1390,7 @@ export function AdminPage() {
                 />
                 <input
                   type="text"
-                  placeholder="Logo URL (e.g. /images/brands/misty.jpg)"
+                  placeholder="Logo URL (e.g. /images/brands/misty.webp)"
                   value={brandForm.logoUrl}
                   onChange={(e) => setBrandForm({ ...brandForm, logoUrl: e.target.value })}
                   className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
@@ -1387,7 +1412,7 @@ export function AdminPage() {
               />
               <div className="flex justify-end gap-2">
                 <button type="button" onClick={() => setBrandForm(null)} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold">Cancel</button>
-                <button type="submit" className="rounded-lg bg-[#0061FE] px-4 py-2 text-xs font-semibold text-white">Save Brand</button>
+                <button type="submit" className="rounded-lg bg-[#0369A1] px-4 py-2 text-xs font-semibold text-white">Save Brand</button>
               </div>
             </form>
           )}
@@ -1418,7 +1443,7 @@ export function AdminPage() {
                         websiteUrl: b.websiteUrl || '',
                       })
                     }
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#0061FE]"
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#0369A1]"
                   >
                     Edit
                   </button>
@@ -1508,6 +1533,7 @@ export function AdminPage() {
                           <option value="pending">Pending</option>
                           <option value="cod_due">COD Due</option>
                           <option value="paid">Paid</option>
+                          <option value="failed">Failed</option>
                           <option value="cancelled">Cancelled</option>
                         </select>
                       </td>
@@ -1515,7 +1541,7 @@ export function AdminPage() {
                         <button
                           type="button"
                           onClick={() => void openOrderModal(o.id)}
-                          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-[#0061FE] hover:border-[#0061FE]"
+                          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-[#0369A1] hover:border-[#0369A1]"
                         >
                           View Items
                         </button>
@@ -1544,7 +1570,7 @@ export function AdminPage() {
                       <div>
                         <p className="text-sm font-bold text-slate-900">{e.name} • {e.mobileNumber}</p>
                         <p className="text-slate-500">{e.cityArea} • {e.intendedUse}</p>
-                        {e.productName && <p className="mt-1 font-semibold text-[#0061FE]">{e.productName}</p>}
+                        {e.productName && <p className="mt-1 font-semibold text-[#0369A1]">{e.productName}</p>}
                         {e.message && <p className="mt-1.5 text-slate-700">{e.message}</p>}
                       </div>
                       <select
@@ -1576,7 +1602,7 @@ export function AdminPage() {
                       <div>
                         <p className="text-sm font-bold text-slate-900">{r.companyName}</p>
                         <p className="text-slate-500">{r.contactName} • {r.mobileNumber} • {r.email}</p>
-                        <p className="mt-1 font-semibold text-[#0061FE]">{r.serviceType}</p>
+                        <p className="mt-1 font-semibold text-[#0369A1]">{r.serviceType}</p>
                         {r.capacityRequirement && <p className="text-slate-600">Capacity: {r.capacityRequirement}</p>}
                       </div>
                       <select
@@ -1682,19 +1708,19 @@ export function AdminPage() {
         </div>
       )}
 
-      {/* TAB 8: SEO & CONTENT */}
+      {/* TAB 8: SEO, AEO & GEO */}
       {tab === 'seo' && (
         <div className="mt-6 space-y-6">
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-2xl border border-slate-200 bg-white p-5">
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Products with Custom SEO / FAQs
+                SEO / AEO / GEO Configured
               </p>
               <p className="mt-2 font-display text-2xl font-bold text-[#172338]">
                 {stats ? `${stats.seoConfiguredProducts} / ${stats.totalProducts}` : '—'}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                Products using custom `meta_title`, `meta_description`, or `faq_items`.
+                Products with custom meta tags, FAQs, or GEO summaries.
               </p>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -1716,13 +1742,41 @@ export function AdminPage() {
                 href={apiUrl('/sitemap.xml')}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-2 inline-flex items-center gap-1.5 font-display text-lg font-bold text-[#0061FE] hover:underline"
+                className="mt-2 inline-flex items-center gap-1.5 font-display text-lg font-bold text-[#0369A1] hover:underline"
               >
                 <span>Open sitemap.xml</span>
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
               </a>
               <p className="mt-1 text-xs text-slate-500">
-                Served live from PostgreSQL active products, categories, and brands.
+                Live XML index of active products, categories, and brands.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#009B1C]/25 bg-[#F4FBF6] p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#007B16]">
+                GEO AI Discovery (LLMs)
+              </p>
+              <div className="mt-2 flex flex-wrap gap-3">
+                <a
+                  href={apiUrl('/llms.txt')}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-display text-base font-bold text-[#007B16] hover:underline"
+                >
+                  <span>llms.txt</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+                <a
+                  href={apiUrl('/llms-full.txt')}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-display text-base font-bold text-[#0369A1] hover:underline"
+                >
+                  <span>llms-full.txt</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              </div>
+              <p className="mt-1 text-xs text-slate-600">
+                Markdown feeds for ChatGPT, Perplexity, Gemini &amp; Claude citations.
               </p>
             </div>
           </div>
@@ -1731,16 +1785,16 @@ export function AdminPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
                 <h2 className="font-display text-lg font-bold text-[#172338]">
-                  Product SEO &amp; AEO FAQ Manager
+                  Product SEO, AEO &amp; GEO Manager
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Select any product below to edit its custom meta title, meta description, and structured FAQ answers.
+                  Select any product below to edit its SEO meta tags, AEO FAQ answers, and GEO AI citation summary.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => handleSelectTab('products')}
-                className="text-xs font-semibold text-[#0061FE] hover:underline"
+                className="text-xs font-semibold text-[#0369A1] hover:underline"
               >
                 Go to All Products &rarr;
               </button>
@@ -1752,7 +1806,7 @@ export function AdminPage() {
                   <tr>
                     <th className="px-4 py-2.5">Product</th>
                     <th className="px-4 py-2.5">Public URL</th>
-                    <th className="px-4 py-2.5 text-right">Edit SEO</th>
+                    <th className="px-4 py-2.5 text-right">Edit SEO / AEO / GEO</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1764,10 +1818,10 @@ export function AdminPage() {
                         <button
                           type="button"
                           onClick={() => void openEditProduct(p.id, 'seo')}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-[#0061FE] hover:border-[#0061FE]"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-[#0369A1] hover:border-[#0369A1]"
                         >
                           <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Edit Meta &amp; FAQs</span>
+                          <span>Edit SEO / AEO / GEO</span>
                         </button>
                       </td>
                     </tr>
@@ -1784,7 +1838,7 @@ export function AdminPage() {
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           <section className="rounded-2xl border border-slate-200 bg-white p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#172338]">
-              <Settings className="h-5 w-5 text-[#0061FE]" aria-hidden="true" />
+              <Settings className="h-5 w-5 text-[#0369A1]" aria-hidden="true" />
               <span>Storefront &amp; Contact Configuration</span>
             </h2>
             <p className="mt-1 text-xs text-slate-500">
@@ -1820,13 +1874,13 @@ export function AdminPage() {
             <div className="mt-4 flex flex-wrap gap-2.5">
               <Link
                 to="/account"
-                className="inline-flex items-center rounded-xl bg-[#0061FE] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004AC4]"
+                className="inline-flex items-center rounded-xl bg-[#0369A1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#075985]"
               >
                 Open Account &amp; Security
               </Link>
               <Link
                 to="/"
-                className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:border-[#0061FE]"
+                className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:border-[#0369A1]"
               >
                 Open Storefront
               </Link>
@@ -1851,7 +1905,7 @@ export function AdminPage() {
                   {productForm.id ? `Edit Product: ${productForm.name}` : 'Create New Product'}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Configure details, variants, images, technical specifications, and SEO/AEO metadata.
+                  Configure details, variants, images, technical specifications, and SEO / AEO / GEO metadata.
                 </p>
               </div>
               <button
@@ -1870,7 +1924,7 @@ export function AdminPage() {
                   ['variants', `Variants (${productForm.variants.length})`],
                   ['images', `Images (${productForm.images.length})`],
                   ['specs', `Specs (${productForm.specifications.length})`],
-                  ['seo', 'SEO & AEO FAQs'],
+                  ['seo', 'SEO, AEO & GEO'],
                 ] as Array<[EditorSection, string]>
               ).map(([sec, label]) => (
                 <button
@@ -1879,8 +1933,8 @@ export function AdminPage() {
                   onClick={() => setEditorSection(sec)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
                     editorSection === sec
-                      ? 'bg-[#0061FE] text-white'
-                      : 'bg-white text-slate-700 hover:text-[#0061FE]'
+                      ? 'bg-[#0369A1] text-white'
+                      : 'bg-white text-slate-700 hover:text-[#0369A1]'
                   }`}
                 >
                   {label}
@@ -2039,7 +2093,7 @@ export function AdminPage() {
                         type="checkbox"
                         checked={productForm.isActive}
                         onChange={(e) => setProductForm({ ...productForm, isActive: e.target.checked })}
-                        className="h-4 w-4 rounded border-slate-300 text-[#0061FE]"
+                        className="h-4 w-4 rounded border-slate-300 text-[#0369A1]"
                       />
                       Active on Storefront
                     </label>
@@ -2048,7 +2102,7 @@ export function AdminPage() {
                         type="checkbox"
                         checked={productForm.isFeatured}
                         onChange={(e) => setProductForm({ ...productForm, isFeatured: e.target.checked })}
-                        className="h-4 w-4 rounded border-slate-300 text-[#0061FE]"
+                        className="h-4 w-4 rounded border-slate-300 text-[#0369A1]"
                       />
                       Featured Product
                     </label>
@@ -2082,7 +2136,7 @@ export function AdminPage() {
                           ],
                         })
                       }
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#0061FE] px-3 py-1.5 text-xs font-semibold text-white"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#0369A1] px-3 py-1.5 text-xs font-semibold text-white"
                     >
                       <Plus className="h-3.5 w-3.5" /> Add Variant
                     </button>
@@ -2196,7 +2250,7 @@ export function AdminPage() {
                                 next[vIdx] = { ...v, attrRows: [...v.attrRows, { key: '', value: '' }] };
                                 setProductForm({ ...productForm, variants: next });
                               }}
-                              className="text-[11px] font-semibold text-[#0061FE] hover:underline"
+                              className="text-[11px] font-semibold text-[#0369A1] hover:underline"
                             >
                               + Add Attribute
                             </button>
@@ -2264,7 +2318,7 @@ export function AdminPage() {
                           images: [...productForm.images, { url: '', alt: '', isPrimary: false }],
                         })
                       }
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#0061FE] px-3 py-1.5 text-xs font-semibold text-white"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#0369A1] px-3 py-1.5 text-xs font-semibold text-white"
                     >
                       <Plus className="h-3.5 w-3.5" /> Add Image
                     </button>
@@ -2339,7 +2393,7 @@ export function AdminPage() {
                           specifications: [...productForm.specifications, { group: 'General', key: '', value: '' }],
                         })
                       }
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#0061FE] px-3 py-1.5 text-xs font-semibold text-white"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#0369A1] px-3 py-1.5 text-xs font-semibold text-white"
                     >
                       <Plus className="h-3.5 w-3.5" /> Add Specification
                     </button>
@@ -2397,7 +2451,7 @@ export function AdminPage() {
               )}
 
               {editorSection === 'seo' && (
-                <div className="space-y-4">
+                <div className="space-y-5">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700">Custom SEO Meta Title</label>
                     <input
@@ -2418,6 +2472,113 @@ export function AdminPage() {
                       className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                     />
                   </div>
+
+                  {/* GEO (Generative Engine Optimization) */}
+                  <div className="space-y-3 rounded-xl border border-[#009B1C]/20 bg-[#F4FBF6] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-bold text-[#007B16]">
+                          GEO — Generative Engine Optimization (AI Citations &amp; llms.txt)
+                        </p>
+                        <p className="text-[11px] text-slate-600">
+                          Self-contained factual summary, service regions, and key claims cited by AI search engines.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const catName = categories.find((c) => c.id === Number(productForm.categoryId))?.name || 'Water Treatment';
+                          const brandName = brands.find((b) => b.id === Number(productForm.brandId))?.name || 'Auro Water';
+                          const pricePart = productForm.unitPrice.trim()
+                            ? ` Priced at ₹${Number(productForm.unitPrice).toLocaleString('en-IN')}.`
+                            : '';
+                          const draftSummary = `${productForm.name} by ${brandName} is a ${catName} solution offered by Auro Water.${productForm.shortDescription ? ` ${productForm.shortDescription}` : ''}${pricePart}`;
+                          setProductForm({
+                            ...productForm,
+                            geoSummary: draftSummary.trim(),
+                            geoRegions: productForm.geoRegions || 'Pan-India',
+                          });
+                        }}
+                        className="rounded-lg border border-[#009B1C]/30 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#007B16] hover:bg-[#ECFDF0]"
+                      >
+                        Auto-fill from Product
+                      </button>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700">
+                        GEO AI-Citable Summary
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={productForm.geoSummary}
+                        onChange={(e) => setProductForm({ ...productForm, geoSummary: e.target.value })}
+                        placeholder="Concise 2-sentence factual overview with brand, category, capacity, and application for LLM extraction."
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700">
+                        GEO Target Regions / Serviceability
+                      </label>
+                      <input
+                        type="text"
+                        value={productForm.geoRegions}
+                        onChange={(e) => setProductForm({ ...productForm, geoRegions: e.target.value })}
+                        placeholder="e.g. Pan-India, Residential & Commercial Facilities"
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                      />
+                    </div>
+
+                    <div className="space-y-2 pt-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-slate-700">
+                          GEO Key Factual Claims (Schema PropertyValue &amp; llms-full.txt)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setProductForm({
+                              ...productForm,
+                              geoKeyFacts: [...productForm.geoKeyFacts, ''],
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#009B1C] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#007B16]"
+                        >
+                          <Plus className="h-3 w-3" /> Add Fact
+                        </button>
+                      </div>
+                      {productForm.geoKeyFacts.map((fact, idx) => (
+                        <div key={idx} className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={fact}
+                            placeholder="Factual specification or service claim (e.g. 500 LPH stainless steel skid)"
+                            onChange={(e) => {
+                              const next = [...productForm.geoKeyFacts];
+                              next[idx] = e.target.value;
+                              setProductForm({ ...productForm, geoKeyFacts: next });
+                            }}
+                            className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setProductForm({
+                                ...productForm,
+                                geoKeyFacts: productForm.geoKeyFacts.filter((_, i) => i !== idx),
+                              })
+                            }
+                            className="text-slate-400 hover:text-[#FF4208]"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
                   <div className="space-y-3 border-t border-slate-200 pt-4">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-800">Custom Product AEO FAQs (JSON-LD FAQPage)</span>
@@ -2429,7 +2590,7 @@ export function AdminPage() {
                             faqItems: [...productForm.faqItems, { question: '', answer: '' }],
                           })
                         }
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#0061FE] px-3 py-1.5 text-xs font-semibold text-white"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#0369A1] px-3 py-1.5 text-xs font-semibold text-white"
                       >
                         <Plus className="h-3.5 w-3.5" /> Add FAQ
                       </button>
@@ -2489,7 +2650,7 @@ export function AdminPage() {
                 <button
                   type="submit"
                   disabled={editorSaving}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#0061FE] px-5 py-2 text-sm font-semibold text-white hover:bg-[#004AC4] disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#0369A1] px-5 py-2 text-sm font-semibold text-white hover:bg-[#075985] disabled:opacity-60"
                 >
                   {editorSaving ? 'Saving...' : 'Save Product & Variants'}
                 </button>
@@ -2523,25 +2684,240 @@ export function AdminPage() {
                   <strong>Notes:</strong> {selectedOrder.notes}
                 </p>
               )}
-              <ul className="divide-y divide-slate-100 border-t border-slate-200 pt-2">
-                {selectedOrder.items.map((it) => (
-                  <li key={it.id} className="flex items-center justify-between py-2.5 text-xs">
-                    <div>
-                      <p className="font-semibold text-slate-900">{it.productName}</p>
-                      {it.variantLabel && (
-                        <span className="inline-block rounded bg-[#EEF4FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#0061FE]">
-                          {it.variantLabel}
-                        </span>
-                      )}
-                      <p className="text-slate-500">Qty: {it.quantity} {it.sku ? `• SKU: ${it.sku}` : ''}</p>
-                    </div>
-                    <span className="font-bold text-slate-900">
-                      {it.lineTotal != null ? `₹${it.lineTotal.toLocaleString('en-IN')}` : 'Confirm'}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              {(selectedOrder.razorpayOrderId || selectedOrder.razorpayPaymentId) && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+                  {selectedOrder.razorpayOrderId && (
+                    <p>
+                      <strong>Razorpay Order ID:</strong>{' '}
+                      <span className="font-mono">{selectedOrder.razorpayOrderId}</span>
+                    </p>
+                  )}
+                  {selectedOrder.razorpayPaymentId && (
+                    <p className="mt-1">
+                      <strong>Razorpay Payment ID:</strong>{' '}
+                      <span className="font-mono text-[#007B16]">{selectedOrder.razorpayPaymentId}</span>
+                    </p>
+                  )}
+                  {selectedOrder.paidAt && (
+                    <p className="mt-1 text-slate-500">
+                      Paid on {new Date(selectedOrder.paidAt).toLocaleString('en-IN')}
+                    </p>
+                  )}
+                </div>
+              )}
+              <div className="border-t border-slate-200 pt-2">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Ordered Products ({selectedOrder.items.reduce((sum, x) => sum + x.quantity, 0)})
+                </p>
+                <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+                  {selectedOrder.items.map((it) => {
+                    const imgSrc = it.productImageUrl || '/images/cat-domestic.webp';
+                    const imgAlt = it.productImageAlt || it.productName;
+                    return (
+                      <li key={it.id} className="flex items-center justify-between gap-3 p-3 text-xs">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPreviewOrderImage({
+                                url: imgSrc,
+                                alt: imgAlt,
+                                name: it.productName,
+                                slug: it.productSlug,
+                                unitPrice: it.unitPrice,
+                              })
+                            }
+                            aria-label={`View image of ${it.productName}`}
+                            title="Click to view product image"
+                            className="group relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-1 transition hover:border-[#0369A1]"
+                          >
+                            <img src={imgSrc} alt={imgAlt} className="h-full w-full object-contain" />
+                            <span className="absolute inset-0 flex items-center justify-center bg-[#172338]/40 opacity-0 transition group-hover:opacity-100">
+                              <ZoomIn className="h-4 w-4 text-white" aria-hidden="true" />
+                            </span>
+                          </button>
+
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {it.productSlug ? (
+                                <Link
+                                  to={`/products/${it.productSlug}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 font-semibold text-[#0369A1] hover:underline"
+                                >
+                                  <span className="truncate">{it.productName}</span>
+                                  <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                </Link>
+                              ) : (
+                                <p className="font-semibold text-slate-900">{it.productName}</p>
+                              )}
+                              {it.variantLabel && (
+                                <span className="inline-block rounded bg-[#E0F2FE] px-1.5 py-0.5 text-[10px] font-semibold text-[#0369A1]">
+                                  {it.variantLabel}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-slate-500">
+                              <span>
+                                Qty: <strong className="text-slate-800">{it.quantity}</strong>
+                              </span>
+                              <span>•</span>
+                              <span>
+                                Price:{' '}
+                                <strong className="text-slate-800">
+                                  {it.unitPrice != null
+                                    ? `₹${it.unitPrice.toLocaleString('en-IN')}`
+                                    : 'On Enquiry'}
+                                </strong>
+                              </span>
+                              {it.sku && (
+                                <>
+                                  <span>•</span>
+                                  <span>SKU: {it.sku}</span>
+                                </>
+                              )}
+                            </div>
+
+                            <div className="mt-1.5 flex flex-wrap items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPreviewOrderImage({
+                                    url: imgSrc,
+                                    alt: imgAlt,
+                                    name: it.productName,
+                                    slug: it.productSlug,
+                                    unitPrice: it.unitPrice,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-[#0369A1]"
+                              >
+                                <ZoomIn className="h-3 w-3" aria-hidden="true" />
+                                View Image
+                              </button>
+                              {it.productSlug && (
+                                <Link
+                                  to={`/products/${it.productSlug}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0369A1] hover:underline"
+                                >
+                                  <span>Open Product</span>
+                                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                                </Link>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="shrink-0 text-right">
+                          <p className="text-sm font-bold text-[#172338]">
+                            {it.lineTotal != null
+                              ? `₹${it.lineTotal.toLocaleString('en-IN')}`
+                              : it.unitPrice != null
+                                ? `₹${(it.unitPrice * it.quantity).toLocaleString('en-IN')}`
+                                : 'Confirm'}
+                          </p>
+                          {it.unitPrice != null && (
+                            <p className="text-[11px] text-slate-400">
+                              ₹{it.unitPrice.toLocaleString('en-IN')} × {it.quantity}
+                            </p>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                  <span className="rounded-md bg-white px-2 py-0.5 font-semibold uppercase text-slate-700 ring-1 ring-slate-200">
+                    {selectedOrder.paymentMethod}
+                  </span>
+                  <span className="rounded-md bg-white px-2 py-0.5 font-semibold capitalize text-slate-700 ring-1 ring-slate-200">
+                    Payment: {selectedOrder.paymentStatus.replace('_', ' ')}
+                  </span>
+                  <span className="rounded-md bg-white px-2 py-0.5 font-semibold capitalize text-slate-700 ring-1 ring-slate-200">
+                    Order: {selectedOrder.orderStatus}
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className="text-xs font-medium text-slate-500">Order Total: </span>
+                  <span className="font-display text-base font-bold text-[#172338]">
+                    {(() => {
+                      const computed = selectedOrder.items.reduce(
+                        (sum, x) =>
+                          sum + (x.lineTotal != null ? x.lineTotal : x.unitPrice != null ? x.unitPrice * x.quantity : 0),
+                        0
+                      );
+                      const total = selectedOrder.subtotalAmount ?? (computed > 0 ? computed : null);
+                      return total != null ? `₹${total.toLocaleString('en-IN')}` : 'Confirm';
+                    })()}
+                  </span>
+                </div>
+              </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ORDER ITEM IMAGE PREVIEW LIGHTBOX */}
+      {previewOrderImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={previewOrderImage.name}
+          onClick={() => setPreviewOrderImage(null)}
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
+          >
+            <div className="mb-3 flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+              <div className="min-w-0">
+                <p className="truncate font-display text-sm font-bold text-[#172338]">
+                  {previewOrderImage.name}
+                </p>
+                {previewOrderImage.unitPrice != null && (
+                  <p className="mt-0.5 text-xs font-semibold text-[#0369A1]">
+                    Unit Price: ₹{previewOrderImage.unitPrice.toLocaleString('en-IN')}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewOrderImage(null)}
+                aria-label="Close product image preview"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+                Close
+              </button>
+            </div>
+            <div className="flex aspect-[4/3] items-center justify-center rounded-xl bg-slate-50 p-4">
+              <img
+                src={previewOrderImage.url}
+                alt={previewOrderImage.alt}
+                className="max-h-full max-w-full object-contain"
+              />
+            </div>
+            {previewOrderImage.slug && (
+              <div className="mt-3 flex justify-end">
+                <Link
+                  to={`/products/${previewOrderImage.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0369A1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#075985]"
+                >
+                  <span>Open Product Page</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       )}

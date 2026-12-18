@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Loader2, Search, X } from 'lucide-react';
+import { Loader2, Search, X } from 'lucide-react';
 import { useCatalogue } from '@/context/CatalogueContext';
 import { apiFetch } from '@/lib/api';
 import { siteConfig } from '@/lib/config';
@@ -8,6 +8,7 @@ import { matchesProductQuery } from '@/lib/search';
 import type { CategorySummary, ProductCardItem } from '@/lib/types';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { ProductCard } from '@/components/ProductCard';
+import { CategoryCard } from '@/components/CategoryCard';
 import { DEFAULT_PAGE_SIZE, Pagination, paginateItems, useUrlPage } from '@/components/Pagination';
 import { JsonLd } from '@/components/JsonLd';
 
@@ -50,9 +51,9 @@ export function CategoriesPage() {
     <>
       <JsonLd data={categoriesJsonLd} />
       <section className="bg-white">
-        <div className="mx-auto max-w-[1440px] px-4 pt-5 pb-2 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-[1440px] px-4 pt-2 pb-2 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="mb-2 text-xs text-slate-500">
-            <Link to="/" className="hover:text-[#0061FE]">
+            <Link to="/" className="hover:text-[#0369A1]">
               Home
             </Link>
             <span className="mx-2">/</span>
@@ -67,7 +68,7 @@ export function CategoriesPage() {
       <section className="mx-auto max-w-[1440px] px-4 pt-3 pb-12 sm:px-6 lg:px-8">
         {loading ? (
           <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-16 text-sm text-slate-600">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0061FE]" aria-hidden="true" />
+            <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0369A1]" aria-hidden="true" />
             Loading categories
           </div>
         ) : error ? (
@@ -76,44 +77,20 @@ export function CategoriesPage() {
             <button
               type="button"
               onClick={() => void reload()}
-              className="mt-3 rounded-lg bg-[#0061FE] px-4 py-2 text-xs font-semibold text-white"
+              className="mt-3 rounded-lg bg-[#0369A1] px-4 py-2 text-xs font-semibold text-white"
             >
               Retry
             </button>
           </div>
+        ) : visibleCategories.length === 0 ? (
+          <div className="rounded-2xl border border-[#DCE8F5] bg-[#F7FBFF] p-8 text-center text-sm text-slate-600">
+            No product categories are currently available.
+          </div>
         ) : (
           <>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
               {visibleCategories.map((cat) => (
-                <Link
-                  key={cat.slug}
-                  to={`/categories/${cat.slug}`}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all hover:-translate-y-0.5 hover:border-[#0061FE]/40 hover:shadow-card"
-                >
-                  <div className="relative flex h-44 w-full items-center justify-center overflow-hidden border-b border-slate-100 bg-white p-3">
-                    <img
-                      src={cat.imageUrl || '/images/cat-domestic.jpg'}
-                      alt={cat.imageAlt}
-                      className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                    <span className="absolute bottom-3 right-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-slate-800 shadow-sm">
-                      {cat.productCount} {cat.productCount === 1 ? 'product' : 'products'}
-                    </span>
-                  </div>
-                  <div className="flex flex-1 flex-col p-5">
-                    <h2 className="font-display text-lg font-bold text-slate-900 group-hover:text-[#0061FE]">
-                      {cat.name}
-                    </h2>
-                    {cat.shortDescription && (
-                      <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                        {cat.shortDescription}
-                      </p>
-                    )}
-                    <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-semibold text-[#0061FE]">
-                      Browse {cat.name} <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                  </div>
-                </Link>
+                <CategoryCard key={cat.slug} category={cat} headingAs="h2" />
               ))}
             </div>
             <Pagination
@@ -136,8 +113,9 @@ type CategoryDetailData = CategorySummary & { products: ProductCardItem[] };
 
 export function CategoryDetailPage() {
   const { slug = '' } = useParams();
-  const [category, setCategory] = useState<CategoryDetailData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { categories, products, loading: catalogueLoading } = useCatalogue();
+  const [fetchedCategory, setFetchedCategory] = useState<CategoryDetailData | null>(null);
+  const [fetchDone, setFetchDone] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const [localQuery, setLocalQuery] = useState(searchParams.get('q') || '');
   const { rawPage, setPage } = useUrlPage();
@@ -146,25 +124,48 @@ export function CategoryDetailPage() {
     setLocalQuery(searchParams.get('q') || '');
   }, [searchParams]);
 
+  const contextCategoryData = useMemo<CategoryDetailData | null>(() => {
+    if (!slug || categories.length === 0) return null;
+    const matched = categories.find((c) => c.slug === slug);
+    if (!matched) return null;
+    if (catalogueLoading && products.length === 0) return null;
+    const catProducts = products.filter((p) => p.category.slug === slug);
+    if (matched.productCount > 0 && catProducts.length === 0) return null;
+    return {
+      ...matched,
+      products: catProducts,
+    };
+  }, [slug, categories, products, catalogueLoading]);
+
   useEffect(() => {
+    if (contextCategoryData) {
+      setFetchedCategory(null);
+      setFetchDone(true);
+      return;
+    }
+
     let cancelled = false;
-    setLoading(true);
-    apiFetch(`/api/categories/${encodeURIComponent(slug)}`, { cache: 'no-store' })
+    setFetchedCategory(null);
+    setFetchDone(false);
+    apiFetch(`/api/categories/${encodeURIComponent(slug)}`)
       .then((res) => (res.ok ? (res.json() as Promise<CategoryDetailData>) : null))
       .then((data) => {
-        if (!cancelled) setCategory(data);
+        if (!cancelled) setFetchedCategory(data);
       })
       .catch(() => {
-        if (!cancelled) setCategory(null);
+        if (!cancelled) setFetchedCategory(null);
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setFetchDone(true);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, contextCategoryData]);
+
+  const category = contextCategoryData ?? fetchedCategory;
+  const loading = !category && !fetchDone;
 
   usePageMeta(
     category ? `${category.name} — Water Treatment Products` : 'Category Details',
@@ -181,7 +182,7 @@ export function CategoryDetailPage() {
   if (loading) {
     return (
       <div className="mx-auto flex max-w-[1440px] items-center justify-center px-4 py-24 text-sm text-slate-600">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0061FE]" aria-hidden="true" />
+        <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0369A1]" aria-hidden="true" />
         Loading categories
       </div>
     );
@@ -193,7 +194,7 @@ export function CategoryDetailPage() {
         <h1 className="font-display text-3xl font-bold text-slate-950">Category Not Found</h1>
         <Link
           to="/categories"
-          className="mt-5 inline-flex rounded-lg bg-[#0061FE] px-5 py-2.5 text-sm font-semibold text-white"
+          className="mt-5 inline-flex rounded-lg bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white"
         >
           View All Categories
         </Link>
@@ -268,13 +269,13 @@ export function CategoryDetailPage() {
     <>
       <JsonLd data={categoryDetailJsonLd} />
       <section className="bg-white">
-        <div className="mx-auto max-w-[1440px] px-4 pt-5 pb-2 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-[1440px] px-4 pt-2 pb-2 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="mb-2 text-xs text-slate-500">
-            <Link to="/" className="hover:text-[#0061FE]">
+            <Link to="/" className="hover:text-[#0369A1]">
               Home
             </Link>
             <span className="mx-2">/</span>
-            <Link to="/categories" className="hover:text-[#0061FE]">
+            <Link to="/categories" className="hover:text-[#0369A1]">
               Categories
             </Link>
             <span className="mx-2">/</span>
@@ -294,7 +295,7 @@ export function CategoryDetailPage() {
             </div>
             <Link
               to={`/products?category=${category.slug}`}
-              className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#0061FE] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#004AC4]"
+              className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#075985]"
             >
               Filter This Category
             </Link>
@@ -328,7 +329,7 @@ export function CategoryDetailPage() {
               value={localQuery}
               onChange={(e) => updateCategoryQuery(e.target.value)}
               placeholder={`Search in ${category.name}...`}
-              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
             />
             {localQuery && (
               <button
@@ -353,7 +354,7 @@ export function CategoryDetailPage() {
               <button
                 type="button"
                 onClick={() => updateCategoryQuery('')}
-                className="mt-3 rounded-lg bg-[#0061FE] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004AC4]"
+                className="mt-3 rounded-lg bg-[#0369A1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#075985]"
               >
                 Clear Search
               </button>

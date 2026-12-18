@@ -138,7 +138,7 @@ export function Pagination({
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1}
           aria-label="Previous page"
-          className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-[#0061FE]/50 hover:text-[#0061FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-slate-200 disabled:hover:text-slate-700 sm:h-9 sm:px-3 sm:text-sm"
+          className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-[#0369A1]/50 hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-slate-200 disabled:hover:text-slate-700 sm:h-9 sm:px-3 sm:text-sm"
         >
           <ChevronLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
           <span>Prev</span>
@@ -160,10 +160,10 @@ export function Pagination({
               onClick={() => onPageChange(token)}
               aria-label={`Page ${token}`}
               aria-current={token === currentPage ? 'page' : undefined}
-              className={`inline-flex h-8 min-w-[2rem] items-center justify-center rounded-lg border px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-1 sm:h-9 sm:min-w-[2.25rem] sm:px-2.5 sm:text-sm ${
+              className={`inline-flex h-8 min-w-[2rem] items-center justify-center rounded-lg border px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-1 sm:h-9 sm:min-w-[2.25rem] sm:px-2.5 sm:text-sm ${
                 token === currentPage
-                  ? 'border-[#0061FE] bg-[#0061FE] text-white shadow-sm'
-                  : 'border-slate-200 bg-white text-slate-700 hover:border-[#0061FE]/50 hover:text-[#0061FE]'
+                  ? 'border-[#0369A1] bg-[#0369A1] text-white shadow-sm'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-[#0369A1]/50 hover:text-[#0369A1]'
               }`}
             >
               {token}
@@ -176,7 +176,7 @@ export function Pagination({
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
           aria-label="Next page"
-          className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-[#0061FE]/50 hover:text-[#0061FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-slate-200 disabled:hover:text-slate-700 sm:h-9 sm:px-3 sm:text-sm"
+          className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-[#0369A1]/50 hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-slate-200 disabled:hover:text-slate-700 sm:h-9 sm:px-3 sm:text-sm"
         >
           <span>Next</span>
           <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />

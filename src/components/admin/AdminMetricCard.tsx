@@ -17,9 +17,9 @@ const ACCENT_STYLES: Record<
   { border: string; iconBg: string; iconText: string }
 > = {
   blue: {
-    border: 'border-l-[#0061FE]',
-    iconBg: 'bg-[#EEF4FF]',
-    iconText: 'text-[#0061FE]',
+    border: 'border-l-[#0369A1]',
+    iconBg: 'bg-[#E0F2FE]',
+    iconText: 'text-[#0369A1]',
   },
   green: {
     border: 'border-l-[#009B1C]',
@@ -44,7 +44,7 @@ export function AdminMetricCard({
 }: AdminMetricCardProps) {
   const style = ACCENT_STYLES[accent];
   const cardClasses = `group relative flex items-center gap-4 rounded-xl border border-slate-200/90 border-l-[3px] ${style.border} bg-white px-5 py-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-all ${
-    onClick ? 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]' : ''
+    onClick ? 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]' : ''
   }`;
 
   const content = (

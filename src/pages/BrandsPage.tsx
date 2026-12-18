@@ -73,9 +73,9 @@ export function BrandsPage() {
     <>
       <JsonLd data={brandsJsonLd} />
       <section className="bg-white">
-        <div className="mx-auto max-w-[1440px] px-4 pt-5 pb-2 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-[1440px] px-4 pt-2 pb-2 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="mb-2 text-xs text-slate-500">
-            <Link to="/" className="hover:text-[#0061FE]">
+            <Link to="/" className="hover:text-[#0369A1]">
               Home
             </Link>
             <span className="mx-2">/</span>
@@ -90,7 +90,7 @@ export function BrandsPage() {
       <section className="mx-auto max-w-[1440px] px-4 pt-3 pb-10 sm:px-6 lg:px-8">
         {loading ? (
           <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-16 text-sm text-slate-600">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0061FE]" aria-hidden="true" />
+            <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0369A1]" aria-hidden="true" />
             Loading brands from database...
           </div>
         ) : error ? (
@@ -99,7 +99,7 @@ export function BrandsPage() {
             <button
               type="button"
               onClick={() => void reload()}
-              className="mt-3 rounded-lg bg-[#0061FE] px-4 py-2 text-xs font-semibold text-white"
+              className="mt-3 rounded-lg bg-[#0369A1] px-4 py-2 text-xs font-semibold text-white"
             >
               Retry
             </button>
@@ -129,7 +129,7 @@ export function BrandsPage() {
                   value={brandQuery}
                   onChange={(e) => updateBrandListQuery(e.target.value)}
                   placeholder="Search brands..."
-                  className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+                  className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
                 />
                 {brandQuery && (
                   <button
@@ -150,7 +150,7 @@ export function BrandsPage() {
                 <button
                   type="button"
                   onClick={() => updateBrandListQuery('')}
-                  className="mt-3 rounded-lg bg-[#0061FE] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004AC4]"
+                  className="mt-3 rounded-lg bg-[#0369A1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#075985]"
                 >
                   Clear Search
                 </button>
@@ -184,8 +184,9 @@ type BrandDetailData = BrandSummary & { products: ProductCardItem[] };
 
 export function BrandDetailPage() {
   const { slug = '' } = useParams();
-  const [brand, setBrand] = useState<BrandDetailData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { brands, products, loading: catalogueLoading } = useCatalogue();
+  const [fetchedBrand, setFetchedBrand] = useState<BrandDetailData | null>(null);
+  const [fetchDone, setFetchDone] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const [localQuery, setLocalQuery] = useState(searchParams.get('q') || '');
   const { rawPage, setPage } = useUrlPage();
@@ -194,25 +195,48 @@ export function BrandDetailPage() {
     setLocalQuery(searchParams.get('q') || '');
   }, [searchParams]);
 
+  const contextBrandData = useMemo<BrandDetailData | null>(() => {
+    if (!slug || brands.length === 0) return null;
+    const matched = brands.find((b) => b.slug === slug);
+    if (!matched) return null;
+    if (catalogueLoading && products.length === 0) return null;
+    const brandProducts = products.filter((p) => p.brand.slug === slug);
+    if (matched.productCount > 0 && brandProducts.length === 0) return null;
+    return {
+      ...matched,
+      products: brandProducts,
+    };
+  }, [slug, brands, products, catalogueLoading]);
+
   useEffect(() => {
+    if (contextBrandData) {
+      setFetchedBrand(null);
+      setFetchDone(true);
+      return;
+    }
+
     let cancelled = false;
-    setLoading(true);
-    apiFetch(`/api/brands/${encodeURIComponent(slug)}`, { cache: 'no-store' })
+    setFetchedBrand(null);
+    setFetchDone(false);
+    apiFetch(`/api/brands/${encodeURIComponent(slug)}`)
       .then((res) => (res.ok ? (res.json() as Promise<BrandDetailData>) : null))
       .then((data) => {
-        if (!cancelled) setBrand(data);
+        if (!cancelled) setFetchedBrand(data);
       })
       .catch(() => {
-        if (!cancelled) setBrand(null);
+        if (!cancelled) setFetchedBrand(null);
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setFetchDone(true);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, contextBrandData]);
+
+  const brand = contextBrandData ?? fetchedBrand;
+  const loading = !brand && !fetchDone;
 
   usePageMeta(
     brand ? `${brand.name} — Water Treatment Products` : 'Brand Details',
@@ -229,7 +253,7 @@ export function BrandDetailPage() {
   if (loading) {
     return (
       <div className="mx-auto flex max-w-[1440px] items-center justify-center px-4 py-24 text-sm text-slate-600">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0061FE]" aria-hidden="true" />
+        <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0369A1]" aria-hidden="true" />
         Loading brand products
       </div>
     );
@@ -241,7 +265,7 @@ export function BrandDetailPage() {
         <h1 className="font-display text-3xl font-bold text-slate-950">Brand Not Found</h1>
         <Link
           to="/brands"
-          className="mt-5 inline-flex rounded-lg bg-[#0061FE] px-5 py-2.5 text-sm font-semibold text-white"
+          className="mt-5 inline-flex rounded-lg bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white"
         >
           View All Brands
         </Link>
@@ -294,13 +318,13 @@ export function BrandDetailPage() {
     <>
       <JsonLd data={brandJsonLd} />
       <section className="bg-white">
-        <div className="mx-auto max-w-[1440px] px-4 pt-5 pb-2 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-[1440px] px-4 pt-2 pb-2 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="mb-2 text-xs text-slate-500">
-            <Link to="/" className="hover:text-[#0061FE]">
+            <Link to="/" className="hover:text-[#0369A1]">
               Home
             </Link>
             <span className="mx-2">/</span>
-            <Link to="/brands" className="hover:text-[#0061FE]">
+            <Link to="/brands" className="hover:text-[#0369A1]">
               Brands
             </Link>
             <span className="mx-2">/</span>
@@ -354,7 +378,7 @@ export function BrandDetailPage() {
               value={localQuery}
               onChange={(e) => updateBrandProductQuery(e.target.value)}
               placeholder={`Search ${brand.name} products...`}
-              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
             />
             {localQuery && (
               <button
@@ -379,7 +403,7 @@ export function BrandDetailPage() {
               <button
                 type="button"
                 onClick={() => updateBrandProductQuery('')}
-                className="mt-3 rounded-lg bg-[#0061FE] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004AC4]"
+                className="mt-3 rounded-lg bg-[#0369A1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#075985]"
               >
                 Clear Search
               </button>

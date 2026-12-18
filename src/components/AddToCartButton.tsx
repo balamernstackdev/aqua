@@ -54,7 +54,7 @@ export function AddToCartButton({ product, variant = 'compact' }: AddToCartButto
         className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
           added
             ? 'bg-[#009B1C] text-white'
-            : 'bg-[#0061FE] text-white hover:bg-[#004AC4]'
+            : 'bg-[#0369A1] text-white hover:bg-[#075985]'
         }`}
       >
         {added ? (
@@ -101,7 +101,7 @@ export function AddToCartButton({ product, variant = 'compact' }: AddToCartButto
           type="button"
           onClick={handleAdd}
           className={`inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors ${
-            added ? 'bg-[#009B1C]' : 'bg-[#0061FE] hover:bg-[#004AC4]'
+            added ? 'bg-[#009B1C]' : 'bg-[#0369A1] hover:bg-[#075985]'
           }`}
         >
           {added ? (

@@ -53,9 +53,24 @@ export interface UserEnquirySummary {
   createdAt: string;
 }
 
+export interface SavedAddress {
+  id: number;
+  label: string;
+  recipientName: string;
+  mobileNumber: string;
+  email: string | null;
+  shippingAddress: string;
+  stateName: string;
+  cityName: string;
+  pincode: string;
+  isDefault: boolean;
+  updatedAt: string;
+}
+
 interface AuthContextValue {
   user: AuthUser | null;
   isAdmin: boolean;
+  addresses: SavedAddress[];
   orders: UserOrderSummary[];
   b2bRequests: UserB2BRequestSummary[];
   enquiries: UserEnquirySummary[];
@@ -69,6 +84,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const [orders, setOrders] = useState<UserOrderSummary[]>([]);
   const [b2bRequests, setB2bRequests] = useState<UserB2BRequestSummary[]>([]);
   const [enquiries, setEnquiries] = useState<UserEnquirySummary[]>([]);
@@ -79,6 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const res = await apiFetch('/api/auth/me', { cache: 'no-store' });
       if (!res.ok) {
         setUser(null);
+        setAddresses([]);
         setOrders([]);
         setB2bRequests([]);
         setEnquiries([]);
@@ -86,6 +103,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       const data = await res.json();
       setUser(data.user || null);
+      setAddresses(Array.isArray(data.addresses) ? data.addresses : []);
       setOrders(Array.isArray(data.orders) ? data.orders : []);
       setB2bRequests(Array.isArray(data.b2bRequests) ? data.b2bRequests : []);
       setEnquiries(Array.isArray(data.enquiries) ? data.enquiries : []);
@@ -105,6 +123,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await apiFetch('/api/auth/signout', { method: 'POST' });
     } finally {
       setUser(null);
+      setAddresses([]);
       setOrders([]);
       setB2bRequests([]);
       setEnquiries([]);
@@ -116,6 +135,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         isAdmin: user?.role === 'admin',
+        addresses,
         orders,
         b2bRequests,
         enquiries,

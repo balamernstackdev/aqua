@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 export interface WishlistItem {
   slug: string;
@@ -50,41 +50,40 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     }
   }, [items, hydrated]);
 
-  function isWishlisted(slug: string) {
-    return items.some((i) => i.slug === slug);
-  }
+  const slugSet = useMemo(() => new Set(items.map((i) => i.slug)), [items]);
 
-  function toggleWishlist(item: WishlistItem) {
+  const isWishlisted = useCallback((slug: string) => slugSet.has(slug), [slugSet]);
+
+  const toggleWishlist = useCallback((item: WishlistItem) => {
     setItems((prev) => {
       if (prev.some((i) => i.slug === item.slug)) {
         return prev.filter((i) => i.slug !== item.slug);
       }
       return [...prev, item];
     });
-  }
+  }, []);
 
-  function removeFromWishlist(slug: string) {
+  const removeFromWishlist = useCallback((slug: string) => {
     setItems((prev) => prev.filter((i) => i.slug !== slug));
-  }
+  }, []);
 
-  function clearWishlist() {
+  const clearWishlist = useCallback(() => {
     setItems([]);
-  }
+  }, []);
 
-  return (
-    <WishlistContext.Provider
-      value={{
-        items,
-        totalItems: items.length,
-        isWishlisted,
-        toggleWishlist,
-        removeFromWishlist,
-        clearWishlist,
-      }}
-    >
-      {children}
-    </WishlistContext.Provider>
+  const value = useMemo<WishlistContextValue>(
+    () => ({
+      items,
+      totalItems: items.length,
+      isWishlisted,
+      toggleWishlist,
+      removeFromWishlist,
+      clearWishlist,
+    }),
+    [items, isWishlisted, toggleWishlist, removeFromWishlist, clearWishlist]
   );
+
+  return <WishlistContext.Provider value={value}>{children}</WishlistContext.Provider>;
 }
 
 export function useWishlist() {

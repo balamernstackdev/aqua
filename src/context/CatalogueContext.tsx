@@ -1,6 +1,6 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '@/lib/api';
-import type { BrandSummary, CategorySummary, ProductCardItem } from '@/lib/types';
+import type { BrandSummary, CategorySummary, ProductCardItem, ProductDetail } from '@/lib/types';
 
 interface CatalogueContextValue {
   categories: CategorySummary[];
@@ -9,26 +9,86 @@ interface CatalogueContextValue {
   loading: boolean;
   error: string | null;
   reload: () => Promise<void>;
+  getProductSummary: (slug: string) => ProductCardItem | null;
+  getCachedProductDetail: (slug: string) => ProductDetail | null;
+  fetchProductDetail: (slug: string, force?: boolean) => Promise<ProductDetail | null>;
+  prefetchProductDetail: (slug: string) => void;
+}
+
+const CATALOGUE_CACHE_KEY = 'auro_water_catalogue_cache_v1';
+const CATALOGUE_CACHE_TTL_MS = 5 * 60 * 1000;
+
+interface CachedCatalogueSnapshot {
+  savedAt: number;
+  categories: CategorySummary[];
+  brands: BrandSummary[];
+  products: ProductCardItem[];
+}
+
+const productDetailCache = new Map<string, ProductDetail>();
+const inFlightDetailRequests = new Map<string, Promise<ProductDetail | null>>();
+
+function readCatalogueSnapshot(): CachedCatalogueSnapshot | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(CATALOGUE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedCatalogueSnapshot;
+    if (
+      !parsed ||
+      typeof parsed.savedAt !== 'number' ||
+      Date.now() - parsed.savedAt > CATALOGUE_CACHE_TTL_MS ||
+      !Array.isArray(parsed.products)
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeCatalogueSnapshot(snapshot: Omit<CachedCatalogueSnapshot, 'savedAt'>) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(
+      CATALOGUE_CACHE_KEY,
+      JSON.stringify({ savedAt: Date.now(), ...snapshot })
+    );
+  } catch {
+    // ignore storage quota errors
+  }
 }
 
 const CatalogueContext = createContext<CatalogueContextValue | null>(null);
 
 export function CatalogueProvider({ children }: { children: React.ReactNode }) {
-  const [categories, setCategories] = useState<CategorySummary[]>([]);
-  const [brands, setBrands] = useState<BrandSummary[]>([]);
-  const [products, setProducts] = useState<ProductCardItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialSnapshot = useMemo(() => readCatalogueSnapshot(), []);
+
+  const [categories, setCategories] = useState<CategorySummary[]>(
+    () => initialSnapshot?.categories || []
+  );
+  const [brands, setBrands] = useState<BrandSummary[]>(
+    () => initialSnapshot?.brands || []
+  );
+  const [products, setProducts] = useState<ProductCardItem[]>(
+    () => initialSnapshot?.products || []
+  );
+  const [loading, setLoading] = useState<boolean>(() => !initialSnapshot);
   const [error, setError] = useState<string | null>(null);
 
-  const loadCatalogue = useCallback(async () => {
-    setLoading(true);
+  const loadCatalogue = useCallback(async (forceFresh = true) => {
+    if (forceFresh && !readCatalogueSnapshot()) {
+      setLoading(true);
+    }
     setError(null);
     try {
+      const fetchInit: RequestInit = forceFresh ? { cache: 'no-store' } : {};
       const fetchWithRetry = async (url: string) => {
-        const res = await apiFetch(url, { cache: 'no-store' });
+        const res = await apiFetch(url, fetchInit);
         if (res.status === 503) {
-          await new Promise((r) => setTimeout(r, 500));
-          return apiFetch(url, { cache: 'no-store' });
+          await new Promise((r) => setTimeout(r, 400));
+          return apiFetch(url, fetchInit);
         }
         return res;
       };
@@ -49,9 +109,19 @@ export function CatalogueProvider({ children }: { children: React.ReactNode }) {
         prodRes.json() as Promise<{ items?: ProductCardItem[] }>,
       ]);
 
-      setCategories(Array.isArray(catJson.items) ? catJson.items : []);
-      setBrands(Array.isArray(brandJson.items) ? brandJson.items : []);
-      setProducts(Array.isArray(prodJson.items) ? prodJson.items : []);
+      const nextCategories = Array.isArray(catJson.items) ? catJson.items : [];
+      const nextBrands = Array.isArray(brandJson.items) ? brandJson.items : [];
+      const nextProducts = Array.isArray(prodJson.items) ? prodJson.items : [];
+
+      setCategories(nextCategories);
+      setBrands(nextBrands);
+      setProducts(nextProducts);
+
+      writeCatalogueSnapshot({
+        categories: nextCategories,
+        brands: nextBrands,
+        products: nextProducts,
+      });
     } catch (err) {
       setError(
         err instanceof Error
@@ -64,13 +134,107 @@ export function CatalogueProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    void loadCatalogue();
+    if (initialSnapshot && Date.now() - initialSnapshot.savedAt < 60 * 1000) {
+      return;
+    }
+    void loadCatalogue(false);
+  }, [initialSnapshot, loadCatalogue]);
+
+  const productBySlug = useMemo(() => {
+    const map = new Map<string, ProductCardItem>();
+    for (const p of products) {
+      map.set(p.slug, p);
+    }
+    return map;
+  }, [products]);
+
+  const getProductSummary = useCallback(
+    (slug: string) => productBySlug.get(slug) || null,
+    [productBySlug]
+  );
+
+  const getCachedProductDetail = useCallback((slug: string) => {
+    return productDetailCache.get(slug) || null;
+  }, []);
+
+  const fetchProductDetail = useCallback(
+    async (slug: string, force = false): Promise<ProductDetail | null> => {
+      if (!slug) return null;
+      if (!force) {
+        const cached = productDetailCache.get(slug);
+        if (cached) return cached;
+        const inflight = inFlightDetailRequests.get(slug);
+        if (inflight) return inflight;
+      }
+
+      const reqPromise = apiFetch(`/api/products/${encodeURIComponent(slug)}`, {
+        cache: force ? 'no-store' : 'default',
+      })
+        .then(async (res) => {
+          if (res.status === 404) return null;
+          if (!res.ok) throw new Error('Failed to load product details from backend.');
+          const detail = (await res.json()) as ProductDetail;
+          if (detail?.slug) {
+            productDetailCache.set(detail.slug, detail);
+          }
+          return detail;
+        })
+        .finally(() => {
+          inFlightDetailRequests.delete(slug);
+        });
+
+      inFlightDetailRequests.set(slug, reqPromise);
+      return reqPromise;
+    },
+    []
+  );
+
+  const prefetchProductDetail = useCallback(
+    (slug: string) => {
+      if (!slug || productDetailCache.has(slug) || inFlightDetailRequests.has(slug)) {
+        return;
+      }
+      void fetchProductDetail(slug).catch(() => {
+        // ignore silent prefetch errors
+      });
+    },
+    [fetchProductDetail]
+  );
+
+  const reload = useCallback(async () => {
+    productDetailCache.clear();
+    await loadCatalogue(true);
   }, [loadCatalogue]);
 
+  const contextValue = useMemo<CatalogueContextValue>(
+    () => ({
+      categories,
+      brands,
+      products,
+      loading,
+      error,
+      reload,
+      getProductSummary,
+      getCachedProductDetail,
+      fetchProductDetail,
+      prefetchProductDetail,
+    }),
+    [
+      categories,
+      brands,
+      products,
+      loading,
+      error,
+      reload,
+      getProductSummary,
+      getCachedProductDetail,
+      fetchProductDetail,
+      prefetchProductDetail,
+    ]
+  );
+
   return (
-    <CatalogueContext.Provider
-      value={{ categories, brands, products, loading, error, reload: loadCatalogue }}
-    >
+    <CatalogueContext.Provider value={contextValue}>
       {children}
     </CatalogueContext.Provider>
   );

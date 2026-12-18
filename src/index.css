@@ -15,7 +15,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #0061fe;
+    outline: 2px solid #0369A1;
     outline-offset: 2px;
   }
 }
@@ -23,7 +23,125 @@
 .water-mesh-bg {
   background-color: #f7faff;
   background-image:
-    radial-gradient(at 14% 12%, rgba(0, 97, 254, 0.09) 0px, transparent 48%),
+    radial-gradient(at 14% 12%, rgba(3, 105, 161, 0.09) 0px, transparent 48%),
     radial-gradient(at 88% 18%, rgba(0, 155, 28, 0.07) 0px, transparent 42%),
-    radial-gradient(at 72% 88%, rgba(0, 97, 254, 0.05) 0px, transparent 45%);
+    radial-gradient(at 72% 88%, rgba(3, 105, 161, 0.05) 0px, transparent 45%);
+}
+
+/* 3D Perspective & Depth Animations */
+.perspective-stage {
+  perspective: 1400px;
+}
+
+@keyframes float-water-orb {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) scale(1.06);
+  }
+}
+
+@keyframes float-water-orb-alt {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(10px, 12px, 0) scale(0.95);
+  }
+}
+
+@keyframes hero-3d-enter {
+  0% {
+    opacity: 0;
+    transform: perspective(1400px) rotateY(-4deg) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(0deg) scale(1);
+  }
+}
+
+.animate-water-orb {
+  animation: float-water-orb 7s ease-in-out infinite;
+}
+
+.animate-water-orb-alt {
+  animation: float-water-orb-alt 9s ease-in-out infinite;
+}
+
+.animate-hero-3d-enter {
+  animation: hero-3d-enter 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes beam-orbit {
+  0% {
+    --beam-angle: 0deg;
+  }
+  100% {
+    --beam-angle: 360deg;
+  }
+}
+
+@property --beam-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.beam-border {
+  position: relative;
+}
+
+.beam-border::before,
+.beam-border::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--beam-angle),
+    transparent 0deg,
+    transparent 240deg,
+    rgba(3, 105, 161, 0.85) 295deg,
+    rgba(0, 155, 28, 0.9) 330deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: beam-orbit 4.5s linear infinite;
+}
+
+.beam-border::before {
+  filter: blur(6px);
+  opacity: 0.55;
+}
+
+.film-grain-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-water-orb,
+  .animate-water-orb-alt,
+  .animate-hero-3d-enter,
+  .beam-border::before,
+  .beam-border::after {
+    animation: none !important;
+  }
 }

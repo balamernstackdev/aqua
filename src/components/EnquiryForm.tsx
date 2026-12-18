@@ -143,7 +143,7 @@ export function EnquiryForm({
       }`}
     >
       <div className="mb-5">
-        <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-[#EEF4FF] px-2.5 py-0.5 text-xs font-semibold text-[#0061FE]">
+        <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-[#E0F2FE] px-2.5 py-0.5 text-xs font-semibold text-[#0369A1]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#009B1C]" />
           Direct Product Enquiry
         </div>
@@ -199,7 +199,7 @@ export function EnquiryForm({
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="Your full name"
               aria-invalid={Boolean(fieldErrors.name)}
-              className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+              className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
             />
             {fieldErrors.name && (
               <p className="mt-1 text-xs font-medium text-[#FF4208]">{fieldErrors.name}</p>
@@ -220,7 +220,7 @@ export function EnquiryForm({
               onChange={(e) => setForm({ ...form, mobileNumber: e.target.value })}
               placeholder="e.g. +91 98XXX XXXXX"
               aria-invalid={Boolean(fieldErrors.mobileNumber)}
-              className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+              className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
             />
             {fieldErrors.mobileNumber && (
               <p className="mt-1 text-xs font-medium text-[#FF4208]">{fieldErrors.mobileNumber}</p>
@@ -243,7 +243,7 @@ export function EnquiryForm({
               onChange={(e) => setForm({ ...form, cityArea: e.target.value })}
               placeholder="City and locality"
               aria-invalid={Boolean(fieldErrors.cityArea)}
-              className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+              className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
             />
             {fieldErrors.cityArea && (
               <p className="mt-1 text-xs font-medium text-[#FF4208]">{fieldErrors.cityArea}</p>
@@ -261,7 +261,7 @@ export function EnquiryForm({
               value={form.intendedUse}
               onChange={(e) => setForm({ ...form, intendedUse: e.target.value })}
               aria-invalid={Boolean(fieldErrors.intendedUse)}
-              className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+              className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
             >
               {INTENDED_USE_OPTIONS.map((opt) => (
                 <option key={opt} value={opt}>
@@ -286,7 +286,7 @@ export function EnquiryForm({
             value={form.productName}
             onChange={(e) => setForm({ ...form, productName: e.target.value })}
             placeholder="Product name, model, or capacity (e.g. 250 LPH RO Plant)"
-            className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0061FE] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+            className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0369A1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
           />
         </div>
 
@@ -301,7 +301,7 @@ export function EnquiryForm({
             value={form.message}
             onChange={(e) => setForm({ ...form, message: e.target.value })}
             placeholder="Mention water source (borewell/municipal), approximate TDS, or spare part size..."
-            className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0061FE] focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20"
+            className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
           />
           {fieldErrors.message && (
             <p className="mt-1 text-xs font-medium text-[#FF4208]">{fieldErrors.message}</p>
@@ -312,7 +312,7 @@ export function EnquiryForm({
           <button
             type="submit"
             disabled={status === 'submitting'}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#0061FE] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#004AC4] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#0369A1] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#075985] disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Send className="h-4 w-4" aria-hidden="true" />
             <span>{status === 'submitting' ? 'Submitting Enquiry...' : 'Request Product Guidance'}</span>

@@ -1,7 +1,9 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, FolderOpen, Loader2, Search, Tag, X } from 'lucide-react';
+import { useCatalogue } from '@/context/CatalogueContext';
 import { apiFetch } from '@/lib/api';
+import { matchesProductQuery, tokenizeQuery } from '@/lib/search';
 import type { ProductCardItem } from '@/lib/types';
 
 interface SearchBrandHit {
@@ -44,34 +46,83 @@ export function HeaderSearchBar({
   variant,
 }: HeaderSearchBarProps) {
   const navigate = useNavigate();
+  const { products: catalogueProducts, brands: catalogueBrands, categories: catalogueCategories, prefetchProductDetail } = useCatalogue();
   const containerRef = useRef<HTMLDivElement>(null);
   const inputId = useId();
   const listboxId = useId();
 
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [results, setResults] = useState<SearchApiResponse | null>(null);
+  const [remoteResults, setRemoteResults] = useState<SearchApiResponse | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
 
   const trimmed = value.trim();
+  const deferredTrimmed = useDeferredValue(trimmed);
+  const hasCatalogueInMemory = catalogueProducts.length > 0;
 
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    function handleOutsideClick(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, []);
+  // Instant in-memory search when catalogue is loaded (zero debounce / network lag)
+  const localResults = useMemo<SearchApiResponse | null>(() => {
+    if (!hasCatalogueInMemory || !deferredTrimmed) return null;
+    const tokens = tokenizeQuery(deferredTrimmed);
+    if (tokens.length === 0) return null;
 
-  // Debounced live search against PostgreSQL backend
+    const lowerQuery = deferredTrimmed.toLowerCase();
+    const matchedProducts = catalogueProducts.filter((p) =>
+      matchesProductQuery(p, deferredTrimmed)
+    );
+
+    matchedProducts.sort((a, b) => {
+      const aPrefix = a.name.toLowerCase().startsWith(lowerQuery) ? 0 : 1;
+      const bPrefix = b.name.toLowerCase().startsWith(lowerQuery) ? 0 : 1;
+      if (aPrefix !== bPrefix) return aPrefix - bPrefix;
+      if (a.isFeatured !== b.isFeatured) return a.isFeatured ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
+
+    const matchedBrands: SearchBrandHit[] = catalogueBrands
+      .filter((b) => {
+        const hay = `${b.name} ${b.description || ''}`.toLowerCase();
+        return tokens.every((t) => hay.includes(t));
+      })
+      .slice(0, 4)
+      .map((b) => ({
+        id: b.id,
+        name: b.name,
+        slug: b.slug,
+        logoUrl: b.logoUrl,
+        logoAlt: b.logoAlt,
+        productCount: b.productCount,
+      }));
+
+    const matchedCategories: SearchCategoryHit[] = catalogueCategories
+      .filter((c) => {
+        const hay = `${c.name} ${c.shortDescription || ''}`.toLowerCase();
+        return tokens.every((t) => hay.includes(t));
+      })
+      .slice(0, 4)
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        imageUrl: c.imageUrl,
+        imageAlt: c.imageAlt,
+        productCount: c.productCount,
+      }));
+
+    return {
+      query: deferredTrimmed,
+      totalProducts: matchedProducts.length,
+      products: matchedProducts.slice(0, 6),
+      brands: matchedBrands,
+      categories: matchedCategories,
+    };
+  }, [hasCatalogueInMemory, deferredTrimmed, catalogueProducts, catalogueBrands, catalogueCategories]);
+
+  // Fallback to backend search only when catalogue isn't loaded in memory yet
   useEffect(() => {
-    if (!trimmed) {
-      setResults(null);
+    if (hasCatalogueInMemory || !trimmed) {
+      setRemoteResults(null);
       setLoading(false);
-      setActiveIndex(-1);
       return;
     }
 
@@ -81,28 +132,34 @@ export function HeaderSearchBar({
       try {
         const res = await apiFetch(
           `/api/products/search?q=${encodeURIComponent(trimmed)}`,
-          { signal: controller.signal, cache: 'no-store' }
+          { signal: controller.signal }
         );
         if (!res.ok) throw new Error('Search failed');
         const data = (await res.json()) as SearchApiResponse;
-        setResults(data);
+        setRemoteResults(data);
         setActiveIndex(-1);
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
-          setResults(null);
+          setRemoteResults(null);
         }
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
         }
       }
-    }, 180);
+    }, 150);
 
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [trimmed]);
+  }, [hasCatalogueInMemory, trimmed]);
+
+  useEffect(() => {
+    setActiveIndex(-1);
+  }, [deferredTrimmed]);
+
+  const results = hasCatalogueInMemory ? localResults : remoteResults;
 
   const flatNavigationUrls: string[] = results
     ? [
@@ -155,7 +212,7 @@ export function HeaderSearchBar({
 
   function handleClear() {
     onChange('');
-    setResults(null);
+    setRemoteResults(null);
     setIsOpen(false);
     setActiveIndex(-1);
   }
@@ -209,8 +266,8 @@ export function HeaderSearchBar({
           aria-autocomplete="list"
           className={
             variant === 'desktop'
-              ? 'w-full rounded-full border border-slate-300 bg-slate-50/70 py-2.5 pl-11 pr-28 text-sm text-[#172338] placeholder:text-slate-400 transition-colors focus:border-[#0061FE] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20'
-              : 'w-full rounded-full border border-slate-300 bg-slate-50/70 py-2 pl-10 pr-24 text-sm text-[#172338] placeholder:text-slate-400 focus:border-[#0061FE] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0061FE]/20'
+              ? 'w-full rounded-full border border-slate-300 bg-slate-50/70 py-3 pl-11 pr-28 text-sm text-[#172338] placeholder:text-slate-400 transition-colors focus:border-[#0369A1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20'
+              : 'w-full rounded-full border border-slate-300 bg-slate-50/70 py-2.5 pl-10 pr-24 text-sm text-[#172338] placeholder:text-slate-400 focus:border-[#0369A1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20'
           }
         />
 
@@ -231,8 +288,8 @@ export function HeaderSearchBar({
           type="submit"
           className={
             variant === 'desktop'
-              ? 'absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full bg-[#172338] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0061FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE] focus-visible:ring-offset-1'
-              : 'absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full bg-[#172338] px-3 py-1 text-xs font-semibold text-white hover:bg-[#0061FE]'
+              ? 'absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full bg-[#172338] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-1'
+              : 'absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full bg-[#172338] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0369A1]'
           }
         >
           Search
@@ -248,7 +305,7 @@ export function HeaderSearchBar({
         >
           {loading && !results ? (
             <div className="flex items-center justify-center gap-2 px-4 py-6 text-sm text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin text-[#0061FE]" aria-hidden="true" />
+              <Loader2 className="h-4 w-4 animate-spin text-[#0369A1]" aria-hidden="true" />
               <span>Searching Auro Water catalogue...</span>
             </div>
           ) : !hasAnyResults ? (
@@ -262,7 +319,7 @@ export function HeaderSearchBar({
               <Link
                 to="/products"
                 onClick={closeAndNotify}
-                className="mt-3 inline-flex items-center gap-1 rounded-lg bg-[#0061FE] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#004AC4]"
+                className="mt-3 inline-flex items-center gap-1 rounded-lg bg-[#0369A1] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#075985]"
               >
                 <span>Browse All Products</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -292,8 +349,8 @@ export function HeaderSearchBar({
                               onClick={closeAndNotify}
                               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${
                                 isSelected
-                                  ? 'border-[#0061FE] bg-[#EEF4FF] text-[#0061FE]'
-                                  : 'border-slate-200 bg-white text-slate-800 hover:border-[#0061FE]/50 hover:text-[#0061FE]'
+                                  ? 'border-[#0369A1] bg-[#E0F2FE] text-[#0369A1]'
+                                  : 'border-slate-200 bg-white text-slate-800 hover:border-[#0369A1]/50 hover:text-[#0369A1]'
                               }`}
                             >
                               <span>{brand.name}</span>
@@ -310,7 +367,7 @@ export function HeaderSearchBar({
                   {(results?.categories.length ?? 0) > 0 && (
                     <div>
                       <p className="mb-1.5 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                        <FolderOpen className="h-3 w-3 text-[#0061FE]" aria-hidden="true" />
+                        <FolderOpen className="h-3 w-3 text-[#0369A1]" aria-hidden="true" />
                         <span>Categories</span>
                       </p>
                       <div className="flex flex-wrap gap-1.5">
@@ -326,8 +383,8 @@ export function HeaderSearchBar({
                               onClick={closeAndNotify}
                               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${
                                 isSelected
-                                  ? 'border-[#0061FE] bg-[#EEF4FF] text-[#0061FE]'
-                                  : 'border-slate-200 bg-white text-slate-800 hover:border-[#0061FE]/50 hover:text-[#0061FE]'
+                                  ? 'border-[#0369A1] bg-[#E0F2FE] text-[#0369A1]'
+                                  : 'border-slate-200 bg-white text-slate-800 hover:border-[#0369A1]/50 hover:text-[#0369A1]'
                               }`}
                             >
                               <span>{cat.name}</span>
@@ -351,7 +408,7 @@ export function HeaderSearchBar({
                       Products ({results!.totalProducts})
                     </span>
                     {loading && (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0061FE]" aria-hidden="true" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0369A1]" aria-hidden="true" />
                     )}
                   </div>
                   <ul className="mt-1 space-y-0.5">
@@ -366,15 +423,17 @@ export function HeaderSearchBar({
                             to={`/products/${product.slug}`}
                             role="option"
                             aria-selected={isSelected}
+                            onMouseEnter={() => prefetchProductDetail(product.slug)}
+                            onFocus={() => prefetchProductDetail(product.slug)}
                             onClick={closeAndNotify}
                             className={`flex items-center gap-3 rounded-xl px-2.5 py-2 transition-colors ${
                               isSelected
-                                ? 'bg-[#EEF4FF] text-[#0061FE]'
+                                ? 'bg-[#E0F2FE] text-[#0369A1]'
                                 : 'hover:bg-slate-50'
                             }`}
                           >
                             <img
-                              src={product.primaryImage?.url || '/images/cat-domestic.jpg'}
+                              src={product.primaryImage?.url || '/images/cat-domestic.webp'}
                               alt={product.primaryImage?.alt || product.name}
                               className="h-11 w-11 shrink-0 rounded-lg border border-slate-100 bg-white object-contain p-0.5"
                             />
@@ -414,8 +473,8 @@ export function HeaderSearchBar({
                       onClick={closeAndNotify}
                       className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition-colors ${
                         isSelected
-                          ? 'bg-[#0061FE] text-white'
-                          : 'bg-[#EEF4FF] text-[#0061FE] hover:bg-[#0061FE] hover:text-white'
+                          ? 'bg-[#0369A1] text-white'
+                          : 'bg-[#E0F2FE] text-[#0369A1] hover:bg-[#0369A1] hover:text-white'
                       }`}
                     >
                       <span>

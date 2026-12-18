@@ -1,33 +1,41 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import type { ProductCardItem } from '@/lib/types';
+import { useCatalogue } from '@/context/CatalogueContext';
 import { getAvailabilityLabel } from '@/lib/config';
 import { AddToCartButton } from './AddToCartButton';
 import { WishlistButton } from './WishlistButton';
+import { Tilt3DCard } from './Tilt3DCard';
 
 interface ProductCardProps {
   product: ProductCardItem;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export const ProductCard = memo(function ProductCard({ product }: ProductCardProps) {
+  const { prefetchProductDetail } = useCatalogue();
   const availability = getAvailabilityLabel(product.availabilityStatus);
 
   const badgeStyles: Record<typeof availability.tone, string> = {
     green: 'bg-[#ECFDF0] text-[#007B16] border-[#009B1C]/20',
-    blue: 'bg-[#EEF4FF] text-[#004AC4] border-[#0061FE]/20',
+    blue: 'bg-[#E0F2FE] text-[#075985] border-[#0369A1]/20',
     amber: 'bg-amber-50 text-amber-800 border-amber-200',
     grey: 'bg-slate-100 text-slate-600 border-slate-200',
   };
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0061FE]/40 hover:shadow-card">
+    <Tilt3DCard maxTilt={5.5} scaleOnHover={1.018} glareOpacity={0.2}>
+      <article
+        onMouseEnter={() => prefetchProductDetail(product.slug)}
+        onFocus={() => prefetchProductDetail(product.slug)}
+        className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white transition-colors duration-200 hover:border-[#0369A1]/40"
+      >
       <Link
         to={`/products/${product.slug}`}
         className="relative flex h-44 w-full items-center justify-center overflow-hidden border-b border-slate-100 bg-white p-2.5"
       >
         <img
-          src={product.primaryImage?.url || '/images/cat-domestic.jpg'}
+          src={product.primaryImage?.url || '/images/cat-domestic.webp'}
           alt={product.primaryImage?.alt || product.name}
           loading="lazy"
           className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
@@ -39,7 +47,7 @@ export function ProductCard({ product }: ProductCardProps) {
             </span>
           )}
           {(product.variantCount ?? 0) > 0 && (
-            <span className="rounded-md bg-[#EEF4FF]/95 px-1.5 py-0.5 text-[10px] font-semibold text-[#0061FE] backdrop-blur-sm">
+            <span className="rounded-md bg-[#E0F2FE]/95 px-1.5 py-0.5 text-[10px] font-semibold text-[#0369A1] backdrop-blur-sm">
               {product.variantCount} Variants
             </span>
           )}
@@ -53,7 +61,7 @@ export function ProductCard({ product }: ProductCardProps) {
               sku: product.sku,
               categoryName: product.category.name,
               brandName: product.brand.name,
-              imageUrl: product.primaryImage?.url || '/images/cat-domestic.jpg',
+              imageUrl: product.primaryImage?.url || '/images/cat-domestic.webp',
               imageAlt: product.primaryImage?.alt || product.name,
               unitPrice: product.unitPrice ?? null,
             }}
@@ -65,7 +73,7 @@ export function ProductCard({ product }: ProductCardProps) {
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
           <Link
             to={`/categories/${product.category.slug}`}
-            className="font-semibold text-[#0061FE] hover:underline"
+            className="font-semibold text-[#0369A1] hover:underline"
           >
             {product.category.name}
           </Link>
@@ -76,14 +84,14 @@ export function ProductCard({ product }: ProductCardProps) {
           </span>
         </div>
 
-        <h3 className="line-clamp-2 font-display text-sm font-bold leading-snug text-slate-900 group-hover:text-[#0061FE]">
+        <h3 className="line-clamp-2 font-display text-sm font-bold leading-snug text-slate-900 group-hover:text-[#0369A1]">
           <Link to={`/products/${product.slug}`}>{product.name}</Link>
         </h3>
 
         <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-[#8B8B8B]">
           <span>
             Brand:{' '}
-            <Link to={`/brands/${product.brand.slug}`} className="font-medium text-slate-700 hover:text-[#0061FE]">
+            <Link to={`/brands/${product.brand.slug}`} className="font-medium text-slate-700 hover:text-[#0369A1]">
               {product.brand.name}
             </Link>
           </span>
@@ -108,7 +116,7 @@ export function ProductCard({ product }: ProductCardProps) {
         <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs">
           <Link
             to={`/products/${product.slug}`}
-            className="inline-flex items-center gap-1 font-semibold text-[#0061FE] transition-colors hover:text-[#004AC4]"
+            className="inline-flex items-center gap-1 font-semibold text-[#0369A1] transition-colors hover:text-[#075985]"
           >
             <span>Details</span>
             <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -122,7 +130,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 sku: product.sku,
                 categoryName: product.category.name,
                 brandName: product.brand.name,
-                imageUrl: product.primaryImage?.url || '/images/cat-domestic.jpg',
+                imageUrl: product.primaryImage?.url || '/images/cat-domestic.webp',
                 imageAlt: product.primaryImage?.alt || product.name,
                 unitPrice: product.unitPrice ?? product.minVariantPrice ?? null,
               }}
@@ -130,6 +138,7 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
         </div>
       </div>
-    </article>
+      </article>
+    </Tilt3DCard>
   );
-}
+});
