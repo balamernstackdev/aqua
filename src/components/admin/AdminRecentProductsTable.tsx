@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { ArrowRight, Package } from 'lucide-react';
 import type { RecentProductSummary } from './types';
 
@@ -19,7 +19,7 @@ function formatUpdatedDate(iso: string): string {
   });
 }
 
-export function AdminRecentProductsTable({
+export const AdminRecentProductsTable = memo(function AdminRecentProductsTable({
   products,
   loading = false,
   onViewAllProducts,
@@ -140,4 +140,4 @@ export function AdminRecentProductsTable({
       )}
     </section>
   );
-}
+});

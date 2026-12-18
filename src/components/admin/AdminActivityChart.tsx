@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { memo, useMemo, useState } from 'react';
 import { Calendar, Loader2 } from 'lucide-react';
 import type { ActivityPoint } from './types';
 
@@ -20,7 +20,7 @@ function formatAxisDate(isoDate: string): string {
   }).format(dt);
 }
 
-export function AdminActivityChart({
+export const AdminActivityChart = memo(function AdminActivityChart({
   series,
   days,
   onDaysChange,
@@ -328,4 +328,4 @@ export function AdminActivityChart({
       </div>
     </section>
   );
-}
+});

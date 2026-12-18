@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Heart, ShoppingCart, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Heart, LogIn, ShoppingCart, Trash2 } from 'lucide-react';
+import { BrandLoader } from '@/components/BrandLoader';
+import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { formatInr } from '@/lib/currency';
@@ -14,6 +16,7 @@ export function WishlistPage() {
     { noIndex: true }
   );
 
+  const { user, loading: authLoading } = useAuth();
   const { items: wishlistItems, removeFromWishlist, clearWishlist } = useWishlist();
   const { addItem } = useCart();
 
@@ -22,6 +25,56 @@ export function WishlistPage() {
       addItem(item, 1);
     }
     clearWishlist();
+  }
+
+  if (authLoading) {
+    return (
+      <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-8">
+        <BrandLoader label="Loading your wishlist..." />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-[1440px] px-4 pt-2 pb-10 sm:px-6 sm:pt-2.5 lg:px-8">
+        <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <Link to="/" className="hover:text-[#0369A1]">
+            Home
+          </Link>
+          <span>/</span>
+          <span className="font-semibold text-[#172338]">Wishlist</span>
+        </nav>
+
+        <div className="mt-4 rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center shadow-sm">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-orange-50 text-[#FF4208]">
+            <Heart className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h1 className="mt-4 font-display text-2xl font-bold text-[#172338]">
+            Sign in to view your wishlist
+          </h1>
+          <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
+            Log in to your customer account to save products to your wishlist and manage them across
+            sessions.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link
+              to="/auth/signin?redirect=/wishlist"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#075985]"
+            >
+              <LogIn className="h-4 w-4" aria-hidden="true" />
+              <span>Sign In</span>
+            </Link>
+            <Link
+              to="/auth/signup"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-[#172338] hover:border-[#0369A1]"
+            >
+              <span>Create Account</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Loader2, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
+import { BrandLoader } from '@/components/BrandLoader';
 import { useCatalogue } from '@/context/CatalogueContext';
 import { apiFetch } from '@/lib/api';
 import { siteConfig } from '@/lib/config';
@@ -67,10 +68,7 @@ export function CategoriesPage() {
 
       <section className="mx-auto max-w-[1440px] px-4 pt-3 pb-12 sm:px-6 lg:px-8">
         {loading ? (
-          <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-16 text-sm text-slate-600">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0369A1]" aria-hidden="true" />
-            Loading categories
-          </div>
+          <BrandLoader label="Loading categories..." />
         ) : error ? (
           <div className="rounded-2xl border border-orange-200 bg-orange-50 p-6 text-center text-sm text-slate-700">
             <p>{error}</p>
@@ -181,9 +179,8 @@ export function CategoryDetailPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto flex max-w-[1440px] items-center justify-center px-4 py-24 text-sm text-slate-600">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0369A1]" aria-hidden="true" />
-        Loading categories
+      <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-8">
+        <BrandLoader label="Loading category products..." />
       </div>
     );
   }

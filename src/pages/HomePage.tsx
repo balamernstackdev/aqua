@@ -6,9 +6,9 @@ import {
   Droplets,
   Filter,
   HelpCircle,
-  Loader2,
   ShieldCheck,
 } from 'lucide-react';
+import { BrandLoader } from '@/components/BrandLoader';
 import { useCatalogue } from '@/context/CatalogueContext';
 import { HOMEPAGE_FAQS, siteConfig } from '@/lib/config';
 import { usePageMeta } from '@/lib/usePageMeta';
@@ -152,10 +152,7 @@ export function HomePage() {
           </div>
 
           {loading ? (
-            <div className="mt-6 flex items-center justify-center rounded-xl border border-slate-200 bg-white py-12 text-sm text-slate-600">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0369A1]" aria-hidden="true" />
-              Loading categories
-            </div>
+            <BrandLoader label="Loading categories..." compact className="mt-6" />
           ) : error ? (
             <div className="mt-6 rounded-xl border border-orange-200 bg-orange-50 p-6 text-center text-sm text-slate-700">
               <p>{error}</p>
@@ -215,10 +212,7 @@ export function HomePage() {
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white py-12 text-sm text-slate-600">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0369A1]" aria-hidden="true" />
-              Loading featured products...
-            </div>
+            <BrandLoader label="Loading featured products..." compact />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {featuredProducts.map((product) => (
@@ -261,77 +255,63 @@ export function HomePage() {
 
       {/* 5. BUYING GUIDANCE */}
       <ScrollReveal3D delayMs={60}>
-        <section id="buying-guide" className="scroll-mt-36 mx-auto max-w-[1440px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-8">
+        <section id="buying-guide" className="scroll-mt-36 mx-auto max-w-[1440px] px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5">
             <div className="max-w-3xl">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#009B1C]">
                 Buying Guidance
               </p>
-              <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+              <h2 className="mt-0.5 font-display text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
                 How to Choose the Right Water Treatment System
               </h2>
             </div>
 
-            <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-              <Tilt3DCard maxTilt={5} scaleOnHover={1.015} className="rounded-2xl">
-                <div className="h-full rounded-2xl border border-slate-200 bg-white p-6">
-                  <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-[#E0F2FE] text-[#0369A1]">
-                    <Filter className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <h3 className="font-display text-base font-bold text-slate-900">
-                    1. Check Source Water &amp; TDS
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                    Borewell or high-TDS water typically requires RO. Low-TDS municipal water is often
-                    better served by UV or UF purifiers.
-                  </p>
-                </div>
-              </Tilt3DCard>
-
-              <Tilt3DCard maxTilt={5} scaleOnHover={1.015} className="rounded-2xl">
-                <div className="h-full rounded-2xl border border-slate-200 bg-white p-6">
-                  <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-[#ECFDF0] text-[#009B1C]">
-                    <Droplets className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <h3 className="font-display text-base font-bold text-slate-900">
-                    2. Match LPH Capacity
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                    Homes generally use 12–15 LPH domestic units. Offices and schools use 25–500 LPH,
-                    while industrial sites scale from 1000 to 8000+ LPH.
-                  </p>
-                </div>
-              </Tilt3DCard>
-
-              <Tilt3DCard maxTilt={5} scaleOnHover={1.015} className="rounded-2xl">
-                <div className="h-full rounded-2xl border border-slate-200 bg-white p-6">
-                  <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-[#E0F2FE] text-[#0369A1]">
-                    <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <h3 className="font-display text-base font-bold text-slate-900">
-                    3. Plan Pre-Treatment
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                    Sand filters, carbon vessels, iron removal filters, or softeners protect RO
-                    membranes from scaling and fouling.
-                  </p>
-                </div>
-              </Tilt3DCard>
-
-              <Tilt3DCard maxTilt={5} scaleOnHover={1.015} className="rounded-2xl">
-                <div className="h-full rounded-2xl border border-slate-200 bg-white p-6">
-                  <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-[#ECFDF0] text-[#009B1C]">
-                    <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <h3 className="font-display text-base font-bold text-slate-900">
-                    4. Confirm Spares &amp; Service
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                    Verify standard consumable sizes (10/20-inch cartridges, 1812/4040/8040 membranes)
-                    so routine maintenance stays simple.
-                  </p>
-                </div>
-              </Tilt3DCard>
+            <div className="mt-4 grid gap-3.5 md:grid-cols-2 lg:grid-cols-4">
+              {[
+                {
+                  title: '1. Check Source Water & TDS',
+                  body: 'Borewell or high-TDS water typically requires RO. Low-TDS municipal water is often better served by UV or UF purifiers.',
+                  icon: Filter,
+                  iconBoxClass: 'bg-[#E0F2FE] text-[#0369A1]',
+                },
+                {
+                  title: '2. Match LPH Capacity',
+                  body: 'Homes generally use 12–15 LPH domestic units. Offices and schools use 25–500 LPH, while industrial sites scale from 1000 to 8000+ LPH.',
+                  icon: Droplets,
+                  iconBoxClass: 'bg-[#ECFDF0] text-[#009B1C]',
+                },
+                {
+                  title: '3. Plan Pre-Treatment',
+                  body: 'Sand filters, carbon vessels, iron removal filters, or softeners protect RO membranes from scaling and fouling.',
+                  icon: ShieldCheck,
+                  iconBoxClass: 'bg-[#E0F2FE] text-[#0369A1]',
+                },
+                {
+                  title: '4. Confirm Spares & Service',
+                  body: 'Verify standard consumable sizes (10/20-inch cartridges, 1812/4040/8040 membranes) so routine maintenance stays simple.',
+                  icon: CheckCircle2,
+                  iconBoxClass: 'bg-[#ECFDF0] text-[#009B1C]',
+                },
+              ].map((step) => {
+                const Icon = step.icon;
+                return (
+                  <Tilt3DCard key={step.title} maxTilt={5} scaleOnHover={1.015} className="rounded-xl">
+                    <div className="h-full rounded-xl border border-slate-200 bg-white p-4">
+                      <div className="mb-2 flex items-center gap-2.5">
+                        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${step.iconBoxClass}`}>
+                          <Icon className="h-4 w-4" aria-hidden="true" />
+                        </div>
+                        <h3 className="font-display text-sm font-bold text-slate-900">
+                          {step.title}
+                        </h3>
+                      </div>
+                      <p className="text-xs leading-relaxed text-slate-600">
+                        {step.body}
+                      </p>
+                    </div>
+                  </Tilt3DCard>
+                );
+              })}
             </div>
           </div>
         </section>

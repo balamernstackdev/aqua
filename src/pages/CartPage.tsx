@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
@@ -7,7 +7,6 @@ import {
   Banknote,
   FileText,
   Heart,
-  Loader2,
   Lock,
   Minus,
   Plus,
@@ -15,6 +14,8 @@ import {
   ShoppingCart,
   Trash2,
 } from 'lucide-react';
+import { BrandLoader } from '@/components/BrandLoader';
+import { useAuth } from '@/context/AuthContext';
 import { getCartItemKey, useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { formatInr } from '@/lib/currency';
@@ -27,6 +28,9 @@ export function CartPage() {
     '/cart',
     { noIndex: true }
   );
+
+  const navigate = useNavigate();
+  const { user } = useAuth();
 
   const {
     items,
@@ -75,10 +79,7 @@ export function CartPage() {
 
       {/* Loading State while hydrating localStorage cart */}
       {!hydrated ? (
-        <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 text-sm text-slate-600">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0369A1]" aria-hidden="true" />
-          <span>Loading your shopping cart...</span>
-        </div>
+        <BrandLoader label="Loading your shopping cart..." />
       ) : items.length === 0 ? (
         <>
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
@@ -103,15 +104,31 @@ export function CartPage() {
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#E0F2FE] text-[#0369A1]">
               <ShoppingCart className="h-6 w-6" aria-hidden="true" />
             </div>
-            <h2 className="mt-4 font-display text-xl font-bold text-[#172338]">Your cart is empty</h2>
+            <h2 className="mt-4 font-display text-xl font-bold text-[#172338]">
+              {!user ? 'Sign in to access your cart' : 'Your cart is empty'}
+            </h2>
             <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-600">
-              Browse domestic RO purifiers, commercial systems, or filtration spares—or move a saved
-              item from your wishlist below.
+              {!user
+                ? 'Please sign in to your Auro Water customer account to add products to your cart and place orders.'
+                : 'Browse domestic RO purifiers, commercial systems, or filtration spares—or move a saved item from your wishlist below.'}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
+              {!user && (
+                <Link
+                  to="/auth/signin?redirect=%2Fcart"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2"
+                >
+                  <span>Sign In</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              )}
               <Link
                 to="/products"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2"
+                className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 ${
+                  !user
+                    ? 'border border-slate-300 bg-white text-[#172338] hover:border-[#0369A1] hover:text-[#0369A1]'
+                    : 'bg-[#0369A1] text-white hover:bg-[#075985]'
+                }`}
               >
                 <span>Browse Products</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -241,6 +258,10 @@ export function CartPage() {
                       <button
                         type="button"
                         onClick={() => {
+                          if (!user) {
+                            navigate('/auth/signin?redirect=/cart');
+                            return;
+                          }
                           if (!isWishlisted(item.slug)) {
                             toggleWishlist({
                               slug: item.slug,
@@ -255,8 +276,8 @@ export function CartPage() {
                           }
                           removeItem(itemKey);
                         }}
-                        aria-label={`Save ${item.name} to wishlist`}
-                        title="Move to Wishlist"
+                        aria-label={user ? `Save ${item.name} to wishlist` : `Sign in to save ${item.name} to wishlist`}
+                        title={user ? 'Move to Wishlist' : 'Sign in to move to Wishlist'}
                         className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 transition-colors hover:border-[#FF4208]/40 hover:bg-orange-50/70 hover:text-[#FF4208] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4208]"
                       >
                         <Heart className="h-3.5 w-3.5" aria-hidden="true" />
@@ -363,8 +384,9 @@ export function CartPage() {
         </div>
       )}
 
-      {/* Saved Wishlist Inside Cart Page */}
-      <section id="wishlist" className="mt-12 border-t border-slate-200 pt-8">
+      {/* Saved Wishlist Inside Cart Page (only shown when signed in) */}
+      {user && (
+        <section id="wishlist" className="mt-12 border-t border-slate-200 pt-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-50 text-[#FF4208]">
@@ -455,7 +477,8 @@ export function CartPage() {
             ))}
           </div>
         )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }

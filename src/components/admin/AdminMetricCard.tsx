@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 
 export type MetricAccent = 'blue' | 'green' | 'amber';
 
@@ -33,7 +33,7 @@ const ACCENT_STYLES: Record<
   },
 };
 
-export function AdminMetricCard({
+export const AdminMetricCard = memo(function AdminMetricCard({
   title,
   value,
   icon: Icon,
@@ -79,4 +79,4 @@ export function AdminMetricCard({
   }
 
   return <div className={cardClasses}>{content}</div>;
-}
+});

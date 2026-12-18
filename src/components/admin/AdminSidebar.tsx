@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, X } from 'lucide-react';
 import { ADMIN_NAV_ITEMS, type AdminTab } from './types';
@@ -11,7 +11,7 @@ interface AdminSidebarProps {
   badges?: Partial<Record<AdminTab, number>>;
 }
 
-export function AdminSidebar({
+export const AdminSidebar = memo(function AdminSidebar({
   activeTab,
   onSelectTab,
   mobileOpen,
@@ -135,4 +135,4 @@ export function AdminSidebar({
       )}
     </>
   );
-}
+});

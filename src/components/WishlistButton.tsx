@@ -1,5 +1,7 @@
 import React from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Heart } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 import { useWishlist, type WishlistItem } from '@/context/WishlistContext';
 
 interface WishlistButtonProps {
@@ -8,21 +10,45 @@ interface WishlistButtonProps {
 }
 
 export function WishlistButton({ product, variant = 'icon' }: WishlistButtonProps) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const { isWishlisted, toggleWishlist } = useWishlist();
   const saved = isWishlisted(product.slug);
+
+  function handleToggle(e: React.MouseEvent<HTMLButtonElement>) {
+    if (variant === 'icon') {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (!user) {
+      const returnPath = `${location.pathname}${location.search}`;
+      navigate(`/auth/signin?redirect=${encodeURIComponent(returnPath)}`);
+      return;
+    }
+    toggleWishlist(product);
+  }
 
   if (variant === 'icon') {
     return (
       <button
         type="button"
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          toggleWishlist(product);
-        }}
+        onClick={handleToggle}
         aria-pressed={saved}
-        aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
-        title={saved ? 'Saved in Wishlist' : 'Save to Wishlist'}
+        aria-label={
+          !user
+            ? `Sign in to save ${product.name} to wishlist`
+            : saved
+              ? `Remove ${product.name} from wishlist`
+              : `Save ${product.name} to wishlist`
+        }
+        title={
+          !user
+            ? 'Sign in to add to wishlist'
+            : saved
+              ? 'Saved in Wishlist'
+              : 'Save to Wishlist'
+        }
         className={`inline-flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-sm transition-colors ${
           saved
             ? 'border-[#FF4208]/30 bg-white text-[#FF4208] shadow-sm'
@@ -37,7 +63,7 @@ export function WishlistButton({ product, variant = 'icon' }: WishlistButtonProp
   return (
     <button
       type="button"
-      onClick={() => toggleWishlist(product)}
+      onClick={handleToggle}
       aria-pressed={saved}
       className={`inline-flex w-full items-center justify-center gap-2 rounded-lg border px-5 py-3 text-sm font-semibold transition-colors ${
         saved
@@ -46,7 +72,7 @@ export function WishlistButton({ product, variant = 'icon' }: WishlistButtonProp
       }`}
     >
       <Heart className={`h-4 w-4 ${saved ? 'fill-[#FF4208]' : ''}`} aria-hidden="true" />
-      <span>{saved ? 'Saved in Wishlist' : 'Add to Wishlist'}</span>
+      <span>{!user ? 'Sign In to Add to Wishlist' : saved ? 'Saved in Wishlist' : 'Add to Wishlist'}</span>
     </button>
   );
 }

@@ -5,6 +5,7 @@ import {
   Banknote,
   BookmarkCheck,
   CheckCircle2,
+  Clock,
   CreditCard,
   MapPin,
   Plus,
@@ -12,6 +13,13 @@ import {
   ShoppingCart,
   Trash2,
 } from 'lucide-react';
+import {
+  ADDRESS_LABELS,
+  formatAddressLabel,
+  OFFICE_TIMING_PRESETS,
+  parseAddressLabel,
+  type AddressType,
+} from '@/components/AccountAddressesSection';
 import { getCartItemKey, useCart } from '@/context/CartContext';
 import { useAuth, type SavedAddress } from '@/context/AuthContext';
 import { apiFetch } from '@/lib/api';
@@ -99,7 +107,8 @@ function loadRazorpayScript(): Promise<boolean> {
   });
 }
 
-const LOCAL_ADDRESS_STORAGE_KEY = 'auro_water_saved_addresses_v1';
+const LEGACY_ADDRESS_STORAGE_KEY = 'auro_water_saved_addresses_v1';
+const USER_ADDRESS_STORAGE_PREFIX = 'auro_water_saved_addresses_v1_u';
 
 interface LocalSavedAddress {
   localKey: string;
@@ -116,9 +125,10 @@ interface LocalSavedAddress {
   source: 'db' | 'order' | 'local';
 }
 
-function readLocalAddresses(): LocalSavedAddress[] {
+function readLocalAddresses(storageKey: string | null): LocalSavedAddress[] {
+  if (!storageKey) return [];
   try {
-    const raw = window.localStorage.getItem(LOCAL_ADDRESS_STORAGE_KEY);
+    const raw = window.localStorage.getItem(storageKey);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -127,9 +137,10 @@ function readLocalAddresses(): LocalSavedAddress[] {
   }
 }
 
-function writeLocalAddresses(list: LocalSavedAddress[]) {
+function writeLocalAddresses(storageKey: string | null, list: LocalSavedAddress[]) {
+  if (!storageKey) return;
   try {
-    window.localStorage.setItem(LOCAL_ADDRESS_STORAGE_KEY, JSON.stringify(list.slice(0, 10)));
+    window.localStorage.setItem(storageKey, JSON.stringify(list.slice(0, 10)));
   } catch {
     // ignore storage quota errors
   }
@@ -145,7 +156,8 @@ export function CheckoutPage() {
 
   const navigate = useNavigate();
   const { items, totalItems, clearCart } = useCart();
-  const { user, addresses: dbAddresses, orders: userOrders, refreshAuth } = useAuth();
+  const { user, loading: authLoading, addresses: dbAddresses, orders: userOrders, refreshAuth } = useAuth();
+  const userAddressStorageKey = user ? `${USER_ADDRESS_STORAGE_PREFIX}${user.id}` : null;
 
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
@@ -155,7 +167,8 @@ export function CheckoutPage() {
   const [selectedCity, setSelectedCity] = useState('');
   const [customCity, setCustomCity] = useState('');
   const [pincode, setPincode] = useState('');
-  const [addressLabel, setAddressLabel] = useState<'Home' | 'Office' | 'Other'>('Home');
+  const [addressLabel, setAddressLabel] = useState<AddressType>('Home');
+  const [officeTiming, setOfficeTiming] = useState<string>(OFFICE_TIMING_PRESETS[0]);
   const [saveAddress, setSaveAddress] = useState(true);
   const [localSavedAddresses, setLocalSavedAddresses] = useState<LocalSavedAddress[]>([]);
   const [activeAddressKey, setActiveAddressKey] = useState<string | null>(null);
@@ -217,8 +230,30 @@ export function CheckoutPage() {
   }, []);
 
   useEffect(() => {
-    setLocalSavedAddresses(readLocalAddresses());
-  }, []);
+    try {
+      window.localStorage.removeItem(LEGACY_ADDRESS_STORAGE_KEY);
+    } catch {
+      // ignore storage cleanup errors
+    }
+    if (authLoading) return;
+    if (!user || !userAddressStorageKey) {
+      setLocalSavedAddresses([]);
+      setActiveAddressKey(null);
+      setAutoAppliedInitial(false);
+      setCustomerName('');
+      setCustomerEmail('');
+      setMobileNumber('');
+      setShippingAddress('');
+      setSelectedState('');
+      setSelectedCity('');
+      setCustomCity('');
+      setPincode('');
+      setCompanyName('');
+      setGstNumber('');
+      return;
+    }
+    setLocalSavedAddresses(readLocalAddresses(userAddressStorageKey));
+  }, [authLoading, user, userAddressStorageKey]);
 
   useEffect(() => {
     if (!user) return;
@@ -236,6 +271,7 @@ export function CheckoutPage() {
   }, [user, shippingAddress]);
 
   const savedAddressOptions = useMemo<LocalSavedAddress[]>(() => {
+    if (!user) return [];
     const merged: LocalSavedAddress[] = [];
     const seen = new Set<string>();
 
@@ -352,12 +388,12 @@ export function CheckoutPage() {
   }, [savedAddressOptions, autoAppliedInitial, shippingAddress, pincode]);
 
   function persistLocalAddressSnapshot() {
-    if (!saveAddress || !shippingAddress.trim() || !pincode.trim()) return;
+    if (!user || !userAddressStorageKey || !saveAddress || !shippingAddress.trim() || !pincode.trim()) return;
     const resolvedCityVal =
       selectedCity === OTHER_CITY_OPTION ? customCity.trim() : selectedCity.trim();
     const newEntry: LocalSavedAddress = {
       localKey: `local-${Date.now()}`,
-      label: addressLabel,
+      label: formatAddressLabel(addressLabel, officeTiming),
       recipientName: customerName.trim(),
       mobileNumber: mobileNumber.trim(),
       email: customerEmail.trim(),
@@ -377,7 +413,7 @@ export function CheckoutPage() {
     );
     const updated = [newEntry, ...filtered];
     setLocalSavedAddresses(updated);
-    writeLocalAddresses(updated);
+    writeLocalAddresses(userAddressStorageKey, updated);
   }
 
   async function handleSaveAddressNow() {
@@ -398,7 +434,7 @@ export function CheckoutPage() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            label: addressLabel,
+            label: formatAddressLabel(addressLabel, officeTiming),
             recipientName: customerName.trim(),
             mobileNumber: mobileNumber.trim(),
             email: customerEmail.trim(),
@@ -436,7 +472,7 @@ export function CheckoutPage() {
         )
     );
     setLocalSavedAddresses(nextLocal);
-    writeLocalAddresses(nextLocal);
+    writeLocalAddresses(userAddressStorageKey, nextLocal);
     if (activeAddressKey === addr.localKey) {
       setActiveAddressKey(null);
     }
@@ -480,7 +516,7 @@ export function CheckoutPage() {
         stateName: selectedState,
         cityName: resolvedCityName,
         saveAddress,
-        addressLabel,
+        addressLabel: formatAddressLabel(addressLabel, officeTiming),
         pincode,
         companyName,
         gstNumber,
@@ -549,7 +585,7 @@ export function CheckoutPage() {
         stateName: selectedState,
         cityName: resolvedCityName,
         saveAddress,
-        addressLabel,
+        addressLabel: formatAddressLabel(addressLabel, officeTiming),
         pincode,
         companyName,
         gstNumber,
@@ -821,9 +857,22 @@ export function CheckoutPage() {
                             className="min-w-0 flex-1 text-left focus-visible:outline-none"
                           >
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="rounded-md bg-[#E0F2FE] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#0369A1]">
-                                {addr.label}
-                              </span>
+                              {(() => {
+                                const parsed = parseAddressLabel(addr.label);
+                                return (
+                                  <>
+                                    <span className="rounded-md bg-[#E0F2FE] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#0369A1]">
+                                      {parsed.type}
+                                    </span>
+                                    {parsed.type === 'Office' && parsed.officeTiming && (
+                                      <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                                        <Clock className="h-2.5 w-2.5 text-[#0369A1]" aria-hidden="true" />
+                                        <span>{parsed.officeTiming}</span>
+                                      </span>
+                                    )}
+                                  </>
+                                );
+                              })()}
                               {addr.isDefault && (
                                 <span className="rounded-md bg-[#ECFDF0] px-2 py-0.5 text-[10px] font-bold text-[#007B16]">
                                   Default
@@ -1059,8 +1108,8 @@ export function CheckoutPage() {
                     </label>
 
                     {saveAddress && (
-                      <div className="flex items-center gap-1.5 text-[11px]">
-                        {(['Home', 'Office', 'Other'] as const).map((lbl) => (
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        {ADDRESS_LABELS.map((lbl) => (
                           <button
                             key={lbl}
                             type="button"
@@ -1077,6 +1126,39 @@ export function CheckoutPage() {
                       </div>
                     )}
                   </div>
+
+                  {saveAddress && addressLabel === 'Office' && (
+                    <div className="w-full border-t border-slate-200/80 pt-2.5">
+                      <label className="flex items-center gap-1.5 text-[11px] font-semibold text-[#172338]">
+                        <Clock className="h-3.5 w-3.5 text-[#0369A1]" aria-hidden="true" />
+                        <span>Office Delivery Timing</span>
+                      </label>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        {OFFICE_TIMING_PRESETS.map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => setOfficeTiming(preset)}
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                              officeTiming === preset
+                                ? 'bg-[#0369A1] text-white'
+                                : 'border border-slate-200 bg-white text-slate-600 hover:border-[#0369A1]/40'
+                            }`}
+                          >
+                            {preset}
+                          </button>
+                        ))}
+                        <input
+                          type="text"
+                          maxLength={48}
+                          value={officeTiming}
+                          onChange={(e) => setOfficeTiming(e.target.value)}
+                          placeholder="e.g. Mon–Sat, 9:30 AM - 6:00 PM"
+                          className="min-w-[180px] flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 focus:border-[#0369A1] focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   <button
                     type="button"

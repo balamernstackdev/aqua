@@ -106,7 +106,7 @@ export function ContactPage() {
   return (
     <section className="mx-auto max-w-[1440px] px-4 pt-1.5 pb-6 sm:px-6 sm:pt-2 sm:pb-10 lg:px-8">
       <JsonLd data={contactJsonLd} />
-      <div className="water-mesh-bg rounded-2xl border border-slate-200 p-5 sm:p-6 lg:p-8">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 lg:p-8">
         <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-5">
             <nav aria-label="Breadcrumb" className="mb-2 text-xs text-slate-500">

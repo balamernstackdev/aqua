@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Bell,
@@ -68,7 +68,7 @@ interface AdminTopBarProps {
   onSignOut: () => void;
 }
 
-export function AdminTopBar({
+export const AdminTopBar = memo(function AdminTopBar({
   activeTab,
   onSelectTab,
   onOpenMobileSidebar,
@@ -435,4 +435,4 @@ export function AdminTopBar({
       </div>
     </header>
   );
-}
+});

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Loader2, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
+import { BrandLoader } from '@/components/BrandLoader';
 import { useCatalogue } from '@/context/CatalogueContext';
 import { apiFetch } from '@/lib/api';
 import { siteConfig } from '@/lib/config';
@@ -18,18 +19,45 @@ export function BrandsPage() {
   const { brands, loading, error, reload } = useCatalogue();
   const [searchParams, setSearchParams] = useSearchParams();
   const [brandQuery, setBrandQuery] = useState(searchParams.get('q') || '');
+  const [selectedLetter, setSelectedLetter] = useState<string>('ALL');
+  const [sortBy, setSortBy] = useState<'alpha' | 'popular'>('alpha');
   const { rawPage, setPage } = useUrlPage();
 
   useEffect(() => {
     setBrandQuery(searchParams.get('q') || '');
   }, [searchParams]);
 
+  const availableLetters = useMemo(() => {
+    const set = new Set<string>();
+    for (const b of brands) {
+      const ch = b.name.trim().charAt(0).toUpperCase();
+      if (ch) set.add(/[A-Z]/.test(ch) ? ch : '#');
+    }
+    return Array.from(set).sort();
+  }, [brands]);
+
   const filteredBrands = useMemo(() => {
-    if (!brandQuery.trim()) return brands;
-    return brands.filter((b) =>
-      matchesTokens(`${b.name} ${b.description || ''}`, brandQuery)
-    );
-  }, [brands, brandQuery]);
+    let list = brands;
+    if (brandQuery.trim()) {
+      list = list.filter((b) =>
+        matchesTokens(`${b.name} ${b.description || ''}`, brandQuery)
+      );
+    }
+    if (selectedLetter !== 'ALL') {
+      list = list.filter((b) => {
+        const ch = b.name.trim().charAt(0).toUpperCase();
+        const key = /[A-Z]/.test(ch) ? ch : '#';
+        return key === selectedLetter;
+      });
+    }
+    const copy = [...list];
+    if (sortBy === 'popular') {
+      copy.sort((a, b) => b.productCount - a.productCount || a.name.localeCompare(b.name));
+    } else {
+      copy.sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return copy;
+  }, [brands, brandQuery, selectedLetter, sortBy]);
 
   const {
     pageItems: visibleBrands,
@@ -50,6 +78,11 @@ export function BrandsPage() {
     }
     params.delete('page');
     setSearchParams(params, { replace: true });
+  }
+
+  function handleSelectLetter(letter: string) {
+    setSelectedLetter(letter);
+    setPage(1);
   }
 
   const brandsJsonLd = {
@@ -89,10 +122,7 @@ export function BrandsPage() {
 
       <section className="mx-auto max-w-[1440px] px-4 pt-3 pb-10 sm:px-6 lg:px-8">
         {loading ? (
-          <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-16 text-sm text-slate-600">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0369A1]" aria-hidden="true" />
-            Loading brands from database...
-          </div>
+          <BrandLoader label="Loading brands..." />
         ) : error ? (
           <div className="rounded-2xl border border-orange-200 bg-orange-50 p-6 text-center text-sm text-slate-700">
             <p>{error}</p>
@@ -106,60 +136,108 @@ export function BrandsPage() {
           </div>
         ) : (
           <>
-            <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-slate-600">
-                {totalItems === 0 ? (
-                  <>Showing <strong className="text-slate-900">0</strong> brands.</>
-                ) : (
-                  <>
-                    Showing <strong className="text-slate-900">{rangeStart}–{rangeEnd}</strong> of{' '}
-                    <strong className="text-slate-900">{totalItems}</strong> brands.
-                  </>
-                )}
-              </p>
+            <div className="mb-5 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <p className="text-sm text-slate-600">
+                  {totalItems === 0 ? (
+                    <>Showing <strong className="text-slate-900">0</strong> brands.</>
+                  ) : (
+                    <>
+                      Showing <strong className="text-slate-900">{rangeStart}–{rangeEnd}</strong> of{' '}
+                      <strong className="text-slate-900">{totalItems}</strong> brands.
+                    </>
+                  )}
+                </p>
 
-              <div className="relative w-full sm:max-w-xs">
-                <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                  aria-hidden="true"
-                />
-                <input
-                  type="text"
-                  aria-label="Search brands"
-                  value={brandQuery}
-                  onChange={(e) => updateBrandListQuery(e.target.value)}
-                  placeholder="Search brands..."
-                  className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
-                />
-                {brandQuery && (
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="relative w-full sm:w-64">
+                    <Search
+                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="text"
+                      aria-label="Search brands"
+                      value={brandQuery}
+                      onChange={(e) => updateBrandListQuery(e.target.value)}
+                      placeholder="Search brands..."
+                      className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
+                    />
+                    {brandQuery && (
+                      <button
+                        type="button"
+                        onClick={() => updateBrandListQuery('')}
+                        aria-label="Clear brand search"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+
+                  <select
+                    aria-label="Sort brands"
+                    value={sortBy}
+                    onChange={(e) => {
+                      setSortBy(e.target.value as 'alpha' | 'popular');
+                      setPage(1);
+                    }}
+                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-[#0369A1] focus:outline-none"
+                  >
+                    <option value="alpha">Sort: A to Z</option>
+                    <option value="popular">Sort: Most Products</option>
+                  </select>
+                </div>
+              </div>
+
+              {availableLetters.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3">
                   <button
                     type="button"
-                    onClick={() => updateBrandListQuery('')}
-                    aria-label="Clear brand search"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                    onClick={() => handleSelectLetter('ALL')}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${selectedLetter === 'ALL'
+                      ? 'bg-[#0369A1] text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                      }`}
                   >
-                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    All
                   </button>
-                )}
-              </div>
+                  {availableLetters.map((letter) => (
+                    <button
+                      key={letter}
+                      type="button"
+                      onClick={() => handleSelectLetter(letter)}
+                      className={`min-w-[28px] rounded-lg px-2 py-1 text-xs font-bold transition ${selectedLetter === letter
+                        ? 'bg-[#0369A1] text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                        }`}
+                    >
+                      {letter}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
-            {visibleBrands.length === 0 ? (
+            {filteredBrands.length === 0 ? (
               <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center text-sm text-slate-600">
-                <p>No brands match &ldquo;{brandQuery.trim()}&rdquo;.</p>
+                <p>No matching brands found.</p>
                 <button
                   type="button"
-                  onClick={() => updateBrandListQuery('')}
+                  onClick={() => {
+                    updateBrandListQuery('');
+                    setSelectedLetter('ALL');
+                  }}
                   className="mt-3 rounded-lg bg-[#0369A1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#075985]"
                 >
-                  Clear Search
+                  Reset Filters
                 </button>
               </div>
             ) : (
               <>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {visibleBrands.map((brand) => (
-                    <BrandCard key={brand.slug} brand={brand} />
+                    <BrandCard key={brand.slug} brand={brand} variant="card" />
                   ))}
                 </div>
                 <Pagination
@@ -252,9 +330,8 @@ export function BrandDetailPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto flex max-w-[1440px] items-center justify-center px-4 py-24 text-sm text-slate-600">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0369A1]" aria-hidden="true" />
-        Loading brand products
+      <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-8">
+        <BrandLoader label="Loading brand products..." />
       </div>
     );
   }

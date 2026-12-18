@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CheckCircle2, HelpCircle, Layers, Loader2, Shield, Wrench } from 'lucide-react';
+import { CheckCircle2, HelpCircle, Layers, Shield, Wrench } from 'lucide-react';
 import type { ProductCardItem, ProductDetail, ProductVariantOption } from '@/lib/types';
 import { useCatalogue } from '@/context/CatalogueContext';
 import { getAvailabilityLabel, siteConfig } from '@/lib/config';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { AddToCartButton } from '@/components/AddToCartButton';
+import { BrandLoader } from '@/components/BrandLoader';
 import { BrandLogo } from '@/components/BrandLogo';
-import { WishlistButton } from '@/components/WishlistButton';
 import { ProductCard } from '@/components/ProductCard';
 import { ProductImageZoom } from '@/components/ProductImageZoom';
 import { JsonLd } from '@/components/JsonLd';
@@ -60,14 +60,12 @@ export function ProductDetailPage() {
   const [product, setProduct] = useState<ProductDetail | null>(
     () => initialCached || (initialSummary ? buildPreviewFromSummary(initialSummary) : null)
   );
-  const [isPreview, setIsPreview] = useState<boolean>(
-    () => !initialCached && Boolean(initialSummary)
-  );
   const [loading, setLoading] = useState<boolean>(
     () => !initialCached && !initialSummary
   );
   const [error, setError] = useState<string | null>(null);
   const [selectedImgIdx, setSelectedImgIdx] = useState(0);
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(null);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(() => {
     if (!initialCached?.variants?.length) return 0;
     const defIdx = initialCached.variants.findIndex((v) => v.isDefault);
@@ -87,10 +85,10 @@ export function ProductDetailPage() {
 
     setError(null);
     setSelectedImgIdx(0);
+    setOpenFaqIdx(null);
 
     if (cached) {
       setProduct(cached);
-      setIsPreview(false);
       setLoading(false);
       if (cached.variants && cached.variants.length > 0) {
         const defIdx = cached.variants.findIndex((v) => v.isDefault);
@@ -106,11 +104,9 @@ export function ProductDetailPage() {
 
     if (summary) {
       setProduct(buildPreviewFromSummary(summary));
-      setIsPreview(true);
       setLoading(false);
     } else {
       setProduct(null);
-      setIsPreview(false);
       setLoading(true);
     }
     setSelectedVariantIdx(0);
@@ -120,7 +116,6 @@ export function ProductDetailPage() {
       .then((data) => {
         if (!cancelled) {
           setProduct(data);
-          setIsPreview(false);
           if (data?.variants && data.variants.length > 0) {
             const defIdx = data.variants.findIndex((v) => v.isDefault);
             const idx = defIdx >= 0 ? defIdx : 0;
@@ -285,9 +280,8 @@ export function ProductDetailPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto flex max-w-[1440px] items-center justify-center px-4 py-24 text-sm text-slate-600">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0369A1]" aria-hidden="true" />
-        Loading product details
+      <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-8">
+        <BrandLoader label="Loading product details..." />
       </div>
     );
   }
@@ -493,31 +487,11 @@ export function ProductDetailPage() {
                   unitPrice: activePrice,
                 }}
               />
-
-              <WishlistButton
-                variant="full"
-                product={{
-                  slug: product.slug,
-                  name: product.name,
-                  sku: activeSku,
-                  categoryName: product.category.name,
-                  brandName: product.brand.name,
-                  imageUrl: activeImage.url,
-                  imageAlt: activeImage.alt,
-                  unitPrice: activePrice,
-                }}
-              />
             </div>
           </div>
 
           {/* RIGHT: Product Header, Variants, AEO Quick Summary, Highlights, Overview & Specs */}
           <div className="min-w-0 space-y-6 sm:space-y-8 lg:col-span-7">
-            {isPreview && (
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#DCE8FA] bg-[#F5FAFF] px-3 py-1 text-xs font-medium text-[#0369A1]">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                <span>Loading full specifications &amp; configurations...</span>
-              </div>
-            )}
             <div className="border-b border-slate-200 pb-6">
               <div className="flex flex-wrap items-center gap-3">
                 <Link
@@ -566,7 +540,7 @@ export function ProductDetailPage() {
                       ₹{activePrice.toLocaleString('en-IN')}
                     </span>
                     <span className="text-xs font-medium text-[#007B16]">
-                      (Inclusive of GST • COD available)
+                      (Inclusive of GST)
                     </span>
                   </>
                 ) : (
@@ -792,18 +766,43 @@ export function ProductDetailPage() {
                 Frequently Asked Questions about {product.name}
               </h2>
               <div className="mt-4 space-y-3">
-                {productFaqs.map((faq) => (
-                  <details
-                    key={faq.question}
-                    open
-                    className="rounded-xl border border-slate-200 bg-slate-50/60 p-4"
-                  >
-                    <summary className="cursor-pointer font-display text-sm font-bold text-slate-900">
-                      {faq.question}
-                    </summary>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-600">{faq.answer}</p>
-                  </details>
-                ))}
+                {productFaqs.map((faq, idx) => {
+                  const isFaqOpen = openFaqIdx === idx;
+                  return (
+                    <div
+                      key={faq.question}
+                      className={`rounded-xl border transition-colors ${
+                        isFaqOpen
+                          ? 'border-[#0369A1]/40 bg-[#F8FBFF]'
+                          : 'border-slate-200 bg-slate-50/60 hover:border-[#0369A1]/30'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        aria-expanded={isFaqOpen}
+                        onClick={() => setOpenFaqIdx((prev) => (prev === idx ? null : idx))}
+                        className="flex w-full items-center justify-between gap-4 p-4 text-left font-display text-sm font-bold text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-inset"
+                      >
+                        <span>{faq.question}</span>
+                        <span
+                          aria-hidden="true"
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-transform ${
+                            isFaqOpen
+                              ? 'rotate-45 bg-[#E0F2FE] text-[#0369A1]'
+                              : 'bg-white text-slate-600'
+                          }`}
+                        >
+                          +
+                        </span>
+                      </button>
+                      {isFaqOpen && (
+                        <p className="px-4 pb-4 text-sm leading-relaxed text-slate-600">
+                          {faq.answer}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </section>
           </div>

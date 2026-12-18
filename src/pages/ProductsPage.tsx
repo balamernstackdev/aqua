@@ -2,12 +2,12 @@ import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Filter,
-  Loader2,
   RotateCcw,
   Search,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
+import { BrandLoader } from '@/components/BrandLoader';
 import { useCatalogue } from '@/context/CatalogueContext';
 import { siteConfig } from '@/lib/config';
 import { matchesProductQuery } from '@/lib/search';
@@ -431,10 +431,7 @@ export function ProductsPage() {
 
             {/* Product Grid */}
             {loading ? (
-              <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 text-sm text-slate-600">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0369A1]" aria-hidden="true" />
-                Loading products
-              </div>
+              <BrandLoader label="Loading products..." />
             ) : error ? (
               <div className="rounded-2xl border border-orange-200 bg-orange-50 px-6 py-14 text-center text-sm text-slate-700">
                 <p className="font-semibold">{error}</p>

@@ -9,6 +9,7 @@ interface CatalogueContextValue {
   loading: boolean;
   error: string | null;
   reload: () => Promise<void>;
+  invalidateCache: () => void;
   getProductSummary: (slug: string) => ProductCardItem | null;
   getCachedProductDetail: (slug: string) => ProductDetail | null;
   fetchProductDetail: (slug: string, force?: boolean) => Promise<ProductDetail | null>;
@@ -206,6 +207,17 @@ export function CatalogueProvider({ children }: { children: React.ReactNode }) {
     await loadCatalogue(true);
   }, [loadCatalogue]);
 
+  const invalidateCache = useCallback(() => {
+    productDetailCache.clear();
+    if (typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.removeItem(CATALOGUE_CACHE_KEY);
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, []);
+
   const contextValue = useMemo<CatalogueContextValue>(
     () => ({
       categories,
@@ -214,6 +226,7 @@ export function CatalogueProvider({ children }: { children: React.ReactNode }) {
       loading,
       error,
       reload,
+      invalidateCache,
       getProductSummary,
       getCachedProductDetail,
       fetchProductDetail,
@@ -226,6 +239,7 @@ export function CatalogueProvider({ children }: { children: React.ReactNode }) {
       loading,
       error,
       reload,
+      invalidateCache,
       getProductSummary,
       getCachedProductDetail,
       fetchProductDetail,

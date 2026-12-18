@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { ArrowRight, Mail, User } from 'lucide-react';
 
 export interface RecentEnquiryItem {
@@ -32,7 +32,7 @@ function getStatusPill(status: string): { label: string; className: string } {
   }
 }
 
-export function AdminRecentEnquiries({
+export const AdminRecentEnquiries = memo(function AdminRecentEnquiries({
   enquiries,
   loading = false,
   onViewAll,
@@ -115,4 +115,4 @@ export function AdminRecentEnquiries({
       )}
     </section>
   );
-}
+});

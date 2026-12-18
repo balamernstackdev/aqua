@@ -8,12 +8,12 @@ import {
   ClipboardList,
   Clock,
   HelpCircle,
-  Loader2,
   Package,
   ShoppingBag,
   Truck,
   XCircle,
 } from 'lucide-react';
+import { BrandLoader } from '@/components/BrandLoader';
 import { useAuth } from '@/context/AuthContext';
 import { apiFetch } from '@/lib/api';
 import { formatInr } from '@/lib/currency';
@@ -48,11 +48,11 @@ const PROGRESS_STEPS: Array<{
   label: string;
   icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
 }> = [
-  { key: 'placed', label: 'Order placed', icon: ClipboardList },
-  { key: 'confirmed', label: 'Confirmed', icon: CheckCircle2 },
-  { key: 'dispatched', label: 'Dispatched', icon: Truck },
-  { key: 'delivered', label: 'Delivered', icon: Package },
-];
+    { key: 'placed', label: 'Order placed', icon: ClipboardList },
+    { key: 'confirmed', label: 'Confirmed', icon: CheckCircle2 },
+    { key: 'dispatched', label: 'Dispatched', icon: Truck },
+    { key: 'delivered', label: 'Delivered', icon: Package },
+  ];
 
 const STATUS_INDEX: Record<string, number> = {
   placed: 0,
@@ -78,7 +78,7 @@ function formatPaymentStatus(status: string | undefined, method: string): string
   const normalized = (status || '').toLowerCase();
   switch (normalized) {
     case 'cod_due':
-      return 'COD Due';
+      return 'Cash on Delivery';
     case 'paid':
       return 'Paid';
     case 'pending':
@@ -287,21 +287,7 @@ export function OrderSuccessPage() {
         </nav>
 
         {loading ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="mx-auto max-w-2xl rounded-3xl border border-[#DCE8FA] bg-white p-8 text-center shadow-[0_14px_40px_rgba(23,35,56,0.07)] sm:p-12"
-          >
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E0F2FE] text-[#0369A1]">
-              <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
-            </div>
-            <h1 className="mt-4 font-display text-2xl font-bold text-[#172338]">
-              Loading Order Confirmation
-            </h1>
-            <p className="mt-2 text-sm text-slate-600">
-              Retrieving your latest order details and status...
-            </p>
-          </div>
+          <BrandLoader label="Loading Order Confirmation..." className="mx-auto max-w-2xl rounded-3xl border-[#DCE8FA] shadow-[0_14px_40px_rgba(23,35,56,0.07)]" />
         ) : !order ? (
           <div
             role="alert"
@@ -378,13 +364,12 @@ export function OrderSuccessPage() {
                     Order Progress
                   </h2>
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-semibold ${
-                      isCancelled
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-semibold ${isCancelled
                         ? 'border-[#DC2626]/25 bg-red-50 text-[#991B1B]'
                         : normalizedOrderStatus === 'delivered'
                           ? 'border-[#009B1C]/25 bg-[#ECFDF0] text-[#007B16]'
                           : 'border-[#0369A1]/20 bg-white text-[#075985]'
-                    }`}
+                      }`}
                   >
                     {isCancelled ? (
                       <>
@@ -435,22 +420,20 @@ export function OrderSuccessPage() {
                         <li
                           key={step.key}
                           aria-current={isCurrent ? 'step' : undefined}
-                          className={`relative flex items-center gap-3 rounded-xl border p-3 sm:flex-col sm:items-center sm:p-3.5 sm:text-center ${
-                            isCurrent
+                          className={`relative flex items-center gap-3 rounded-xl border p-3 sm:flex-col sm:items-center sm:p-3.5 sm:text-center ${isCurrent
                               ? 'border-[#0369A1] bg-white shadow-sm ring-1 ring-[#0369A1]/15'
                               : isCompleted
                                 ? 'border-[#009B1C]/30 bg-[#ECFDF0]/60'
                                 : 'border-slate-200/80 bg-white/60'
-                          }`}
+                            }`}
                         >
                           <span
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
-                              isCompleted
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${isCompleted
                                 ? 'border-[#009B1C] bg-[#009B1C] text-white'
                                 : isCurrent
                                   ? 'border-[#0369A1] bg-[#0369A1] text-white'
                                   : 'border-slate-300 bg-slate-100 text-slate-500'
-                            }`}
+                              }`}
                           >
                             {isCompleted ? (
                               <Check className="h-4 w-4" aria-hidden="true" />
@@ -461,20 +444,18 @@ export function OrderSuccessPage() {
 
                           <div className="min-w-0">
                             <p
-                              className={`text-xs font-bold sm:text-[13px] ${
-                                isCurrent || isCompleted ? 'text-[#172338]' : 'text-slate-500'
-                              }`}
+                              className={`text-xs font-bold sm:text-[13px] ${isCurrent || isCompleted ? 'text-[#172338]' : 'text-slate-500'
+                                }`}
                             >
                               {step.label}
                             </p>
                             <p
-                              className={`mt-0.5 text-[11px] font-semibold ${
-                                isCompleted
+                              className={`mt-0.5 text-[11px] font-semibold ${isCompleted
                                   ? 'text-[#007B16]'
                                   : isCurrent
                                     ? 'text-[#0369A1]'
                                     : 'text-slate-500'
-                              }`}
+                                }`}
                             >
                               {statusText}
                             </p>

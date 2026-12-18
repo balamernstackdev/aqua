@@ -22,10 +22,12 @@ import {
   UserCheck,
   UserPlus,
 } from 'lucide-react';
+import { BrandLoader } from '@/components/BrandLoader';
 import { useAuth } from '@/context/AuthContext';
 import { apiFetch } from '@/lib/api';
 import { formatInr } from '@/lib/currency';
 import { usePageMeta } from '@/lib/usePageMeta';
+import { AccountAddressesSection } from '@/components/AccountAddressesSection';
 
 interface OrderDetailItem {
   id: number;
@@ -120,24 +122,12 @@ export function SignInPage() {
 
   return (
     <section aria-label="Sign in to Auro Water" className="mx-auto max-w-[1440px] px-4 pt-2 pb-8 sm:px-6 sm:pt-2.5 sm:pb-10 lg:px-8">
-      <div className="relative grid overflow-hidden rounded-2xl border border-[#DCE7FA] bg-gradient-to-br from-[#F0F7FD] via-[#E8F4FC] to-[#DCEEFB] shadow-card lg:min-h-[600px] lg:grid-cols-12">
-        {/* Left Panel: Lifestyle Visual, Headline, Supporting Copy & Trust Points */}
-        <div className="relative flex flex-col justify-start overflow-hidden px-5 pt-8 pb-56 sm:px-10 sm:pt-10 sm:pb-64 lg:col-span-7 lg:px-12 lg:pt-11 lg:pb-12">
-          <img
-            src="/images/login-hero.webp"
-            alt="Modern Auro Water countertop water purifier beside a glass of fresh water in a bright kitchen"
-            className="absolute inset-0 h-full w-full object-cover object-bottom lg:object-right-bottom"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-b from-[#F2F8FD]/92 via-[#F2F8FD]/70 to-transparent lg:bg-gradient-to-r lg:from-[#F2F8FD]/92 lg:via-[#F2F8FD]/55 lg:to-transparent"
-          />
-
-          <div className="relative z-10 max-w-[390px]">
-            <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-[#172338] sm:text-4xl lg:text-[2.5rem]">
-              Better water
-              <br />
-              starts here
+      <div className="grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_12px_36px_rgba(23,35,56,0.06)] lg:grid-cols-12">
+        {/* Left Panel: Clean Copy, Unobstructed Purifier Image & Trust Points */}
+        <div className="flex flex-col justify-between gap-5 border-b border-[#CBE4F2] bg-gradient-to-b from-[#EDF8FD] via-[#E2F3FB] to-[#D7EEF9] p-6 sm:p-8 lg:col-span-7 lg:border-b-0 lg:border-r lg:p-10">
+          <div>
+            <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-[#172338] sm:text-4xl">
+              Better water starts here
             </h1>
             <svg
               aria-hidden="true"
@@ -153,53 +143,51 @@ export function SignInPage() {
               />
             </svg>
 
-            <p className="mt-3.5 text-sm leading-relaxed text-[#334155]">
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#334155]">
               Trusted RO and water-treatment solutions for Indian homes and businesses. Pure, safe
               and great-tasting water, every day.
             </p>
-
-            {/* Trust Points */}
-            <ul className="mt-5 grid grid-cols-1 gap-2.5 border-t border-slate-300/60 pt-4 sm:grid-cols-3 sm:gap-3">
-              <li className="flex items-center gap-2">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/95 text-[#009B1C] shadow-sm ring-1 ring-[#009B1C]/20">
-                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span className="text-xs font-bold leading-snug text-[#172338]">
-                  Genuine Products
-                </span>
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/95 text-[#009B1C] shadow-sm ring-1 ring-[#009B1C]/20">
-                  <Truck className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span className="text-xs font-bold leading-snug text-[#172338]">
-                  Pan-India Delivery
-                </span>
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/95 text-[#009B1C] shadow-sm ring-1 ring-[#009B1C]/20">
-                  <Award className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span className="text-xs font-bold leading-snug text-[#172338]">
-                  Expert Support
-                </span>
-              </li>
-            </ul>
           </div>
+
+          <div className="overflow-hidden rounded-2xl border border-white/90 bg-white/80 shadow-sm">
+            <img
+              src="/images/login-hero.webp"
+              alt="Modern Auro Water wall-mounted RO purifier above a glass of fresh drinking water in a sunlit kitchen"
+              className="h-56 w-full object-cover object-center sm:h-64 lg:h-72"
+            />
+          </div>
+
+          <ul className="grid grid-cols-1 gap-3 rounded-2xl border border-white/95 bg-white/95 p-4 shadow-sm sm:grid-cols-3">
+            {[
+              { label: 'Genuine Products', icon: ShieldCheck },
+              { label: 'Pan-India Delivery', icon: Truck },
+              { label: 'Expert Support', icon: Award },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <li key={item.label} className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#ECFDF0] text-[#009B1C] ring-1 ring-[#009B1C]/20">
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="text-xs font-bold leading-snug text-[#172338]">
+                    {item.label}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
 
-        {/* Right Panel: Clean Centered White Sign-In Card */}
-        <div className="flex items-center justify-center px-4 py-10 sm:px-8 lg:col-span-5 lg:px-10 lg:py-14">
-          <div className="w-full max-w-md rounded-2xl border border-white bg-white p-6 shadow-[0_14px_40px_rgba(23,35,56,0.09)] sm:p-8">
-            <div className="flex justify-center">
-            </div>
-
-            <div className="mt-4 text-center">
-              <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#172338] sm:text-[1.75rem]">
+        {/* Right Panel: Full-Panel Clean White Sign-In Form */}
+        <div className="flex flex-col justify-center border-t border-slate-200/80 bg-white p-6 sm:p-8 lg:col-span-5 lg:border-l lg:border-t-0 lg:px-10 lg:py-10">
+          <div className="w-full">
+            <div>
+              <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#172338] sm:text-[1.85rem]">
                 Welcome back
               </h2>
-              <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
-                Access your customer orders, enquiries, and checkouts</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                Access your customer orders, enquiries, and checkouts.
+              </p>
             </div>
 
             {error && (
@@ -299,7 +287,7 @@ export function SignInPage() {
               </button>
             </form>
 
-            <p className="mt-6 text-center text-xs text-slate-600">
+            <p className="mt-6 border-t border-slate-100 pt-5 text-center text-xs text-slate-600">
               New to Auro Water?{' '}
               <Link
                 to="/auth/signup"
@@ -1012,8 +1000,8 @@ export function AccountPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-16 text-center text-sm text-slate-600">
-        Loading your account...
+      <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
+        <BrandLoader label="Loading your account..." />
       </div>
     );
   }
@@ -1105,38 +1093,53 @@ export function AccountPage() {
                 </Link>
               </p>
             ) : (
-              <ul className="mt-4 divide-y divide-slate-100">
+              <ul className="mt-4 space-y-4">
                 {orders.map((o) => {
                   const isOpen = expandedOrder === o.orderNumber;
                   const detail = orderDetailsMap[o.orderNumber];
+                  const orderItems = o.itemsPreview ?? [];
                   return (
-                    <li key={o.id} className="py-3.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <li
+                      key={o.id}
+                      className="overflow-hidden rounded-2xl border border-slate-200 bg-white transition-colors hover:border-slate-300"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 bg-slate-50/60 px-4 py-3 text-sm">
                         <div>
-                          <p className="font-mono font-bold text-slate-900">{o.orderNumber}</p>
-                          <p className="text-xs text-slate-500">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-mono font-bold text-slate-900">{o.orderNumber}</p>
+                            <span className="rounded-full bg-[#ECFDF0] px-2.5 py-0.5 text-[11px] font-semibold capitalize text-[#007B16]">
+                              {o.orderStatus}
+                            </span>
+                            {o.paymentStatus && (
+                              <span className="rounded-full bg-[#E0F2FE] px-2.5 py-0.5 text-[11px] font-semibold uppercase text-[#0369A1]">
+                                {o.paymentStatus.replace(/_/g, ' ')}
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-1 text-xs text-slate-500">
                             {o.itemCount} {o.itemCount === 1 ? 'item' : 'items'} •{' '}
                             {o.paymentMethod === 'cod'
                               ? 'Cash on Delivery (COD)'
                               : o.paymentMethod === 'razorpay'
                                 ? 'Online (Razorpay)'
                                 : 'B2B Invoice'}
-                            {o.subtotalAmount != null
-                              ? ` • ${formatInr(o.subtotalAmount)}`
-                              : ''}
-                          </p>
-                          <p className="text-[11px] text-slate-400">
-                            Placed on {new Date(o.createdAt).toLocaleDateString('en-IN')}
+                            {' • '}Placed on {new Date(o.createdAt).toLocaleDateString('en-IN')}
                           </p>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <span className="rounded-full bg-[#ECFDF0] px-2.5 py-0.5 text-xs font-semibold capitalize text-[#007B16]">
-                            {o.orderStatus}
-                          </span>
+
+                        <div className="flex items-center gap-2.5">
+                          <div className="text-right">
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                              Order Value
+                            </p>
+                            <p className="font-display text-sm font-extrabold text-[#172338]">
+                              {o.subtotalAmount != null ? formatInr(o.subtotalAmount) : 'Confirm'}
+                            </p>
+                          </div>
                           <button
                             type="button"
                             onClick={() => void toggleOrderDetail(o.orderNumber)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-[#0369A1]"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#0369A1] hover:text-[#0369A1]"
                           >
                             <span>{isOpen ? 'Hide' : 'Details'}</span>
                             {isOpen ? (
@@ -1148,14 +1151,72 @@ export function AccountPage() {
                         </div>
                       </div>
 
+                      {orderItems.length > 0 && (
+                        <ul className="divide-y divide-slate-100 px-4">
+                          {orderItems.map((it) => (
+                            <li
+                              key={it.id}
+                              className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
+                            >
+                              <div className="flex min-w-0 flex-1 items-center gap-3">
+                                <Link
+                                  to={`/products/${it.productSlug}`}
+                                  className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-1"
+                                >
+                                  <img
+                                    src={it.productImageUrl || '/images/cat-domestic.webp'}
+                                    alt={it.productName}
+                                    className="h-full w-full object-contain"
+                                  />
+                                </Link>
+                                <div className="min-w-0">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <Link
+                                      to={`/products/${it.productSlug}`}
+                                      className="truncate font-semibold text-[#172338] hover:text-[#0369A1]"
+                                    >
+                                      {it.productName}
+                                    </Link>
+                                    {it.variantLabel && (
+                                      <span className="rounded bg-[#E0F2FE] px-1.5 py-0.5 text-[10px] font-semibold text-[#0369A1]">
+                                        {it.variantLabel}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="mt-0.5 text-[11px] text-slate-500">
+                                    Qty: <strong className="text-slate-700">{it.quantity}</strong>
+                                    {it.unitPrice != null ? ` × ${formatInr(it.unitPrice)}` : ''}
+                                    {it.sku ? ` • SKU: ${it.sku}` : ''}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="flex shrink-0 items-center gap-2.5">
+                                <span className="font-display text-sm font-bold text-[#172338]">
+                                  {it.lineTotal != null ? formatInr(it.lineTotal) : 'Confirm'}
+                                </span>
+                                <Link
+                                  to={`/products/${it.productSlug}`}
+                                  title={`View ${it.productName}`}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#0369A1] transition-colors hover:border-[#0369A1] hover:bg-[#F0F9FF]"
+                                >
+                                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>View</span>
+                                </Link>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
                       {isOpen && (
-                        <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs">
+                        <div className="border-t border-slate-200 bg-slate-50/70 p-4 text-xs">
                           {!detail ? (
-                            <p className="text-slate-500">Loading order items...</p>
+                            <p className="text-slate-500">Loading delivery &amp; payment details...</p>
                           ) : (
-                            <div className="space-y-2.5">
+                            <div className="space-y-2">
                               <p className="text-slate-600">
-                                <strong>Delivery:</strong> {detail.shippingAddress}, {detail.cityArea}{' '}
+                                <strong>Delivery Address:</strong> {detail.shippingAddress}, {detail.cityArea}{' '}
                                 ({detail.pincode})
                               </p>
                               {detail.razorpayPaymentId && (
@@ -1166,37 +1227,49 @@ export function AccountPage() {
                                   </span>
                                 </p>
                               )}
-                              <ul className="divide-y divide-slate-200/80 border-t border-slate-200 pt-2">
-                                {detail.items.map((it) => (
-                                  <li
-                                    key={it.id}
-                                    className="flex items-center justify-between gap-2 py-1.5"
-                                  >
-                                    <div>
-                                      <Link
-                                        to={`/products/${it.productSlug}`}
-                                        className="font-semibold text-slate-900 hover:text-[#0369A1]"
-                                      >
-                                        {it.productName}
-                                      </Link>
-                                      {it.variantLabel && (
-                                        <span className="ml-1.5 rounded bg-[#E0F2FE] px-1.5 py-0.5 text-[10px] font-semibold text-[#0369A1]">
-                                          {it.variantLabel}
+                              {orderItems.length === 0 && detail.items.length > 0 && (
+                                <ul className="divide-y divide-slate-200/80 border-t border-slate-200 pt-2">
+                                  {detail.items.map((it) => (
+                                    <li
+                                      key={it.id}
+                                      className="flex flex-wrap items-center justify-between gap-2 py-2"
+                                    >
+                                      <div>
+                                        <Link
+                                          to={`/products/${it.productSlug}`}
+                                          className="font-semibold text-slate-900 hover:text-[#0369A1]"
+                                        >
+                                          {it.productName}
+                                        </Link>
+                                        {it.variantLabel && (
+                                          <span className="ml-1.5 rounded bg-[#E0F2FE] px-1.5 py-0.5 text-[10px] font-semibold text-[#0369A1]">
+                                            {it.variantLabel}
+                                          </span>
+                                        )}
+                                        <p className="text-[11px] text-slate-500">
+                                          Qty: {it.quantity}
+                                          {it.unitPrice != null ? ` × ${formatInr(it.unitPrice)}` : ''}
+                                          {it.sku ? ` • SKU: ${it.sku}` : ''}
+                                        </p>
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        <span className="font-semibold text-slate-800">
+                                          {it.lineTotal != null
+                                            ? formatInr(it.lineTotal)
+                                            : 'Confirm'}
                                         </span>
-                                      )}
-                                      <p className="text-[11px] text-slate-500">
-                                        Qty: {it.quantity}
-                                        {it.sku ? ` • SKU: ${it.sku}` : ''}
-                                      </p>
-                                    </div>
-                                    <span className="font-semibold text-slate-800">
-                                      {it.lineTotal != null
-                                        ? formatInr(it.lineTotal)
-                                        : 'Confirm'}
-                                    </span>
-                                  </li>
-                                ))}
-                              </ul>
+                                        <Link
+                                          to={`/products/${it.productSlug}`}
+                                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#0369A1] hover:border-[#0369A1]"
+                                        >
+                                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                          <span>View</span>
+                                        </Link>
+                                      </div>
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
                             </div>
                           )}
                         </div>
@@ -1327,6 +1400,8 @@ export function AccountPage() {
               </button>
             </form>
           </section>
+
+          <AccountAddressesSection />
 
           <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900">

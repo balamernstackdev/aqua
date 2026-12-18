@@ -229,7 +229,7 @@ export function HeaderSearchBar({
   return (
     <div
       ref={containerRef}
-      className={variant === 'desktop' ? 'relative w-full max-w-2xl' : 'relative w-full'}
+      className={variant === 'desktop' ? 'relative w-full max-w-xl xl:max-w-2xl' : 'relative w-full'}
     >
       <form
         role="search"
