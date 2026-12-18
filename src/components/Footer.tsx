@@ -67,11 +67,13 @@ export function Footer() {
 
   return (
     <footer className="bg-white text-slate-600">
-      {/* Top blue-to-green brand accent line */}
-      <div
-        aria-hidden="true"
-        className="h-1 w-full bg-gradient-to-r from-[#0061FE] via-[#0099FF] to-[#009B1C]"
-      />
+      {/* Top blue-to-green brand accent line aligned inside container */}
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+        <div
+          aria-hidden="true"
+          className="h-1 w-full rounded-full bg-gradient-to-r from-[#0061FE] via-[#0099FF] to-[#009B1C]"
+        />
+      </div>
 
       <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-0 lg:divide-x lg:divide-[#DDE8FA]">

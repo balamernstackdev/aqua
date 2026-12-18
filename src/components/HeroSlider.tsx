@@ -88,7 +88,7 @@ export function HeroSlider() {
         Auro Water — Domestic, Commercial and Industrial Water Purification Catalogue
       </h1>
 
-      <div className="mx-auto max-w-[1440px] px-3 pt-3 sm:px-6 sm:pt-4 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-4 pt-3 sm:px-6 sm:pt-4 lg:px-8">
         <div
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}

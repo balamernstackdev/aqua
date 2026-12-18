@@ -355,8 +355,8 @@ export function ProductDetailPage() {
       <JsonLd data={breadcrumbJsonLd} />
       <JsonLd data={faqJsonLd} />
 
-      <div className="border-b border-slate-200 bg-slate-50/70">
-        <div className="mx-auto max-w-[1440px] px-4 py-3.5 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-4 pt-3 sm:px-6 lg:px-8">
+        <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-4 py-3">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
             <Link to="/" className="hover:text-[#0061FE]">
               Home
@@ -378,7 +378,7 @@ export function ProductDetailPage() {
       <article className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
           {/* LEFT: Sticky Image Gallery + Cart & Wishlist Actions */}
-          <div className="min-w-0 lg:sticky lg:top-32 lg:col-span-5">
+          <div className="min-w-0 lg:sticky lg:top-36 lg:col-span-5">
             <div className="flex flex-col-reverse gap-3 sm:flex-row">
               <div className="flex gap-2.5 overflow-x-auto pb-1 sm:w-20 sm:flex-col sm:overflow-visible sm:pb-0">
                 {galleryImages.map((img, idx) => (

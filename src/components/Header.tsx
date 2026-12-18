@@ -77,10 +77,10 @@ export function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-40 bg-white shadow-sm">
+    <header className="sticky top-0 z-40 bg-white">
       {/* Row 1: White utility bar (Logo, Search, Account, Cart, Guidance CTA) */}
-      <div className="border-b border-slate-200/80">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-2.5 sm:gap-5 sm:px-6 sm:py-3 lg:gap-8 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 py-2.5 sm:gap-5 sm:py-3 lg:gap-8">
           {/* Left: Website Logo */}
           <Link
             to="/"
@@ -194,7 +194,7 @@ export function Header() {
         </div>
 
         {/* Mobile Search Bar (Always accessible without horizontal overflow) */}
-        <div className="border-t border-slate-100 px-4 py-2.5 sm:px-6 lg:hidden">
+        <div className="border-t border-slate-100 py-2.5 lg:hidden">
           <HeaderSearchBar
             variant="mobile"
             value={searchTerm}
@@ -204,51 +204,53 @@ export function Header() {
         </div>
       </div>
 
-      {/* Row 2 (Desktop): Full-width Royal Blue (#0061FE) Navigation Bar */}
+      {/* Row 2 (Desktop): Contained Royal Blue (#0061FE) Navigation Bar aligned with header/content container */}
       <nav
         aria-label="Primary catalogue navigation"
-        className="hidden bg-[#0061FE] lg:block"
+        className="hidden pb-1.5 pt-2 lg:block"
       >
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-2 px-4 py-2.5 sm:px-6 lg:gap-3 lg:px-8">
-          {navItems.map((item) => {
-            const isActive =
-              !item.isHelpAnchor &&
-              (location.pathname === item.to ||
-                (item.to !== '/products' && location.pathname.startsWith(`${item.to}/`)));
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[#0061FE] px-3 py-2 shadow-sm lg:gap-3">
+            {navItems.map((item) => {
+              const isActive =
+                !item.isHelpAnchor &&
+                (location.pathname === item.to ||
+                  (item.to !== '/products' && location.pathname.startsWith(`${item.to}/`)));
 
-            if (item.highlighted) {
+              if (item.highlighted) {
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`inline-flex items-center rounded-full px-4 py-1.5 text-sm font-bold shadow-sm transition-transform hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0061FE] ${
+                      isActive
+                        ? 'bg-[#FFD101] text-[#172338] ring-2 ring-white/80'
+                        : 'bg-[#FFD101] text-[#172338]'
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              }
+
               return (
                 <Link
                   key={item.to}
                   to={item.to}
+                  onClick={item.isHelpAnchor ? handleHelpClick : undefined}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`inline-flex items-center rounded-full px-4 py-1.5 text-sm font-bold shadow-sm transition-transform hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0061FE] ${
+                  className={`inline-flex items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD101] focus-visible:ring-offset-1 focus-visible:ring-offset-[#0061FE] ${
                     isActive
-                      ? 'bg-[#FFD101] text-[#172338] ring-2 ring-white/80'
-                      : 'bg-[#FFD101] text-[#172338]'
+                      ? 'bg-white text-[#0061FE] shadow-sm'
+                      : 'text-white hover:bg-white/15'
                   }`}
                 >
                   {item.label}
                 </Link>
               );
-            }
-
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={item.isHelpAnchor ? handleHelpClick : undefined}
-                aria-current={isActive ? 'page' : undefined}
-                className={`inline-flex items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD101] focus-visible:ring-offset-1 focus-visible:ring-offset-[#0061FE] ${
-                  isActive
-                    ? 'bg-white text-[#0061FE] shadow-sm'
-                    : 'text-white hover:bg-white/15'
-                }`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
+            })}
+          </div>
         </div>
       </nav>
 
@@ -256,8 +258,9 @@ export function Header() {
       {mobileMenuOpen && (
         <div
           id="mobile-category-menu"
-          className="border-t border-[#004AC4] bg-[#0061FE] px-4 pb-4 pt-3 text-white shadow-md lg:hidden"
+          className="mx-auto max-w-[1440px] px-4 pb-3 pt-1 sm:px-6 lg:hidden"
         >
+          <div className="rounded-xl bg-[#0061FE] px-4 pb-4 pt-3 text-white shadow-md">
           <nav aria-label="Mobile category navigation" className="flex flex-col gap-1.5">
             {navItems.map((item) => {
               const isActive = !item.isHelpAnchor && location.pathname === item.to;
@@ -299,6 +302,7 @@ export function Header() {
               <User className="h-4 w-4" aria-hidden="true" />
               <span>{user ? `My Account (${user.fullName.split(' ')[0]})` : 'Sign In / Sign Up'}</span>
             </Link>
+          </div>
           </div>
         </div>
       )}

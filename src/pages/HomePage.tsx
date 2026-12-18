@@ -217,8 +217,8 @@ export function HomePage() {
       </section>
 
       {/* 5. BUYING GUIDANCE */}
-      <section id="buying-guide" className="scroll-mt-20 bg-slate-50/70">
-        <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <section id="buying-guide" className="scroll-mt-36 mx-auto max-w-[1440px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-6 sm:p-8">
           <div className="max-w-3xl">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#009B1C]">
               Buying Guidance
@@ -414,7 +414,7 @@ export function HomePage() {
       */}
 
       {/* 7. FAQ */}
-      <section id="faq" className="scroll-mt-20 mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <section id="faq" className="scroll-mt-36 mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-4">
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#0061FE]">
@@ -446,8 +446,8 @@ export function HomePage() {
       </section>
 
       {/* 8. FINAL CTA */}
-      <section className="bg-[#0061FE] text-white">
-        <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-6 px-4 py-8 sm:px-6 sm:py-10 lg:flex-row lg:items-center lg:px-8">
+      <section className="mx-auto max-w-[1440px] px-4 pb-10 sm:px-6 lg:px-8">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-[#0061FE] px-6 py-8 text-white shadow-sm sm:px-8 sm:py-10 lg:flex-row lg:items-center">
           <div className="max-w-2xl">
             <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
               Not sure which capacity or filtration stage fits your water?

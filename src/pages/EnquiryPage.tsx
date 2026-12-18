@@ -45,9 +45,10 @@ export function EnquiryPage() {
   };
 
   return (
-    <section className="water-mesh-bg border-b border-slate-200">
+    <section className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <JsonLd data={enquiryJsonLd} />
-      <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="water-mesh-bg rounded-2xl border border-slate-200 px-5 py-8 sm:px-8 sm:py-10">
+        <div className="mx-auto max-w-4xl">
         <nav aria-label="Breadcrumb" className="mb-3 text-xs text-slate-500">
           <Link to="/" className="hover:text-[#0061FE]">Home</Link>
           <span className="mx-2">/</span>
@@ -70,6 +71,7 @@ export function EnquiryPage() {
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{faq.answer}</p>
             </div>
           ))}
+        </div>
         </div>
       </div>
     </section>
@@ -106,15 +108,17 @@ export function PolicyPage({ type }: { type: 'privacy' | 'terms' | 'notice' }) {
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <JsonLd data={pageJsonLd} />
-      <nav aria-label="Breadcrumb" className="mb-4 text-xs text-slate-500">
-        <Link to="/" className="hover:text-[#0061FE]">Home</Link>
-        <span className="mx-2">/</span>
-        <span className="font-medium text-slate-900">{map.title}</span>
-      </nav>
-      <h1 className="font-display text-3xl font-bold text-slate-950">{map.title}</h1>
-      <p className="mt-5 text-sm leading-relaxed text-slate-700">{map.body}</p>
+      <div className="max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+        <nav aria-label="Breadcrumb" className="mb-4 text-xs text-slate-500">
+          <Link to="/" className="hover:text-[#0061FE]">Home</Link>
+          <span className="mx-2">/</span>
+          <span className="font-medium text-slate-900">{map.title}</span>
+        </nav>
+        <h1 className="font-display text-3xl font-bold text-slate-950">{map.title}</h1>
+        <p className="mt-5 text-sm leading-relaxed text-slate-700">{map.body}</p>
+      </div>
     </div>
   );
 }

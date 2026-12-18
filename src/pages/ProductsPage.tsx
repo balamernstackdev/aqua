@@ -287,8 +287,8 @@ export function ProductsPage() {
       <section className="mx-auto max-w-[1440px] px-4 pt-3 pb-8 sm:px-6 lg:px-8">
         <div className="grid items-start gap-8 lg:grid-cols-12">
           {/* Desktop Left Filter Sidebar */}
-          <aside className="hidden lg:sticky lg:top-32 lg:col-span-3 lg:block">
-            <div className="max-h-[calc(100vh-9rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <aside className="hidden lg:sticky lg:top-36 lg:col-span-3 lg:block">
+            <div className="max-h-[calc(100vh-10rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               {FilterPanel}
             </div>
           </aside>

@@ -1,49 +1,48 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
   Boxes,
   CheckCircle2,
   Edit3,
+  ExternalLink,
+  FileText,
   FolderTree,
   Layers,
   Loader2,
-  MessageSquare,
   Package,
   Plus,
   RefreshCw,
   Search,
+  Settings,
   ShieldAlert,
   ShieldCheck,
-  ShoppingBag,
+  ShoppingCart,
   Star,
   Tag,
   Trash2,
-  Users,
   X,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCatalogue } from '@/context/CatalogueContext';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, apiUrl } from '@/lib/api';
+import { siteConfig } from '@/lib/config';
 import { usePageMeta } from '@/lib/usePageMeta';
-
-type AdminTab = 'overview' | 'products' | 'categories' | 'brands' | 'orders' | 'enquiries' | 'users';
-type EditorSection = 'basic' | 'variants' | 'images' | 'specs' | 'seo';
-
-interface OverviewStats {
-  totalProducts: number;
-  activeProducts: number;
-  totalVariants: number;
-  totalCategories: number;
-  totalBrands: number;
-  totalOrders: number;
-  pendingOrders: number;
-  totalEnquiries: number;
-  newEnquiries: number;
-  totalB2b: number;
-  totalCustomers: number;
-  totalAdmins: number;
-}
+import { AdminSidebar } from '@/components/admin/AdminSidebar';
+import { AdminTopBar } from '@/components/admin/AdminTopBar';
+import { AdminMetricCard } from '@/components/admin/AdminMetricCard';
+import { AdminActivityChart } from '@/components/admin/AdminActivityChart';
+import { AdminRecentEnquiries } from '@/components/admin/AdminRecentEnquiries';
+import { AdminRecentProductsTable } from '@/components/admin/AdminRecentProductsTable';
+import {
+  ADMIN_NAV_ITEMS,
+  resolveAdminTabFromSection,
+  type ActivityPoint,
+  type AdminTab,
+  type EditorSection,
+  type OverviewStats,
+  type RecentProductSummary,
+} from '@/components/admin/types';
 
 interface AdminProductRow {
   id: number;
@@ -193,31 +192,30 @@ interface AdminUserRow {
   createdAt: string;
 }
 
-const TABS: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-  { id: 'overview', label: 'Overview', icon: Layers },
-  { id: 'products', label: 'Products & Variants', icon: Boxes },
-  { id: 'categories', label: 'Categories', icon: FolderTree },
-  { id: 'brands', label: 'Brands', icon: Tag },
-  { id: 'orders', label: 'Orders', icon: ShoppingBag },
-  { id: 'enquiries', label: 'Enquiries & B2B', icon: MessageSquare },
-  { id: 'users', label: 'Users & Roles', icon: Users },
-];
-
 export function AdminPage() {
-  usePageMeta('Admin Management Console', 'Manage products, variants, categories, brands, orders, enquiries, and user roles.', '/admin', {
+  usePageMeta('Admin Dashboard', 'Manage Auro Water products, categories, brands, orders, and enquiries.', '/admin', {
     noIndex: true,
   });
 
-  const { user, isAdmin, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
+  const { section } = useParams<{ section?: string }>();
+  const { user, isAdmin, loading: authLoading, signOut } = useAuth();
   const { reload: reloadStorefrontCatalogue } = useCatalogue();
 
-  const [tab, setTab] = useState<AdminTab>('overview');
+  const tab = resolveAdminTabFromSection(section);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [globalSearch, setGlobalSearch] = useState('');
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   // Overview state
+  const [overviewLoading, setOverviewLoading] = useState(true);
+  const [overviewError, setOverviewError] = useState<string | null>(null);
+  const [chartDays, setChartDays] = useState<7 | 30 | 90>(30);
   const [stats, setStats] = useState<OverviewStats | null>(null);
+  const [activitySeries, setActivitySeries] = useState<ActivityPoint[]>([]);
   const [recentOrders, setRecentOrders] = useState<AdminOrderRow[]>([]);
   const [recentEnquiries, setRecentEnquiries] = useState<AdminEnquiryRow[]>([]);
+  const [recentProducts, setRecentProducts] = useState<RecentProductSummary[]>([]);
 
   // Categories & Brands (shared across tabs + product modal)
   const [categories, setCategories] = useState<AdminCategoryRow[]>([]);
@@ -272,15 +270,40 @@ export function AdminPage() {
     setTimeout(() => setToast(null), 4000);
   }
 
-  const loadOverview = useCallback(async () => {
-    const res = await apiFetch('/api/admin/overview', { cache: 'no-store' });
-    if (res.ok) {
+  function handleSelectTab(nextTab: AdminTab) {
+    const target = ADMIN_NAV_ITEMS.find((item) => item.id === nextTab);
+    navigate(target ? target.path : '/admin');
+  }
+
+  function handleGlobalProductSearch(q: string) {
+    setProdSearch(q);
+    setProdPage(1);
+    handleSelectTab('products');
+  }
+
+  const loadOverview = useCallback(async (daysParam: 7 | 30 | 90 = chartDays) => {
+    setOverviewLoading(true);
+    setOverviewError(null);
+    try {
+      const res = await apiFetch(`/api/admin/overview?days=${daysParam}`, { cache: 'no-store' });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => null);
+        throw new Error(errBody?.error || 'Could not load dashboard overview from the API server.');
+      }
       const data = await res.json();
-      setStats(data.stats);
-      setRecentOrders(data.recentOrders || []);
-      setRecentEnquiries(data.recentEnquiries || []);
+      setStats(data.stats || null);
+      setActivitySeries(Array.isArray(data.activitySeries) ? data.activitySeries : []);
+      setRecentOrders(Array.isArray(data.recentOrders) ? data.recentOrders : []);
+      setRecentEnquiries(Array.isArray(data.recentEnquiries) ? data.recentEnquiries : []);
+      setRecentProducts(Array.isArray(data.recentProducts) ? data.recentProducts : []);
+    } catch (err) {
+      setOverviewError(
+        err instanceof Error ? err.message : 'Unable to reach admin overview API.'
+      );
+    } finally {
+      setOverviewLoading(false);
     }
-  }, []);
+  }, [chartDays]);
 
   const loadCategoriesAndBrands = useCallback(async () => {
     const [cRes, bRes] = await Promise.all([
@@ -363,7 +386,7 @@ export function AdminPage() {
 
   useEffect(() => {
     if (!isAdmin) return;
-    if (tab === 'products') void loadProducts();
+    if (tab === 'products' || tab === 'seo') void loadProducts();
     if (tab === 'orders') void loadOrders();
     if (tab === 'enquiries') void loadEnquiries();
     if (tab === 'users') void loadUsers();
@@ -709,12 +732,20 @@ export function AdminPage() {
           <p className="mt-2 text-sm text-slate-600">
             Sign in with an administrator account to manage products, variants, orders, enquiries, and user roles.
           </p>
-          <Link
-            to="/auth/signin?redirect=/admin"
-            className="mt-6 inline-flex rounded-lg bg-[#0061FE] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#004AC4]"
-          >
-            Sign In to Continue
-          </Link>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link
+              to="/auth/signin?redirect=/admin"
+              className="rounded-lg bg-[#0061FE] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#004AC4]"
+            >
+              Sign In to Continue
+            </Link>
+            <Link
+              to="/"
+              className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-[#0061FE]"
+            >
+              Back to Storefront
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -749,177 +780,231 @@ export function AdminPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#172338] px-3 py-0.5 text-xs font-semibold text-[#FFD101]">
-            <ShieldCheck className="h-3.5 w-3.5" /> Admin Management Console
-          </span>
-          <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
-            Auro Water Store &amp; Catalogue Manager
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Manage all products, variants, categories, brands, customer orders, enquiries, and user roles.
-          </p>
-        </div>
+    <div className="flex min-h-screen bg-[#F5F8FD] text-slate-900">
+      <AdminSidebar
+        activeTab={tab}
+        onSelectTab={handleSelectTab}
+        mobileOpen={mobileSidebarOpen}
+        onCloseMobile={() => setMobileSidebarOpen(false)}
+        badges={{
+          orders: stats?.pendingOrders ?? 0,
+          enquiries: stats?.newEnquiries ?? 0,
+        }}
+      />
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              void loadOverview();
-              void loadCategoriesAndBrands();
-              if (tab === 'products') void loadProducts();
-              if (tab === 'orders') void loadOrders();
-              if (tab === 'enquiries') void loadEnquiries();
-              if (tab === 'users') void loadUsers();
-              notify('ok', 'Data refreshed.');
-            }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-[#0061FE]"
-          >
-            <RefreshCw className="h-3.5 w-3.5" /> Refresh
-          </button>
-          <button
-            type="button"
-            onClick={openCreateProduct}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0061FE] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#004AC4]"
-          >
-            <Plus className="h-4 w-4" /> Add Product
-          </button>
-        </div>
-      </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <AdminTopBar
+          activeTab={tab}
+          onSelectTab={handleSelectTab}
+          onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+          globalSearch={globalSearch}
+          onGlobalSearchChange={setGlobalSearch}
+          onSearchProducts={handleGlobalProductSearch}
+          categories={categories}
+          brands={brands}
+          newEnquiriesCount={stats?.newEnquiries ?? 0}
+          pendingOrdersCount={stats?.pendingOrders ?? 0}
+          recentEnquiries={recentEnquiries}
+          recentOrders={recentOrders}
+          user={{ fullName: user.fullName, email: user.email }}
+          onSignOut={async () => {
+            await signOut();
+            navigate('/auth/signin');
+          }}
+        />
 
-      {/* Toast */}
-      {toast && (
-        <div
-          role="status"
-          className={`mt-4 flex items-center justify-between rounded-xl border px-4 py-3 text-sm ${
-            toast.type === 'ok'
-              ? 'border-[#009B1C]/30 bg-[#ECFDF0] text-[#007B16]'
-              : 'border-[#FF4208]/30 bg-orange-50 text-[#C93000]'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {toast.type === 'ok' ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
-            <span>{toast.text}</span>
-          </div>
-          <button type="button" onClick={() => setToast(null)}>
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
+        <main id="admin-main-content" className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          {/* Page Heading + Action Buttons */}
+          {tab === 'overview' ? (
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h1 className="font-display text-2xl font-bold tracking-tight text-[#172338] sm:text-3xl">
+                  Overview
+                </h1>
+                <p className="mt-1 text-sm text-slate-600">
+                  Manage your catalogue and store activity.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void loadOverview();
+                    void loadCategoriesAndBrands();
+                    notify('ok', 'Overview refreshed from PostgreSQL.');
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-[#0061FE]/50 hover:text-[#0061FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Refresh</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={openCreateProduct}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0061FE] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#004AC4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0061FE]"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <span>Add Product</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 pb-5">
+              <div>
+                <h1 className="font-display text-2xl font-bold tracking-tight text-[#172338] sm:text-3xl">
+                  {ADMIN_NAV_ITEMS.find((i) => i.id === tab)?.label || 'Admin'}
+                </h1>
+                <p className="mt-1 text-sm text-slate-600">
+                  Manage Auro Water catalogue records and customer workflows stored in PostgreSQL.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void loadOverview();
+                    void loadCategoriesAndBrands();
+                    if (tab === 'products' || tab === 'seo') void loadProducts();
+                    if (tab === 'orders') void loadOrders();
+                    if (tab === 'enquiries') void loadEnquiries();
+                    if (tab === 'users') void loadUsers();
+                    notify('ok', 'Data refreshed.');
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-[#0061FE]"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Refresh</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={openCreateProduct}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0061FE] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#004AC4]"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <span>Add Product</span>
+                </button>
+              </div>
+            </div>
+          )}
 
-      {/* Navigation Tabs */}
-      <div className="mt-6 flex flex-wrap gap-2 border-b border-slate-200 pb-4">
-        {TABS.map((t) => {
-          const Icon = t.icon;
-          const active = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-                active
-                  ? 'bg-[#0061FE] text-white shadow-sm'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:border-[#0061FE]/40 hover:text-[#0061FE]'
+          {/* Toast */}
+          {toast && (
+            <div
+              role="status"
+              className={`mt-4 flex items-center justify-between rounded-xl border px-4 py-3 text-sm ${
+                toast.type === 'ok'
+                  ? 'border-[#009B1C]/30 bg-[#ECFDF0] text-[#007B16]'
+                  : 'border-[#FF4208]/30 bg-orange-50 text-[#C93000]'
               }`}
             >
-              <Icon className="h-4 w-4" />
-              <span>{t.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* TAB 1: OVERVIEW */}
-      {tab === 'overview' && (
-        <div className="mt-6 space-y-8">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Products &amp; Variants</p>
-              <p className="mt-2 font-display text-3xl font-bold text-slate-950">{stats?.totalProducts ?? '—'}</p>
-              <p className="mt-1 text-xs text-slate-600">
-                {stats?.activeProducts ?? 0} active • {stats?.totalVariants ?? 0} variants
-              </p>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Categories &amp; Brands</p>
-              <p className="mt-2 font-display text-3xl font-bold text-slate-950">
-                {stats ? `${stats.totalCategories} / ${stats.totalBrands}` : '—'}
-              </p>
-              <p className="mt-1 text-xs text-slate-600">Categories / Brands</p>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Orders</p>
-              <p className="mt-2 font-display text-3xl font-bold text-[#0061FE]">{stats?.totalOrders ?? '—'}</p>
-              <p className="mt-1 text-xs text-slate-600">{stats?.pendingOrders ?? 0} awaiting fulfillment</p>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Enquiries &amp; Users</p>
-              <p className="mt-2 font-display text-3xl font-bold text-[#009B1C]">{stats?.totalEnquiries ?? '—'}</p>
-              <p className="mt-1 text-xs text-slate-600">
-                {stats?.newEnquiries ?? 0} new enquiries • {stats?.totalCustomers ?? 0} customers
-              </p>
-            </div>
-          </div>
-
-          <div className="grid gap-6 lg:grid-cols-2">
-            <section className="rounded-2xl border border-slate-200 bg-white p-6">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-lg font-bold text-slate-900">Recent Orders</h2>
-                <button type="button" onClick={() => setTab('orders')} className="text-xs font-semibold text-[#0061FE] hover:underline">
-                  Manage all &rarr;
-                </button>
+              <div className="flex items-center gap-2">
+                {toast.type === 'ok' ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
+                <span>{toast.text}</span>
               </div>
-              {recentOrders.length === 0 ? (
-                <p className="mt-4 text-sm text-slate-500">No orders yet.</p>
-              ) : (
-                <ul className="mt-4 divide-y divide-slate-100 text-sm">
-                  {recentOrders.map((o) => (
-                    <li key={o.id} className="flex items-center justify-between py-2.5">
-                      <div>
-                        <p className="font-mono font-bold text-slate-900">{o.orderNumber}</p>
-                        <p className="text-xs text-slate-500">{o.customerName}</p>
-                      </div>
-                      <span className="rounded-full bg-[#EEF4FF] px-2.5 py-0.5 text-xs font-semibold capitalize text-[#0061FE]">
-                        {o.orderStatus}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+              <button type="button" onClick={() => setToast(null)} aria-label="Dismiss notification">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
 
-            <section className="rounded-2xl border border-slate-200 bg-white p-6">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-lg font-bold text-slate-900">Recent Enquiries</h2>
-                <button type="button" onClick={() => setTab('enquiries')} className="text-xs font-semibold text-[#0061FE] hover:underline">
-                  Manage all &rarr;
-                </button>
-              </div>
-              {recentEnquiries.length === 0 ? (
-                <p className="mt-4 text-sm text-slate-500">No enquiries yet.</p>
-              ) : (
-                <ul className="mt-4 divide-y divide-slate-100 text-sm">
-                  {recentEnquiries.map((e) => (
-                    <li key={e.id} className="flex items-center justify-between py-2.5">
-                      <div>
-                        <p className="font-semibold text-slate-900">{e.name} — {e.cityArea}</p>
-                        <p className="text-xs text-slate-500">{e.productName || e.intendedUse}</p>
-                      </div>
-                      <span className="rounded-full bg-[#ECFDF0] px-2.5 py-0.5 text-xs font-semibold capitalize text-[#007B16]">
-                        {e.status}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+          {/* TAB 1: OVERVIEW */}
+          {tab === 'overview' && (
+            <div className="mt-6 space-y-6">
+              {overviewError && (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-200 bg-orange-50 px-5 py-4 text-sm text-slate-800"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <AlertCircle className="h-5 w-5 shrink-0 text-[#FF4208]" aria-hidden="true" />
+                    <span>{overviewError}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void loadOverview()}
+                    className="rounded-lg bg-[#0061FE] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#004AC4]"
+                  >
+                    Retry
+                  </button>
+                </div>
               )}
-            </section>
-          </div>
-        </div>
-      )}
+
+              {/* 4 Summary Metric Cards */}
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <AdminMetricCard
+                  title="Products"
+                  value={stats ? stats.totalProducts : '—'}
+                  subtitle={
+                    stats
+                      ? `${stats.activeProducts} active · ${stats.totalVariants} variants`
+                      : undefined
+                  }
+                  icon={Boxes}
+                  accent="blue"
+                  loading={overviewLoading && !stats}
+                  onClick={() => handleSelectTab('products')}
+                />
+                <AdminMetricCard
+                  title="Categories"
+                  value={stats ? stats.totalCategories : '—'}
+                  icon={Layers}
+                  accent="green"
+                  loading={overviewLoading && !stats}
+                  onClick={() => handleSelectTab('categories')}
+                />
+                <AdminMetricCard
+                  title="Brands"
+                  value={stats ? stats.totalBrands : '—'}
+                  icon={Tag}
+                  accent="amber"
+                  loading={overviewLoading && !stats}
+                  onClick={() => handleSelectTab('brands')}
+                />
+                <AdminMetricCard
+                  title="Orders"
+                  value={stats && stats.totalOrders > 0 ? stats.totalOrders : '—'}
+                  subtitle={
+                    stats && stats.totalOrders > 0
+                      ? `${stats.pendingOrders} awaiting fulfillment`
+                      : 'No orders yet'
+                  }
+                  icon={ShoppingCart}
+                  accent="blue"
+                  loading={overviewLoading && !stats}
+                  onClick={() => handleSelectTab('orders')}
+                />
+              </div>
+
+              {/* Enquiries & Orders Chart + Recent Enquiries Panel */}
+              <div className="grid gap-6 lg:grid-cols-12">
+                <div className="min-w-0 lg:col-span-8">
+                  <AdminActivityChart
+                    series={activitySeries}
+                    days={chartDays}
+                    onDaysChange={(nextDays) => setChartDays(nextDays)}
+                    loading={overviewLoading}
+                    error={overviewError}
+                  />
+                </div>
+
+                <div className="min-w-0 lg:col-span-4">
+                  <AdminRecentEnquiries
+                    enquiries={recentEnquiries}
+                    loading={overviewLoading && recentEnquiries.length === 0}
+                    onViewAll={() => handleSelectTab('enquiries')}
+                  />
+                </div>
+              </div>
+
+              {/* Recently Updated Products Table */}
+              <AdminRecentProductsTable
+                products={recentProducts}
+                loading={overviewLoading && recentProducts.length === 0}
+                onViewAllProducts={() => handleSelectTab('products')}
+                onEditProduct={(productId) => void openEditProduct(productId, 'basic')}
+              />
+            </div>
+          )}
 
       {/* TAB 2: PRODUCTS & VARIANTS */}
       {tab === 'products' && (
@@ -1594,6 +1679,165 @@ export function AdminPage() {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {/* TAB 8: SEO & CONTENT */}
+      {tab === 'seo' && (
+        <div className="mt-6 space-y-6">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Products with Custom SEO / FAQs
+              </p>
+              <p className="mt-2 font-display text-2xl font-bold text-[#172338]">
+                {stats ? `${stats.seoConfiguredProducts} / ${stats.totalProducts}` : '—'}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Products using custom `meta_title`, `meta_description`, or `faq_items`.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Sample Catalogue Records
+              </p>
+              <p className="mt-2 font-display text-2xl font-bold text-amber-600">
+                {stats ? stats.sampleProductsCount : '—'}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Flagged with `is_sample = TRUE` in PostgreSQL.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Dynamic XML Sitemap
+              </p>
+              <a
+                href={apiUrl('/sitemap.xml')}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex items-center gap-1.5 font-display text-lg font-bold text-[#0061FE] hover:underline"
+              >
+                <span>Open sitemap.xml</span>
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              </a>
+              <p className="mt-1 text-xs text-slate-500">
+                Served live from PostgreSQL active products, categories, and brands.
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#172338]">
+                  Product SEO &amp; AEO FAQ Manager
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Select any product below to edit its custom meta title, meta description, and structured FAQ answers.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleSelectTab('products')}
+                className="text-xs font-semibold text-[#0061FE] hover:underline"
+              >
+                Go to All Products &rarr;
+              </button>
+            </div>
+
+            <div className="mt-4 overflow-x-auto">
+              <table className="min-w-full divide-y divide-slate-100 text-sm">
+                <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-500">
+                  <tr>
+                    <th className="px-4 py-2.5">Product</th>
+                    <th className="px-4 py-2.5">Public URL</th>
+                    <th className="px-4 py-2.5 text-right">Edit SEO</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {products.slice(0, 10).map((p) => (
+                    <tr key={p.id}>
+                      <td className="px-4 py-2.5 font-semibold text-slate-900">{p.name}</td>
+                      <td className="px-4 py-2.5 font-mono text-xs text-slate-500">/products/{p.slug}</td>
+                      <td className="px-4 py-2.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => void openEditProduct(p.id, 'seo')}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-[#0061FE] hover:border-[#0061FE]"
+                        >
+                          <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Edit Meta &amp; FAQs</span>
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 9: SETTINGS */}
+      {tab === 'settings' && (
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <section className="rounded-2xl border border-slate-200 bg-white p-6">
+            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#172338]">
+              <Settings className="h-5 w-5 text-[#0061FE]" aria-hidden="true" />
+              <span>Storefront &amp; Contact Configuration</span>
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Read-only runtime environment configuration currently loaded by the frontend bundle.
+            </p>
+            <dl className="mt-4 divide-y divide-slate-100 text-sm">
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-slate-500">Public Site URL</dt>
+                <dd className="font-mono text-xs font-semibold text-slate-900">{siteConfig.siteUrl}</dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-slate-500">Support Phone (`VITE_CONTACT_PHONE`)</dt>
+                <dd className="text-xs font-semibold text-slate-900">{siteConfig.contactPhone || 'Not configured'}</dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-slate-500">Support Email (`VITE_CONTACT_EMAIL`)</dt>
+                <dd className="text-xs font-semibold text-slate-900">{siteConfig.contactEmail || 'Not configured'}</dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-slate-500">WhatsApp (`VITE_WHATSAPP_NUMBER`)</dt>
+                <dd className="text-xs font-semibold text-slate-900">{siteConfig.whatsappNumber || 'Not configured'}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section className="rounded-2xl border border-slate-200 bg-white p-6">
+            <h2 className="font-display text-lg font-bold text-[#172338]">
+              Admin Account &amp; Future Extensions
+            </h2>
+            <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+              Signed in as <strong>{user.fullName}</strong> ({user.email}). To update your password or mobile number, visit your Account page.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <Link
+                to="/account"
+                className="inline-flex items-center rounded-xl bg-[#0061FE] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004AC4]"
+              >
+                Open Account &amp; Security
+              </Link>
+              <Link
+                to="/"
+                className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:border-[#0061FE]"
+              >
+                Open Storefront
+              </Link>
+            </div>
+            <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600">
+              <p className="font-semibold text-slate-800">Note on Persistent Settings</p>
+              <p className="mt-1">
+                To edit contact details, homepage banners, or global FAQ entries directly from this Settings tab without redeploying environment variables, add a `site_settings` PostgreSQL table and `GET/PUT /api/admin/settings` endpoint.
+              </p>
+            </div>
+          </section>
         </div>
       )}
 
@@ -2301,6 +2545,8 @@ export function AdminPage() {
           </div>
         </div>
       )}
+        </main>
+      </div>
     </div>
   );
 }

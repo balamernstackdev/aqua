@@ -158,7 +158,7 @@ export function CheckoutPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <nav aria-label="Breadcrumb" className="mb-3 text-xs text-slate-500">
         <Link to="/" className="hover:text-[#0061FE]">
           Home
