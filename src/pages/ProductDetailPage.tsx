@@ -271,7 +271,7 @@ export function ProductDetailPage() {
 
     derived.push({
       question: `How can I order ${product.name} or confirm installation & warranty details?`,
-      answer: `You can add ${product.name} directly to your cart for Cash on Delivery (COD) checkout${activePrice != null ? ` (listed at INR ${activePrice.toLocaleString('en-IN')})` : ''
+      answer: `You can add ${product.name} directly to your cart and order via Cash on Delivery or online payment${activePrice != null ? ` (listed at ₹${activePrice.toLocaleString('en-IN')})` : ''
         }, or submit a product guidance enquiry to confirm site plumbing, spares compatibility, and warranty terms.`,
     });
 
@@ -419,7 +419,7 @@ export function ProductDetailPage() {
       <JsonLd data={breadcrumbJsonLd} />
       <JsonLd data={faqJsonLd} />
 
-      <div className="mx-auto max-w-[1440px] px-4 pt-2 sm:px-6 lg:px-8">
+      <div className="hidden md:block mx-auto max-w-[1440px] px-4 pt-2 sm:px-6 lg:px-8">
         <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-3">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
             <Link to="/" className="hover:text-[#0369A1]">
@@ -517,15 +517,15 @@ export function ProductDetailPage() {
                 </span>
               </div>
 
-              <h1 className="mt-4 break-words font-display text-xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+              <h1 className="mt-3.5 break-words font-display text-lg font-bold tracking-tight text-slate-800 sm:mt-4 sm:text-3xl sm:text-slate-950">
                 {product.name}
               </h1>
 
               {(product.modelNumber || activeSku) && (
-                <p className="mt-1 text-sm font-medium text-[#8B8B8B]">
+                <p className="mt-1 text-xs font-medium text-slate-500 sm:text-sm sm:text-[#8B8B8B]">
                   {product.modelNumber ? (
                     <>
-                      Model: <span className="text-slate-700">{product.modelNumber}</span>
+                      Model: <span className="text-slate-600 sm:text-slate-700">{product.modelNumber}</span>
                     </>
                   ) : null}
                   {product.modelNumber && activeSku ? ' • ' : ''}
@@ -533,10 +533,10 @@ export function ProductDetailPage() {
                 </p>
               )}
 
-              <div className="mt-4 flex flex-wrap items-baseline gap-2">
+              <div className="mt-3 flex flex-wrap items-baseline gap-2 sm:mt-4">
                 {activePrice != null ? (
                   <>
-                    <span className="font-display text-2xl font-bold text-[#172338]">
+                    <span className="font-display text-xl font-bold text-[#334155] sm:text-2xl sm:text-[#172338]">
                       ₹{activePrice.toLocaleString('en-IN')}
                     </span>
                     <span className="text-xs font-medium text-[#007B16]">
@@ -628,12 +628,12 @@ export function ProductDetailPage() {
             {/* AEO & GEO Quick Answer Summary */}
             <section
               aria-label="Quick product summary"
-              className="rounded-2xl border border-[#0369A1]/15 bg-[#F7FAFF] p-5"
+              className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
             >
               <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#0369A1]">
                 At a Glance
               </h2>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-800">
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-700 sm:text-slate-800">
                 {product.geoSummary ||
                   product.shortDescription ||
                   `${product.name} by ${product.brand.name} is categorized under ${product.category.name}.`}
@@ -710,7 +710,7 @@ export function ProductDetailPage() {
               <section className="grid gap-4 sm:grid-cols-2">
                 {product.warrantyDetails && (
                   <div className="rounded-xl border border-slate-200 bg-white p-4">
-                    <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                    <div className="flex items-center gap-2 text-sm font-medium text-slate-800">
                       <Shield className="h-4 w-4 text-[#0369A1]" />
                       <span>Warranty Details</span>
                     </div>
@@ -719,7 +719,7 @@ export function ProductDetailPage() {
                 )}
                 {product.serviceDetails && (
                   <div className="rounded-xl border border-slate-200 bg-white p-4">
-                    <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                    <div className="flex items-center gap-2 text-sm font-medium text-slate-800">
                       <Wrench className="h-4 w-4 text-[#009B1C]" />
                       <span>Service &amp; Installation</span>
                     </div>
@@ -730,14 +730,14 @@ export function ProductDetailPage() {
             )}
 
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              <div className="border-b border-slate-200 bg-slate-50/80 px-4 py-3.5 sm:px-6 sm:py-4">
-                <h2 className="font-display text-lg font-bold text-slate-950 sm:text-xl">Specifications</h2>
+              <div className="border-b border-slate-200 bg-slate-50/80 px-4 py-3 sm:px-6 sm:py-4">
+                <h2 className="font-display text-base font-medium text-slate-800 sm:text-xl sm:text-slate-900">Specifications</h2>
               </div>
 
               <div className="divide-y divide-slate-200">
                 {groupedSpecs.map(([groupName, rows]) => (
                   <div key={groupName} className="px-4 py-4 sm:px-6 sm:py-5">
-                    <h3 className="mb-3 font-display text-base font-bold text-slate-900">
+                    <h3 className="mb-3 font-display text-base font-medium text-slate-800">
                       {groupName}
                     </h3>
                     <dl className="divide-y divide-slate-100">
@@ -758,14 +758,14 @@ export function ProductDetailPage() {
 
             {/* AEO: Product Questions & Direct Answers */}
             <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0369A1]">
+              <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[#0369A1]">
                 <HelpCircle className="h-4 w-4" aria-hidden="true" />
                 <span>Product Questions &amp; Answers</span>
               </div>
-              <h2 className="mt-1.5 font-display text-xl font-bold text-slate-950">
+              <h2 className="mt-1.5 font-display text-lg font-medium leading-snug text-slate-800 sm:text-xl">
                 Frequently Asked Questions about {product.name}
               </h2>
-              <div className="mt-4 space-y-3">
+              <div className="mt-4 space-y-2.5 sm:space-y-3">
                 {productFaqs.map((faq, idx) => {
                   const isFaqOpen = openFaqIdx === idx;
                   return (
@@ -781,12 +781,12 @@ export function ProductDetailPage() {
                         type="button"
                         aria-expanded={isFaqOpen}
                         onClick={() => setOpenFaqIdx((prev) => (prev === idx ? null : idx))}
-                        className="flex w-full items-center justify-between gap-4 p-4 text-left font-display text-sm font-bold text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-inset"
+                        className="flex w-full items-center justify-between gap-4 p-3.5 text-left text-sm font-normal leading-snug text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-inset sm:p-4"
                       >
                         <span>{faq.question}</span>
                         <span
                           aria-hidden="true"
-                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-transform ${
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-normal transition-transform ${
                             isFaqOpen
                               ? 'rotate-45 bg-[#E0F2FE] text-[#0369A1]'
                               : 'bg-white text-slate-600'
@@ -809,19 +809,19 @@ export function ProductDetailPage() {
         </div>
 
         {product.relatedProducts.length > 0 && (
-          <section className="mt-16 border-t border-slate-200 pt-12">
-            <div className="mb-6 flex items-end justify-between gap-4">
-              <h2 className="font-display text-2xl font-bold text-slate-950">
+          <section className="mt-10 border-t border-slate-200 pt-8 sm:mt-16 sm:pt-12">
+            <div className="mb-4 flex items-center justify-between gap-3 sm:mb-6 sm:items-end">
+              <h2 className="font-display text-lg font-bold text-slate-800 sm:text-2xl sm:text-slate-950">
                 More in {product.category.name}
               </h2>
               <Link
                 to={`/categories/${product.category.slug}`}
-                className="text-sm font-semibold text-[#0369A1] hover:underline"
+                className="shrink-0 whitespace-nowrap text-xs font-semibold text-[#0369A1] hover:underline sm:text-sm"
               >
                 View all &rarr;
               </Link>
             </div>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-6 lg:grid-cols-4">
               {product.relatedProducts.map((rel) => (
                 <ProductCard key={rel.slug} product={rel} />
               ))}

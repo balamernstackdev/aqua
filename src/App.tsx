@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { Providers } from './components/Providers';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { HomePage } from './pages/HomePage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
@@ -32,7 +33,11 @@ function AppLayout() {
   const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
 
   return (
-    <div className="flex min-h-screen flex-col overflow-x-clip bg-white font-sans text-slate-900">
+    <div
+      className={`flex min-h-screen flex-col overflow-x-clip bg-white font-sans text-slate-900 ${
+        !isAdminRoute ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0' : ''
+      }`}
+    >
       {!isAdminRoute && <Header />}
       <main id="main-content" className="flex-1">
         <Routes>
@@ -70,6 +75,7 @@ function AppLayout() {
         </Routes>
       </main>
       {!isAdminRoute && <Footer />}
+      {!isAdminRoute && <MobileBottomNav />}
     </div>
   );
 }

@@ -52,7 +52,7 @@ export function HomeProductCarousel({
       <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-[#0369A1]">{eyebrow}</p>
-          <h2 className="mt-1 font-display text-xl font-bold tracking-tight text-[#0F172A] sm:text-2xl">
+          <h2 className="mt-1 font-display text-lg font-bold tracking-tight text-slate-800 sm:text-2xl sm:text-[#0F172A]">
             {title}
           </h2>
         </div>
@@ -95,7 +95,7 @@ export function HomeProductCarousel({
         className="no-scrollbar -mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2 scroll-smooth"
       >
         {products.map((product) => (
-          <div key={product.slug} className="w-[260px] shrink-0 snap-start sm:w-[280px]">
+          <div key={product.slug} className="w-[172px] shrink-0 snap-start sm:w-[270px]">
             <ProductCard product={product} />
           </div>
         ))}

@@ -270,7 +270,7 @@ export function OrderSuccessPage() {
       className="bg-gradient-to-b from-[#EDF7FE] via-[#F7FBFF] to-white pt-2 pb-12 sm:pt-3 sm:pb-16"
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
-        <nav aria-label="Breadcrumb" className="mb-3 text-xs text-slate-500">
+        <nav aria-label="Breadcrumb" className="mb-3 hidden text-xs text-slate-500 md:block">
           <Link to="/" className="hover:text-[#0369A1]">
             Home
           </Link>

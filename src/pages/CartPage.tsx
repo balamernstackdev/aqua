@@ -58,7 +58,7 @@ export function CartPage() {
   return (
     <div className="mx-auto max-w-[1440px] px-4 pt-2 pb-8 sm:px-6 sm:pt-2.5 lg:px-8">
       {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+      <nav aria-label="Breadcrumb" className="mb-3 hidden flex-wrap items-center gap-2 text-xs text-slate-500 md:flex">
         <Link to="/" className="hover:text-[#0369A1]">
           Home
         </Link>

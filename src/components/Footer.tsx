@@ -54,9 +54,9 @@ export function Footer() {
         />
       </div>
 
-      <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
+      <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
         {/* Top Footer Brand & Enquiry Row */}
-        <div className="mb-8 flex flex-col items-start justify-between gap-4 border-b border-[#DDE8FA] pb-6 sm:flex-row sm:items-center">
+        <div className="mb-7 flex flex-wrap items-center justify-between gap-3 border-b border-[#DDE8FA] pb-5 sm:mb-8 sm:gap-4 sm:pb-6">
           <Link
             to="/"
             aria-label="Ultra Groups home"
@@ -65,26 +65,26 @@ export function Footer() {
             <img
               src="/images/ultra-groups-logo.webp"
               alt="Ultra Groups"
-              className="h-11 w-auto max-w-[185px] object-contain sm:h-12 sm:max-w-[220px] lg:h-14 lg:max-w-[250px]"
+              className="h-9 w-auto max-w-[145px] object-contain sm:h-12 sm:max-w-[220px] lg:h-14 lg:max-w-[250px]"
             />
           </Link>
 
           <Link
             to="/enquiry"
-            className="inline-flex items-center justify-center rounded-xl border-[1.5px] border-[#0369A1] bg-white px-4 py-2 text-xs font-semibold text-[#0369A1] transition-colors hover:bg-[#0369A1] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2"
+            className="inline-flex items-center justify-center whitespace-nowrap rounded-xl border-[1.5px] border-[#0369A1] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#0369A1] transition-colors hover:bg-[#0369A1] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 sm:px-4 sm:py-2 sm:text-xs"
           >
             Submit an online enquiry &rarr;
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#DDE8FA]">
+        <div className="grid grid-cols-2 gap-x-5 gap-y-7 sm:gap-x-8 sm:gap-y-10 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#DDE8FA]">
           {/* Column 1: Policies & Info */}
-          <nav aria-label="Policies and information" className="lg:pr-8">
-            <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#172338]">
+          <nav aria-label="Policies and information" className="min-w-0 lg:pr-8">
+            <h2 className="font-display text-xs font-bold uppercase tracking-wider text-[#172338] sm:text-sm">
               Policies &amp; Info
             </h2>
-            <div aria-hidden="true" className="mt-2 h-[3px] w-10 rounded-full bg-[#0369A1]" />
-            <ul className="mt-5 space-y-2.5 text-sm">
+            <div aria-hidden="true" className="mt-2 h-[3px] w-8 rounded-full bg-[#0369A1] sm:w-10" />
+            <ul className="mt-4 space-y-2 text-[13px] leading-snug sm:mt-5 sm:space-y-2.5 sm:text-sm">
               {POLICY_LINKS.map((item) => (
                 <li key={item.label}>
                   {item.external ? (
@@ -108,13 +108,13 @@ export function Footer() {
           </nav>
 
           {/* Column 2: Product Categories */}
-          <nav aria-label="Footer product categories navigation" className="lg:px-8">
-            <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#172338]">
+          <nav aria-label="Footer product categories navigation" className="min-w-0 lg:px-8">
+            <h2 className="font-display text-xs font-bold uppercase tracking-wider text-[#172338] sm:text-sm">
               Product Categories
             </h2>
-            <div aria-hidden="true" className="mt-2 h-[3px] w-10 rounded-full bg-[#0369A1]" />
+            <div aria-hidden="true" className="mt-2 h-[3px] w-8 rounded-full bg-[#0369A1] sm:w-10" />
 
-            <ul className="mt-5 space-y-2.5 text-sm">
+            <ul className="mt-4 space-y-2 text-[13px] leading-snug sm:mt-5 sm:space-y-2.5 sm:text-sm">
               {displayCategories.map((cat) => (
                 <li key={cat.slug}>
                   <Link
@@ -128,7 +128,7 @@ export function Footer() {
               <li className="pt-1">
                 <Link
                   to="/categories"
-                  className="inline-flex items-center gap-1 text-sm font-semibold text-[#0369A1] hover:underline"
+                  className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#0369A1] hover:underline sm:text-sm"
                 >
                   All categories &rarr;
                 </Link>
@@ -137,12 +137,15 @@ export function Footer() {
           </nav>
 
           {/* Column 3: Catalogue */}
-          <nav aria-label="Footer catalogue navigation" className="lg:px-8">
-            <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#172338]">
+          <nav
+            aria-label="Footer catalogue navigation"
+            className="min-w-0 border-t border-[#DDE8FA]/70 pt-6 sm:pt-7 lg:border-t-0 lg:px-8 lg:pt-0"
+          >
+            <h2 className="font-display text-xs font-bold uppercase tracking-wider text-[#172338] sm:text-sm">
               Catalogue
             </h2>
-            <div aria-hidden="true" className="mt-2 h-[3px] w-10 rounded-full bg-[#0369A1]" />
-            <ul className="mt-5 space-y-2.5 text-sm">
+            <div aria-hidden="true" className="mt-2 h-[3px] w-8 rounded-full bg-[#0369A1] sm:w-10" />
+            <ul className="mt-4 space-y-2 text-[13px] leading-snug sm:mt-5 sm:space-y-2.5 sm:text-sm">
               {catalogueLinks.map((item) => (
                 <li key={item.label}>
                   <Link
@@ -157,22 +160,22 @@ export function Footer() {
           </nav>
 
           {/* Column 4: Contact */}
-          <div className="lg:pl-8">
-            <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#172338]">
+          <div className="min-w-0 border-t border-[#DDE8FA]/70 pt-6 sm:pt-7 lg:border-t-0 lg:pl-8 lg:pt-0">
+            <h2 className="font-display text-xs font-bold uppercase tracking-wider text-[#172338] sm:text-sm">
               Contact
             </h2>
-            <div aria-hidden="true" className="mt-2 h-[3px] w-10 rounded-full bg-[#0369A1]" />
+            <div aria-hidden="true" className="mt-2 h-[3px] w-8 rounded-full bg-[#0369A1] sm:w-10" />
 
             {hasDirectContact ? (
-              <ul className="mt-5 space-y-2.5 text-sm">
+              <ul className="mt-4 space-y-2 text-xs sm:mt-5 sm:space-y-2.5 sm:text-sm">
                 {siteConfig.contactPhones.map((phone) => (
                   <li key={phone}>
                     <a
                       href={`tel:${phone.replace(/[^\d+]/g, '')}`}
-                      className="inline-flex items-center gap-2 rounded text-slate-700 transition-colors hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+                      className="inline-flex items-center gap-1.5 rounded text-slate-700 transition-colors hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] sm:gap-2"
                     >
-                      <Phone className="h-4 w-4 shrink-0 text-[#009B1C]" aria-hidden="true" />
-                      <span className="font-semibold">{phone}</span>
+                      <Phone className="h-3.5 w-3.5 shrink-0 text-[#009B1C] sm:h-4 sm:w-4" aria-hidden="true" />
+                      <span className="whitespace-nowrap font-semibold">{phone}</span>
                     </a>
                   </li>
                 ))}
@@ -180,10 +183,10 @@ export function Footer() {
                   <li>
                     <a
                       href={`mailto:${siteConfig.contactEmail}`}
-                      className="inline-flex items-center gap-2 rounded text-slate-700 transition-colors hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+                      className="inline-flex max-w-full items-center gap-1.5 rounded text-slate-700 transition-colors hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] sm:gap-2"
                     >
-                      <Mail className="h-4 w-4 shrink-0 text-[#0369A1]" aria-hidden="true" />
-                      <span>{siteConfig.contactEmail}</span>
+                      <Mail className="h-3.5 w-3.5 shrink-0 text-[#0369A1] sm:h-4 sm:w-4" aria-hidden="true" />
+                      <span className="min-w-0 break-all sm:break-normal">{siteConfig.contactEmail}</span>
                     </a>
                   </li>
                 )}
@@ -193,17 +196,17 @@ export function Footer() {
                       href={whatsappHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 rounded text-slate-700 transition-colors hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+                      className="inline-flex items-center gap-1.5 rounded text-slate-700 transition-colors hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] sm:gap-2"
                     >
-                      <MessageCircle className="h-4 w-4 shrink-0 text-[#009B1C]" aria-hidden="true" />
+                      <MessageCircle className="h-3.5 w-3.5 shrink-0 text-[#009B1C] sm:h-4 sm:w-4" aria-hidden="true" />
                       <span>WhatsApp Enquiry</span>
                     </a>
                   </li>
                 )}
                 {siteConfig.businessAddress && (
-                  <li className="flex items-start gap-2 text-slate-600">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-                    <div className="leading-relaxed">
+                  <li className="flex items-start gap-1.5 text-slate-600 sm:gap-2">
+                    <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400 sm:h-4 sm:w-4" aria-hidden="true" />
+                    <div className="min-w-0 leading-relaxed">
                       {siteConfig.companyName && (
                         <p className="font-semibold text-[#172338]">{siteConfig.companyName}</p>
                       )}
@@ -214,7 +217,7 @@ export function Footer() {
                 )}
               </ul>
             ) : (
-              <p className="mt-5 text-xs leading-relaxed text-slate-600">
+              <p className="mt-4 text-xs leading-relaxed text-slate-600 sm:mt-5">
                 Direct phone, email, and WhatsApp links can be enabled via environment variables.
               </p>
             )}
@@ -222,7 +225,7 @@ export function Footer() {
         </div>
 
         {/* Bottom Copyright Row */}
-        <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-[#DDE8FA] pt-6 text-xs text-slate-500 sm:flex-row sm:items-center">
+        <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-[#DDE8FA] pt-5 text-xs text-slate-500 sm:mt-10 sm:flex-row sm:items-center sm:gap-3 sm:pt-6">
           <p>&copy; {new Date().getFullYear()} Auro Water. All rights reserved.</p>
           <p>Product specifications and availability are confirmed upon enquiry.</p>
         </div>

@@ -26,15 +26,15 @@ export function EnquiryPage() {
       <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 lg:p-8">
         <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-5">
-            <nav aria-label="Breadcrumb" className="mb-2 text-xs text-slate-500">
+            <nav aria-label="Breadcrumb" className="mb-2 hidden text-xs text-slate-500 md:block">
               <Link to="/" className="hover:text-[#0369A1]">Home</Link>
               <span className="mx-2">/</span>
               <span className="font-medium text-slate-900">Get Product Guidance</span>
             </nav>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl lg:text-[2.1rem]">
+            <h1 className="font-display text-xl font-bold tracking-tight text-slate-800 sm:text-3xl sm:text-slate-950 lg:text-[2.1rem]">
               Get Product Guidance from Auro Water
             </h1>
-            <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
+            <p className="mt-2 text-xs leading-relaxed text-slate-500 sm:mt-2.5 sm:text-base sm:text-slate-600">
               Share your water source, city/area, and daily requirement. Our team will recommend suitable systems or spares.
             </p>
 

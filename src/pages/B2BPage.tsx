@@ -48,7 +48,7 @@ export function B2BPage() {
     <>
       <section className="water-mesh-bg border-b border-slate-200">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="mb-3 text-xs text-slate-500">
+          <nav aria-label="Breadcrumb" className="mb-3 hidden text-xs text-slate-500 md:block">
             <Link to="/" className="hover:text-[#0369A1]">Home</Link>
             <span className="mx-2">/</span>
             <span className="font-medium text-slate-900">B2B Services</span>

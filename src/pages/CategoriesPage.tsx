@@ -53,14 +53,14 @@ export function CategoriesPage() {
       <JsonLd data={categoriesJsonLd} />
       <section className="bg-white">
         <div className="mx-auto max-w-[1440px] px-4 pt-2 pb-2 sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="mb-2 text-xs text-slate-500">
+          <nav aria-label="Breadcrumb" className="mb-2 hidden text-xs text-slate-500 md:block">
             <Link to="/" className="hover:text-[#0369A1]">
               Home
             </Link>
             <span className="mx-2">/</span>
             <span className="font-medium text-slate-900">Categories</span>
           </nav>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+          <h1 className="font-display text-lg font-bold tracking-tight text-slate-800 sm:text-3xl sm:text-slate-950">
             Water Treatment Product Categories
           </h1>
         </div>
@@ -86,7 +86,7 @@ export function CategoriesPage() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
               {visibleCategories.map((cat) => (
                 <CategoryCard key={cat.slug} category={cat} headingAs="h2" />
               ))}
@@ -266,8 +266,8 @@ export function CategoryDetailPage() {
     <>
       <JsonLd data={categoryDetailJsonLd} />
       <section className="bg-white">
-        <div className="mx-auto max-w-[1440px] px-4 pt-2 pb-2 sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="mb-2 text-xs text-slate-500">
+        <div className="mx-auto max-w-[1440px] px-3 pt-2 pb-2 sm:px-6 lg:px-8">
+          <nav aria-label="Breadcrumb" className="mb-2 hidden text-xs text-slate-500 md:block">
             <Link to="/" className="hover:text-[#0369A1]">
               Home
             </Link>
@@ -279,20 +279,25 @@ export function CategoryDetailPage() {
             <span className="font-medium text-slate-900">{category.name}</span>
           </nav>
 
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
             <div className="max-w-3xl">
-              <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
-                {category.name}
-              </h1>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h1 className="font-display text-lg font-bold tracking-tight text-slate-800 sm:text-3xl sm:text-slate-950">
+                  {category.name}
+                </h1>
+                <span className="rounded-full bg-[#E0F2FE] px-2.5 py-0.5 text-xs font-bold text-[#0369A1] md:hidden">
+                  {totalItems} {totalItems === 1 ? 'product' : 'products'}
+                </span>
+              </div>
               {(category.description || category.shortDescription) && (
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                <p className="mt-1 text-xs leading-relaxed text-slate-500 sm:mt-1.5 sm:text-sm sm:text-slate-600">
                   {category.description || category.shortDescription}
                 </p>
               )}
             </div>
             <Link
               to={`/products?category=${category.slug}`}
-              className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#075985]"
+              className="hidden shrink-0 items-center justify-center rounded-lg bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#075985] md:inline-flex"
             >
               Filter This Category
             </Link>
@@ -300,20 +305,28 @@ export function CategoryDetailPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1440px] px-4 pt-3 pb-10 sm:px-6 lg:px-8">
-        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-slate-600">
-            {totalItems === 0 ? (
-              <>
-                Showing <strong className="text-slate-900">0</strong> products in {category.name}.
-              </>
-            ) : (
-              <>
-                Showing <strong className="text-slate-900">{rangeStart}–{rangeEnd}</strong> of{' '}
-                <strong className="text-slate-900">{totalItems}</strong> products in {category.name}.
-              </>
-            )}
-          </p>
+      <section className="mx-auto max-w-[1440px] px-3 pt-2 pb-10 sm:px-6 sm:pt-3 lg:px-8">
+        <div className="mb-4 flex flex-col gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 sm:mb-5 sm:flex-row sm:items-center sm:justify-between sm:border-0 sm:bg-transparent sm:p-0">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-slate-600 sm:text-sm">
+              {totalItems === 0 ? (
+                <>
+                  Showing <strong className="text-slate-800">0</strong> products
+                </>
+              ) : (
+                <>
+                  Showing <strong className="text-slate-800">{rangeStart}–{rangeEnd}</strong> of{' '}
+                  <strong className="text-slate-800">{totalItems}</strong> products
+                </>
+              )}
+            </p>
+            <Link
+              to={`/products?category=${category.slug}`}
+              className="inline-flex shrink-0 items-center rounded-lg bg-[#0369A1] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#075985] md:hidden"
+            >
+              Filters
+            </Link>
+          </div>
 
           <div className="relative w-full sm:max-w-xs">
             <Search
@@ -326,7 +339,7 @@ export function CategoryDetailPage() {
               value={localQuery}
               onChange={(e) => updateCategoryQuery(e.target.value)}
               placeholder={`Search in ${category.name}...`}
-              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
+              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-8 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
             />
             {localQuery && (
               <button
@@ -359,7 +372,7 @@ export function CategoryDetailPage() {
           </div>
         ) : (
           <>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
               {visibleProducts.map((product) => (
                 <ProductCard key={product.slug} product={product} />
               ))}

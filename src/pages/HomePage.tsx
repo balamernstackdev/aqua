@@ -137,7 +137,7 @@ export function HomePage() {
               </p>
               <h2
                 id="home-categories-heading"
-                className="mt-1 font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl"
+                className="mt-1 font-display text-lg font-bold tracking-tight text-slate-800 sm:text-3xl sm:text-slate-950"
               >
                 Water Treatment Product Categories
               </h2>
@@ -169,7 +169,7 @@ export function HomePage() {
               No product categories are currently available.
             </div>
           ) : (
-            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
               {categories.map((cat) => (
                 <CategoryCard key={cat.slug} category={cat} headingAs="h3" />
               ))}
@@ -198,7 +198,7 @@ export function HomePage() {
               <p className="text-xs font-semibold uppercase tracking-wider text-[#0369A1]">
                 Featured Catalogue
               </p>
-              <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+              <h2 className="mt-1 font-display text-lg font-bold tracking-tight text-slate-800 sm:text-3xl sm:text-slate-950">
                 Popular Water Treatment Products
               </h2>
             </div>
@@ -214,7 +214,7 @@ export function HomePage() {
           {loading ? (
             <BrandLoader label="Loading featured products..." compact />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
               {featuredProducts.map((product) => (
                 <ProductCard key={product.slug} product={product} />
               ))}
@@ -256,17 +256,17 @@ export function HomePage() {
       {/* 5. BUYING GUIDANCE */}
       <ScrollReveal3D delayMs={60}>
         <section id="buying-guide" className="scroll-mt-36 mx-auto max-w-[1440px] px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-3.5 sm:rounded-2xl sm:p-5">
             <div className="max-w-3xl">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#009B1C]">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#009B1C] sm:text-xs">
                 Buying Guidance
               </p>
-              <h2 className="mt-0.5 font-display text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
+              <h2 className="mt-0.5 font-display text-lg font-bold tracking-tight text-slate-800 sm:text-2xl sm:text-slate-950">
                 How to Choose the Right Water Treatment System
               </h2>
             </div>
 
-            <div className="mt-4 grid gap-3.5 md:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-3 grid gap-2.5 sm:mt-4 sm:gap-3.5 md:grid-cols-2 lg:grid-cols-4">
               {[
                 {
                   title: '1. Check Source Water & TDS',
@@ -296,16 +296,16 @@ export function HomePage() {
                 const Icon = step.icon;
                 return (
                   <Tilt3DCard key={step.title} maxTilt={5} scaleOnHover={1.015} className="rounded-xl">
-                    <div className="h-full rounded-xl border border-slate-200 bg-white p-4">
+                    <div className="h-full rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
                       <div className="mb-2 flex items-center gap-2.5">
                         <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${step.iconBoxClass}`}>
                           <Icon className="h-4 w-4" aria-hidden="true" />
                         </div>
-                        <h3 className="font-display text-sm font-bold text-slate-900">
+                        <h3 className="font-display text-sm font-semibold text-slate-700 sm:font-bold sm:text-slate-900">
                           {step.title}
                         </h3>
                       </div>
-                      <p className="text-xs leading-relaxed text-slate-600">
+                      <p className="text-xs leading-relaxed text-slate-500 sm:text-slate-600">
                         {step.body}
                       </p>
                     </div>
@@ -355,31 +355,31 @@ export function HomePage() {
 
       {/* 7. FAQ */}
       <ScrollReveal3D delayMs={40}>
-        <section id="faq" className="scroll-mt-36 mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-          <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
+        <section id="faq" className="scroll-mt-36 mx-auto max-w-[1440px] px-4 py-5 sm:px-6 sm:py-10 lg:px-8">
+          <div className="grid gap-4 sm:gap-6 lg:grid-cols-12 lg:gap-8">
             <div className="lg:col-span-4">
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#0369A1]">
                 <HelpCircle className="h-4 w-4" aria-hidden="true" />
                 <span>FAQ</span>
               </div>
-              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+              <h2 className="mt-1.5 font-display text-lg font-bold tracking-tight text-slate-800 sm:mt-2 sm:text-3xl sm:text-slate-950">
                 Frequently Asked Questions
               </h2>
             </div>
 
-            <div className="space-y-3 lg:col-span-8">
+            <div className="space-y-2 sm:space-y-3 lg:col-span-8">
               {HOMEPAGE_FAQS.map((faq) => (
                 <details
                   key={faq.question}
-                  className="group rounded-2xl border border-slate-200 bg-white p-5 transition-all duration-200 hover:border-[#0369A1]/35 open:border-[#0369A1]/40 open:shadow-sm"
+                  className="group rounded-xl border border-slate-200 bg-white p-3.5 transition-all duration-200 hover:border-[#0369A1]/35 open:border-[#0369A1]/40 open:shadow-sm sm:rounded-2xl sm:p-5"
                 >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-base font-bold text-slate-900">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-sm font-semibold text-slate-700 sm:text-base sm:font-bold sm:text-slate-900">
                     <span>{faq.question}</span>
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-transform group-open:rotate-45 group-open:bg-[#E0F2FE] group-open:text-[#0369A1]">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition-transform group-open:rotate-45 group-open:bg-[#E0F2FE] group-open:text-[#0369A1] sm:text-slate-600">
                       +
                     </span>
                   </summary>
-                  <p className="mt-3 text-sm leading-relaxed text-slate-600">{faq.answer}</p>
+                  <p className="mt-3 text-xs leading-relaxed text-slate-500 sm:text-sm sm:text-slate-600">{faq.answer}</p>
                 </details>
               ))}
             </div>
@@ -389,8 +389,8 @@ export function HomePage() {
 
       {/* 8. FINAL CTA */}
       <ScrollReveal3D delayMs={60}>
-        <section className="mx-auto max-w-[1440px] px-4 pb-10 sm:px-6 lg:px-8">
-          <div className="relative flex flex-col items-start justify-between gap-6 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0F2942] via-[#0B4A6F] to-[#0369A1] px-6 py-8 text-white shadow-[0_20px_45px_-18px_rgba(3,105,161,0.45)] sm:px-8 sm:py-10 lg:flex-row lg:items-center">
+        <section className="mx-auto max-w-[1440px] px-4 pb-6 sm:px-6 sm:pb-10 lg:px-8">
+          <div className="relative flex flex-col items-start justify-between gap-4 overflow-hidden rounded-xl bg-gradient-to-br from-[#0F2942] via-[#0B4A6F] to-[#0369A1] px-4 py-5 text-white shadow-[0_20px_45px_-18px_rgba(3,105,161,0.45)] sm:gap-6 sm:rounded-2xl sm:px-8 sm:py-9 lg:flex-row lg:items-center">
             {/* Subtle 3D floating water-sphere depth */}
             <div
               aria-hidden="true"
@@ -401,24 +401,24 @@ export function HomePage() {
               className="animate-water-orb-alt pointer-events-none -bottom-14 left-1/3 absolute h-44 w-44 rounded-full bg-[radial-gradient(circle_at_35%_30%,rgba(0,155,28,0.28),rgba(255,255,255,0.04)_70%,transparent)]"
             />
             <div className="relative z-10 max-w-2xl">
-              <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+              <h2 className="font-display text-lg font-bold leading-snug tracking-tight sm:text-2xl lg:text-3xl">
                 Not sure which capacity or filtration stage fits your water?
               </h2>
-              <p className="mt-2 text-sm text-blue-100 sm:text-base">
+              <p className="mt-1.5 text-xs text-blue-100 sm:mt-2 sm:text-sm lg:text-base">
                 Get practical product guidance from Auro Water or browse the full filtered catalogue.
               </p>
             </div>
-            <div className="relative z-10 flex flex-wrap gap-3">
+            <div className="relative z-10 flex flex-wrap gap-2 sm:gap-3">
               <Link
                 to="/enquiry"
-                className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-semibold text-[#0369A1] shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-blue-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-[#0369A1] shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-blue-50 sm:gap-2 sm:px-5 sm:py-3 sm:text-sm"
               >
                 <span>Get Product Guidance</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
               </Link>
               <Link
                 to="/products"
-                className="inline-flex items-center gap-2 rounded-lg border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5 hover:bg-white/20"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-transform hover:-translate-y-0.5 hover:bg-white/20 sm:gap-2 sm:px-5 sm:py-3 sm:text-sm"
               >
                 <span>Browse Full Catalogue</span>
               </Link>

@@ -114,13 +114,6 @@ export function ProductImageZoom({ src, alt, zoomScale = 2.5 }: ProductImageZoom
               className="pointer-events-none absolute hidden rounded-lg border-2 border-[#0369A1]/75 bg-[#0369A1]/10 shadow-[0_0_0_9999px_rgba(23,35,56,0.06)] backdrop-brightness-105 lg:block"
             />
           )}
-
-          {/* Subtle Zoom Indicator Pill */}
-          <span className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/90 px-2.5 py-1 text-[11px] font-medium text-slate-600 shadow-sm backdrop-blur-sm transition group-hover:border-[#0369A1]/40 group-hover:text-[#0369A1]">
-            <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden lg:inline">Hover to zoom</span>
-            <span className="lg:hidden">Tap to zoom</span>
-          </span>
         </div>
 
         {/* Desktop Side Fly-out Magnified Preview */}

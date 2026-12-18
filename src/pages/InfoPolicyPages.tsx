@@ -58,7 +58,7 @@ export function AboutPage() {
       <JsonLd data={jsonLd} />
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 lg:p-10">
-        <nav aria-label="Breadcrumb" className="mb-4 text-xs text-slate-500">
+        <nav aria-label="Breadcrumb" className="mb-4 hidden text-xs text-slate-500 md:block">
           <Link to="/" className="hover:text-[#0369A1]">
             Home
           </Link>
@@ -69,7 +69,7 @@ export function AboutPage() {
         <p className="text-xs font-bold uppercase tracking-wider text-[#0369A1]">
           About Auro Water
         </p>
-        <h1 className="mt-1.5 font-display text-3xl font-bold tracking-tight text-[#172338] sm:text-4xl">
+        <h1 className="mt-1.5 font-display text-xl font-bold tracking-tight text-slate-800 sm:text-4xl sm:text-[#172338]">
           Structured Water Purification &amp; Treatment Catalogue
         </h1>
         <p className="mt-4 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">
@@ -236,7 +236,7 @@ export function HelpPage() {
       <JsonLd data={faqJsonLd} />
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 lg:p-10">
-        <nav aria-label="Breadcrumb" className="mb-4 text-xs text-slate-500">
+        <nav aria-label="Breadcrumb" className="mb-4 hidden text-xs text-slate-500 md:block">
           <Link to="/" className="hover:text-[#0369A1]">
             Home
           </Link>
@@ -561,7 +561,7 @@ export function PolicyPage({ type }: { type: PolicyType }) {
       <JsonLd data={pageJsonLd} />
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 lg:p-10">
-        <nav aria-label="Breadcrumb" className="mb-4 text-xs text-slate-500">
+        <nav aria-label="Breadcrumb" className="mb-4 hidden text-xs text-slate-500 md:block">
           <Link to="/" className="hover:text-[#0369A1]">
             Home
           </Link>
@@ -578,7 +578,7 @@ export function PolicyPage({ type }: { type: PolicyType }) {
           </span>
         </div>
 
-        <h1 className="mt-1.5 font-display text-3xl font-bold tracking-tight text-[#172338] sm:text-4xl">
+        <h1 className="mt-1.5 font-display text-xl font-bold tracking-tight text-slate-800 sm:text-4xl sm:text-[#172338]">
           {doc.title}
         </h1>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">

@@ -165,6 +165,21 @@ export function ProductsPage() {
     selectedBrands.length +
     (query.trim() ? 1 : 0);
 
+  const selectedCategoryTitle = useMemo(() => {
+    if (selectedCategories.length === 1) {
+      const found = categories.find((c) => c.slug === selectedCategories[0]);
+      return found?.name || 'Filtered Category';
+    }
+    if (selectedCategories.length > 1) {
+      return `Selected Categories (${selectedCategories.length})`;
+    }
+    if (selectedBrands.length === 1) {
+      const foundBrand = brands.find((b) => b.slug === selectedBrands[0]);
+      return foundBrand ? `${foundBrand.name} Products` : 'Filtered Brand';
+    }
+    return 'All Water Treatment Products';
+  }, [selectedCategories, selectedBrands, categories, brands]);
+
   const FilterPanel = (
     <div className="space-y-6">
       <div className="flex items-center justify-between border-b border-slate-200 pb-3">
@@ -271,25 +286,30 @@ export function ProductsPage() {
       <JsonLd data={collectionJsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
       <section className="bg-white">
-        <div className="mx-auto max-w-[1440px] px-4 pt-2 pb-2 sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="mb-2 text-xs text-slate-500">
+        <div className="mx-auto max-w-[1440px] px-3 pt-2 pb-2 sm:px-6 lg:px-8">
+          <nav aria-label="Breadcrumb" className="mb-2 hidden text-xs text-slate-500 md:block">
             <Link to="/" className="hover:text-[#0369A1]">
               Home
             </Link>
             <span className="mx-2">/</span>
             <span className="font-medium text-slate-900">Products</span>
           </nav>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
-            Auro Water Product Catalogue
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h1 className="font-display text-lg font-bold tracking-tight text-slate-800 sm:text-3xl sm:text-slate-950">
+              {selectedCategoryTitle}
+            </h1>
+            <span className="rounded-full bg-[#E0F2FE] px-2.5 py-0.5 text-xs font-bold text-[#0369A1]">
+              {totalItems} {totalItems === 1 ? 'product' : 'products'}
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-slate-500 sm:text-sm sm:text-slate-600">
             Filter all {products.length} water treatment systems and spares by category, brand, and
             capacity.
           </p>
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1440px] px-4 pt-3 pb-8 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-[1440px] px-3 pt-3 pb-8 sm:px-6 lg:px-8">
         <div className="grid items-start gap-8 lg:grid-cols-12">
           {/* Desktop Left Filter Sidebar */}
           <aside className="hidden lg:sticky lg:top-36 lg:col-span-3 lg:block">
@@ -334,14 +354,14 @@ export function ProductsPage() {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+              <div className="grid grid-cols-2 gap-2 md:flex md:flex-nowrap md:items-center">
                 <button
                   type="button"
                   onClick={() => setMobileFiltersOpen(true)}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 sm:flex-none lg:hidden"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:border-[#0369A1] sm:text-slate-800 lg:hidden"
                 >
                   <SlidersHorizontal className="h-4 w-4 text-[#0369A1]" />
-                  <span>Filters</span>
+                  <span>Filter</span>
                   {activeFilterCount > 0 && (
                     <span className="rounded-full bg-[#0369A1] px-1.5 text-xs text-white">
                       {activeFilterCount}
@@ -356,7 +376,7 @@ export function ProductsPage() {
                     setSort(e.target.value);
                     syncUrl({ srt: e.target.value });
                   }}
-                  className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-[#0369A1] focus:outline-none sm:flex-none"
+                  className="min-h-[44px] min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 focus:border-[#0369A1] focus:outline-none sm:text-slate-800 md:flex-none"
                 >
                   <option value="featured">Sort: Featured</option>
                   <option value="name_asc">Name: A to Z</option>
@@ -461,7 +481,7 @@ export function ProductsPage() {
               </div>
             ) : (
               <>
-                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-5 xl:grid-cols-3">
                   {visibleProducts.map((product) => (
                     <ProductCard key={product.slug} product={product} />
                   ))}
