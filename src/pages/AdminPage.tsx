@@ -1372,7 +1372,6 @@ export function AdminPage() {
                           product={p}
                           onEdit={openEditProduct}
                           onPrefetch={prefetchAdminProduct}
-                          onQuickPatch={quickPatchProduct}
                           onDelete={deleteProduct}
                         />
                       ))
@@ -1437,10 +1436,8 @@ export function AdminPage() {
               totalPages={variantTotalPages}
               total={variantTotal}
               onPageChange={setVariantPage}
-              onToggleActive={toggleVariantActive}
               onSaveVariant={saveVariantDirect}
               onDeleteVariant={deleteVariantRow}
-              onOpenProductEditor={(pid) => void openEditProduct(pid, 'variants')}
             />
           )}
 
@@ -1485,7 +1482,6 @@ export function AdminPage() {
             <AdminEnquiriesPanel
               enquiries={enquiries}
               b2bRequests={b2bRequests}
-              onUpdateEnquiryStatus={updateEnquiryStatus}
               onDeleteEnquiry={deleteEnquiryRecord}
               onUpdateB2bStatus={updateB2bStatus}
               onDeleteB2b={deleteB2bRecord}
