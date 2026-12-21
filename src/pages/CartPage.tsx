@@ -1,5 +1,5 @@
-import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
@@ -31,8 +31,63 @@ export function CartPage() {
   );
 
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const { showToast } = useToast();
+  const handledPaymentReturnRef = useRef(false);
+  const blockPaymentBackRef = useRef(false);
+
+  useEffect(() => {
+    const paymentCancelled = searchParams.get('payment_cancelled') === '1';
+    const paymentError = (searchParams.get('payment_error') || '').trim();
+    const orderRef = (searchParams.get('order') || '').trim();
+
+    if (!paymentCancelled && !paymentError) return;
+    if (handledPaymentReturnRef.current) return;
+    handledPaymentReturnRef.current = true;
+    blockPaymentBackRef.current = true;
+
+    try {
+      window.sessionStorage.removeItem('auro_rzp_in_flight_order_v1');
+    } catch {
+      // ignore sessionStorage errors
+    }
+
+    if (paymentCancelled) {
+      showToast({
+        tone: 'info',
+        placement: 'bottom-center',
+        title: 'Payment cancelled',
+        description: orderRef
+          ? `Order ${orderRef} was not paid. Your cart items are still saved here.`
+          : 'Your payment was cancelled before completion. Your cart items are still saved here.',
+        durationMs: 4500,
+      });
+    } else if (paymentError) {
+      showToast({
+        tone: 'error',
+        placement: 'bottom-center',
+        title: 'Payment could not be completed',
+        description: orderRef ? `${paymentError} (Order ${orderRef})` : paymentError,
+        durationMs: 5000,
+      });
+    }
+
+    // Replace the callback query URL and push a guard state so pressing Back exits to Home
+    // instead of returning to the Razorpay payment gateway page.
+    window.history.replaceState({ rzpGuardBase: true }, '', '/cart');
+    window.history.pushState({ rzpGuardCart: true }, '', '/cart');
+  }, [searchParams, showToast]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (!blockPaymentBackRef.current) return;
+      blockPaymentBackRef.current = false;
+      navigate('/', { replace: true });
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [navigate]);
 
   const {
     items,

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
@@ -151,17 +151,33 @@ export function OrderSuccessPage() {
     { noIndex: true }
   );
 
+  const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const { user, loading: authLoading, refreshAuth } = useAuth();
   const { clearCart } = useCart();
   const handledPaidRedirectRef = useRef<string | null>(null);
+  const blockPaidBackRef = useRef(false);
 
   const stateOrder = (location.state as OrderSuccessLocationState | null)?.order || null;
   const queryOrderNumber = (searchParams.get('order') || '').trim();
   const queryToken = (searchParams.get('token') || '').trim();
   const queryPaid = searchParams.get('paid') === '1';
   const targetOrderNumber = stateOrder?.orderNumber || queryOrderNumber;
+
+  useEffect(() => {
+    if (!queryPaid) return;
+    blockPaidBackRef.current = true;
+    window.history.pushState({ rzpPaidGuard: true }, '', window.location.href);
+
+    const handlePopState = () => {
+      if (!blockPaidBackRef.current) return;
+      blockPaidBackRef.current = false;
+      navigate('/account?section=orders', { replace: true });
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [queryPaid, navigate]);
 
   const [order, setOrder] = useState<OrderConfirmationData | null>(() => {
     if (stateOrder) return stateOrder;
@@ -254,6 +270,11 @@ export function OrderSuccessPage() {
           handledPaidRedirectRef.current !== nextOrder.orderNumber
         ) {
           handledPaidRedirectRef.current = nextOrder.orderNumber;
+          try {
+            window.sessionStorage.removeItem('auro_rzp_in_flight_order_v1');
+          } catch {
+            // ignore sessionStorage errors
+          }
           clearCart();
           if (user) void refreshAuth();
         }

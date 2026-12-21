@@ -32,6 +32,8 @@ import {
 import { usePageMeta } from '@/lib/usePageMeta';
 import { cacheOrderConfirmation, type OrderConfirmationData } from './OrderSuccessPage';
 
+const RZP_IN_FLIGHT_KEY = 'auro_rzp_in_flight_order_v1';
+
 interface PaymentConfig {
   razorpayEnabled: boolean;
   mode: 'test' | 'live' | 'unconfigured';
@@ -136,32 +138,39 @@ export function CheckoutPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
+    const checkAbortedRazorpayReturn = () => {
+      try {
+        const pendingOrder = window.sessionStorage.getItem(RZP_IN_FLIGHT_KEY);
+        if (!pendingOrder) return;
+        window.sessionStorage.removeItem(RZP_IN_FLIGHT_KEY);
+        setSubmitting(false);
+        setStatusLabel('');
+        const params = new URLSearchParams({ payment_cancelled: '1', order: pendingOrder });
+        navigate(`/cart?${params.toString()}`, { replace: true });
+      } catch {
+        // ignore sessionStorage access errors
+      }
+    };
+
+    checkAbortedRazorpayReturn();
+    const handlePageShow = () => checkAbortedRazorpayReturn();
+    window.addEventListener('pageshow', handlePageShow);
+    return () => window.removeEventListener('pageshow', handlePageShow);
+  }, [navigate]);
+
+  useEffect(() => {
     const paymentError = (searchParams.get('payment_error') || '').trim();
     const paymentCancelled = searchParams.get('payment_cancelled') === '1';
     const refOrder = (searchParams.get('order') || '').trim();
 
     if (!paymentError && !paymentCancelled) return;
 
-    if (paymentError) {
-      setErrorMsg(
-        refOrder
-          ? `${paymentError} (Order ${refOrder}). You can try again or choose Cash on Delivery (COD).`
-          : `${paymentError} You can try again or choose Cash on Delivery (COD).`
-      );
-    } else if (paymentCancelled) {
-      setErrorMsg(
-        refOrder
-          ? `Payment was cancelled before completion (Order ${refOrder}). You can try paying again or choose Cash on Delivery (COD).`
-          : 'Payment was cancelled before completion. You can try paying again or choose Cash on Delivery (COD).'
-      );
-    }
-
-    const next = new URLSearchParams(searchParams);
-    next.delete('payment_error');
-    next.delete('payment_cancelled');
-    next.delete('order');
-    setSearchParams(next, { replace: true });
-  }, [searchParams, setSearchParams]);
+    const params = new URLSearchParams();
+    if (paymentError) params.set('payment_error', paymentError);
+    if (paymentCancelled) params.set('payment_cancelled', '1');
+    if (refOrder) params.set('order', refOrder);
+    navigate(`/cart?${params.toString()}`, { replace: true });
+  }, [searchParams, setSearchParams, navigate]);
 
   const { allItemsHavePrice, estimatedSubtotal } = useMemo(() => {
     if (items.length === 0) {
@@ -591,9 +600,15 @@ export function CheckoutPage() {
     callbackEndpoint.searchParams.set('order', orderNumber);
     callbackEndpoint.searchParams.set('return_origin', returnOrigin);
 
-    const cancelUrl = new URL('/checkout', returnOrigin);
+    const cancelUrl = new URL('/cart', returnOrigin);
     cancelUrl.searchParams.set('payment_cancelled', '1');
     cancelUrl.searchParams.set('order', orderNumber);
+
+    try {
+      window.sessionStorage.setItem(RZP_IN_FLIGHT_KEY, orderNumber);
+    } catch {
+      // ignore sessionStorage errors
+    }
 
     const fields: Record<string, string> = {
       key_id: String(createData.keyId),
