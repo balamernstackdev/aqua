@@ -19,6 +19,7 @@ import { useAuth } from '@/context/AuthContext';
 import { getCartItemKey, useCart } from '@/context/CartContext';
 import { useToast } from '@/context/ToastContext';
 import { useWishlist } from '@/context/WishlistContext';
+import { apiFetch } from '@/lib/api';
 import { formatInr } from '@/lib/currency';
 import { usePageMeta } from '@/lib/usePageMeta';
 
@@ -41,26 +42,36 @@ export function CartPage() {
     const paymentCancelled = searchParams.get('payment_cancelled') === '1';
     const paymentError = (searchParams.get('payment_error') || '').trim();
     const orderRef = (searchParams.get('order') || '').trim();
+    const tokenParam = (searchParams.get('token') || '').trim();
 
     if (!paymentCancelled && !paymentError) return;
     if (handledPaymentReturnRef.current) return;
     handledPaymentReturnRef.current = true;
     blockPaymentBackRef.current = true;
 
+    let storedToken = '';
     try {
+      storedToken = window.sessionStorage.getItem('auro_rzp_in_flight_token_v1') || '';
       window.sessionStorage.removeItem('auro_rzp_in_flight_order_v1');
+      window.sessionStorage.removeItem('auro_rzp_in_flight_token_v1');
     } catch {
       // ignore sessionStorage errors
     }
 
     if (paymentCancelled) {
+      if (orderRef) {
+        void apiFetch('/api/orders/razorpay/cancel', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderNumber: orderRef, token: tokenParam || storedToken }),
+          keepalive: true,
+        }).catch(() => {});
+      }
       showToast({
         tone: 'info',
         placement: 'bottom-center',
         title: 'Payment cancelled',
-        description: orderRef
-          ? `Order ${orderRef} was not paid. Your cart items are still saved here.`
-          : 'Your payment was cancelled before completion. Your cart items are still saved here.',
+        description: 'Your payment was cancelled before completion. Your cart items are still saved here.',
         durationMs: 4500,
       });
     } else if (paymentError) {

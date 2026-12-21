@@ -33,6 +33,7 @@ import { usePageMeta } from '@/lib/usePageMeta';
 import { cacheOrderConfirmation, type OrderConfirmationData } from './OrderSuccessPage';
 
 const RZP_IN_FLIGHT_KEY = 'auro_rzp_in_flight_order_v1';
+const RZP_IN_FLIGHT_TOKEN_KEY = 'auro_rzp_in_flight_token_v1';
 
 interface PaymentConfig {
   razorpayEnabled: boolean;
@@ -145,10 +146,19 @@ export function CheckoutPage() {
       try {
         const pendingOrder = window.sessionStorage.getItem(RZP_IN_FLIGHT_KEY);
         if (!pendingOrder) return;
+        const pendingToken = window.sessionStorage.getItem(RZP_IN_FLIGHT_TOKEN_KEY) || '';
         window.sessionStorage.removeItem(RZP_IN_FLIGHT_KEY);
+        window.sessionStorage.removeItem(RZP_IN_FLIGHT_TOKEN_KEY);
         setSubmitting(false);
         setStatusLabel('');
+        void apiFetch('/api/orders/razorpay/cancel', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderNumber: pendingOrder, token: pendingToken }),
+          keepalive: true,
+        }).catch(() => {});
         const params = new URLSearchParams({ payment_cancelled: '1', order: pendingOrder });
+        if (pendingToken) params.set('token', pendingToken);
         navigate(`/cart?${params.toString()}`, { replace: true });
       } catch {
         // ignore sessionStorage access errors
@@ -613,9 +623,18 @@ export function CheckoutPage() {
     const cancelUrl = new URL('/cart', returnOrigin);
     cancelUrl.searchParams.set('payment_cancelled', '1');
     cancelUrl.searchParams.set('order', orderNumber);
+    if (createData.order.confirmationToken) {
+      cancelUrl.searchParams.set('token', String(createData.order.confirmationToken));
+    }
 
     try {
       window.sessionStorage.setItem(RZP_IN_FLIGHT_KEY, orderNumber);
+      if (createData.order.confirmationToken) {
+        window.sessionStorage.setItem(
+          RZP_IN_FLIGHT_TOKEN_KEY,
+          String(createData.order.confirmationToken)
+        );
+      }
     } catch {
       // ignore sessionStorage errors
     }
