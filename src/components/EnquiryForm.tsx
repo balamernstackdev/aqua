@@ -1,16 +1,34 @@
 'use client';
 
-import React, { useState } from 'react';
-import { CheckCircle2, AlertCircle, Send, MessageCircle } from 'lucide-react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  FolderOpen,
+  MessageCircle,
+  Search,
+  Send,
+  X,
+} from 'lucide-react';
+import { useCatalogue } from '@/context/CatalogueContext';
 import { apiFetch } from '@/lib/api';
 import { getWhatsAppHref, INTENDED_USE_OPTIONS } from '@/lib/config';
+import { formatInr } from '@/lib/currency';
+import { matchesProductQuery } from '@/lib/search';
+import type { ProductCardItem } from '@/lib/types';
+
+interface SelectedProductRef {
+  id?: number;
+  slug?: string;
+  name: string;
+  categoryName?: string;
+  brandName?: string;
+  modelNumber?: string | null;
+}
 
 interface EnquiryFormProps {
-  selectedProduct?: {
-    id?: number;
-    slug?: string;
-    name: string;
-  } | null;
+  selectedProduct?: SelectedProductRef | null;
   compact?: boolean;
   sourcePage?: string;
   heading?: string;
@@ -33,6 +51,8 @@ export function EnquiryForm({
   heading = 'Get Product Guidance',
   subheading = 'Share your water requirement and our team will help you compare suitable systems or spares.',
 }: EnquiryFormProps) {
+  const { categories, products, loading: catalogueLoading } = useCatalogue();
+
   const [form, setForm] = useState<FormState>({
     name: '',
     mobileNumber: '',
@@ -41,10 +61,83 @@ export function EnquiryForm({
     productName: selectedProduct?.name || '',
     message: '',
   });
+  const [pickedProduct, setPickedProduct] = useState<SelectedProductRef | null>(selectedProduct);
+  const [selectedCategorySlug, setSelectedCategorySlug] = useState<string>('');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const pickerRef = useRef<HTMLDivElement>(null);
+
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [serverMessage, setServerMessage] = useState<string>('');
   const [enquiryRef, setEnquiryRef] = useState<number | null>(null);
+
+  const deferredProductQuery = useDeferredValue(form.productName.trim());
+
+  useEffect(() => {
+    function handleOutsideClick(e: MouseEvent) {
+      if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) {
+        setPickerOpen(false);
+        setActiveIndex(-1);
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  const filteredProducts = useMemo(() => {
+    let list = products;
+    if (selectedCategorySlug) {
+      list = list.filter((p) => p.category.slug === selectedCategorySlug);
+    }
+
+    const q =
+      pickedProduct && form.productName.trim() === pickedProduct.name
+        ? ''
+        : deferredProductQuery;
+
+    if (q) {
+      const lowerQ = q.toLowerCase();
+      list = list
+        .filter((p) => matchesProductQuery(p, q))
+        .sort((a, b) => {
+          const aPrefix = a.name.toLowerCase().startsWith(lowerQ) ? 0 : 1;
+          const bPrefix = b.name.toLowerCase().startsWith(lowerQ) ? 0 : 1;
+          if (aPrefix !== bPrefix) return aPrefix - bPrefix;
+          if (a.isFeatured !== b.isFeatured) return a.isFeatured ? -1 : 1;
+          return a.name.localeCompare(b.name);
+        });
+    } else {
+      list = [...list].sort((a, b) => {
+        if (a.isFeatured !== b.isFeatured) return a.isFeatured ? -1 : 1;
+        return a.name.localeCompare(b.name);
+      });
+    }
+
+    return list;
+  }, [products, selectedCategorySlug, deferredProductQuery, pickedProduct, form.productName]);
+
+  const visibleProducts = useMemo(() => filteredProducts.slice(0, 30), [filteredProducts]);
+
+  function handleSelectProduct(product: ProductCardItem) {
+    setPickedProduct({
+      id: product.id,
+      slug: product.slug,
+      name: product.name,
+      categoryName: product.category.name,
+      brandName: product.brand.name,
+      modelNumber: product.modelNumber,
+    });
+    setForm((prev) => ({ ...prev, productName: product.name }));
+    setPickerOpen(false);
+    setActiveIndex(-1);
+  }
+
+  function handleClearProduct() {
+    setPickedProduct(null);
+    setForm((prev) => ({ ...prev, productName: '' }));
+    setActiveIndex(-1);
+  }
 
   function validateClient(): Record<string, string> {
     const errors: Record<string, string> = {};
@@ -81,6 +174,8 @@ export function EnquiryForm({
     setStatus('submitting');
     setServerMessage('');
 
+    const activeProduct = pickedProduct;
+
     try {
       const response = await apiFetch('/api/enquiries', {
         method: 'POST',
@@ -90,9 +185,9 @@ export function EnquiryForm({
           mobileNumber: form.mobileNumber.trim(),
           cityArea: form.cityArea.trim(),
           intendedUse: form.intendedUse,
-          productId: selectedProduct?.id ?? null,
-          productSlug: selectedProduct?.slug ?? null,
-          productName: form.productName.trim() || selectedProduct?.name || null,
+          productId: activeProduct?.id ?? null,
+          productSlug: activeProduct?.slug ?? null,
+          productName: form.productName.trim() || activeProduct?.name || null,
           message: form.message.trim(),
           sourcePage,
         }),
@@ -114,6 +209,9 @@ export function EnquiryForm({
       setServerMessage(
         data.message || 'Your enquiry has been saved. The Auro Water team will follow up shortly.'
       );
+      setPickedProduct(selectedProduct);
+      setSelectedCategorySlug('');
+      setPickerOpen(false);
       setForm({
         name: '',
         mobileNumber: '',
@@ -130,9 +228,10 @@ export function EnquiryForm({
     }
   }
 
+  const activeWhatsappProduct = pickedProduct?.name || form.productName.trim();
   const whatsappHref = getWhatsAppHref(
-    selectedProduct?.name
-      ? `Hello Auro Water, I would like details about: ${selectedProduct.name}`
+    activeWhatsappProduct
+      ? `Hello Auro Water, I would like details about: ${activeWhatsappProduct}`
       : 'Hello Auro Water, I would like product guidance.'
   );
 
@@ -275,19 +374,227 @@ export function EnquiryForm({
           </div>
         </div>
 
-        <div>
-          <label htmlFor={`enq-product-${sourcePage}`} className="block text-xs font-semibold text-slate-700">
-            Selected Product <span className="font-normal text-[#8B8B8B]">(Optional)</span>
-          </label>
-          <input
-            id={`enq-product-${sourcePage}`}
-            name="productName"
-            type="text"
-            value={form.productName}
-            onChange={(e) => setForm({ ...form, productName: e.target.value })}
-            placeholder="Product name, model, or capacity (e.g. 250 LPH RO Plant)"
-            className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0369A1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
-          />
+        <div ref={pickerRef} className="relative">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor={`enq-product-${sourcePage}`} className="block text-xs font-semibold text-slate-700">
+              Selected Product <span className="font-normal text-[#8B8B8B]">(Optional)</span>
+            </label>
+            <span className="text-[11px] text-slate-500">
+              Filter by category or search product name
+            </span>
+          </div>
+
+          <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
+            <div className="relative sm:w-52 sm:shrink-0">
+              <FolderOpen
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0369A1]"
+                aria-hidden="true"
+              />
+              <select
+                aria-label="Filter product by category"
+                value={selectedCategorySlug}
+                onChange={(e) => {
+                  setSelectedCategorySlug(e.target.value);
+                  setPickerOpen(true);
+                  setActiveIndex(-1);
+                }}
+                onFocus={() => setPickerOpen(true)}
+                className="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
+              >
+                <option value="">All Categories</option>
+                {categories.map((cat) => (
+                  <option key={cat.slug} value={cat.slug}>
+                    {cat.name} ({cat.productCount})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="relative flex-1">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                id={`enq-product-${sourcePage}`}
+                name="productName"
+                type="text"
+                role="combobox"
+                aria-expanded={pickerOpen}
+                aria-autocomplete="list"
+                aria-controls={`enq-product-list-${sourcePage}`}
+                value={form.productName}
+                onFocus={() => setPickerOpen(true)}
+                onChange={(e) => {
+                  const nextVal = e.target.value;
+                  setForm((prev) => ({ ...prev, productName: nextVal }));
+                  if (pickedProduct && nextVal !== pickedProduct.name) {
+                    setPickedProduct(null);
+                  }
+                  setPickerOpen(true);
+                  setActiveIndex(-1);
+                }}
+                onKeyDown={(e) => {
+                  if (!pickerOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+                    setPickerOpen(true);
+                    return;
+                  }
+                  if (!pickerOpen || visibleProducts.length === 0) {
+                    if (e.key === 'Escape') setPickerOpen(false);
+                    return;
+                  }
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setActiveIndex((prev) => (prev + 1) % visibleProducts.length);
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setActiveIndex((prev) => (prev <= 0 ? visibleProducts.length - 1 : prev - 1));
+                  } else if (e.key === 'Enter' && activeIndex >= 0 && visibleProducts[activeIndex]) {
+                    e.preventDefault();
+                    handleSelectProduct(visibleProducts[activeIndex]);
+                  } else if (e.key === 'Escape') {
+                    setPickerOpen(false);
+                    setActiveIndex(-1);
+                  }
+                }}
+                placeholder="Search product name, model, or capacity (e.g. 250 LPH RO Plant)"
+                className="block w-full rounded-lg border border-slate-300 bg-slate-50/70 py-2.5 pl-9 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0369A1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
+              />
+              {(form.productName || pickedProduct) && (
+                <button
+                  type="button"
+                  onClick={handleClearProduct}
+                  aria-label="Clear selected product"
+                  title="Clear product"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-700"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {pickedProduct && (
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#0369A1]/25 bg-[#F0F9FF] px-3 py-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#0369A1] px-2 py-0.5 text-[10px] font-semibold text-white">
+                  <Check className="h-3 w-3" aria-hidden="true" />
+                  Selected
+                </span>
+                {pickedProduct.categoryName && (
+                  <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0369A1] ring-1 ring-[#0369A1]/20">
+                    {pickedProduct.categoryName}
+                  </span>
+                )}
+                <span className="truncate font-semibold text-slate-800">{pickedProduct.name}</span>
+                {pickedProduct.brandName && (
+                  <span className="text-slate-500">• {pickedProduct.brandName}</span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={handleClearProduct}
+                className="shrink-0 font-semibold text-[#0369A1] hover:underline"
+              >
+                Change
+              </button>
+            </div>
+          )}
+
+          {pickerOpen && (
+            <div
+              id={`enq-product-list-${sourcePage}`}
+              role="listbox"
+              aria-label="Matching catalogue products"
+              className="mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg"
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/90 px-3 py-2 text-[11px] text-slate-600">
+                <span>
+                  {catalogueLoading && products.length === 0
+                    ? 'Loading catalogue products...'
+                    : `${filteredProducts.length} ${filteredProducts.length === 1 ? 'product' : 'products'} found${
+                        selectedCategorySlug
+                          ? ` in ${categories.find((c) => c.slug === selectedCategorySlug)?.name || 'category'}`
+                          : ''
+                      }`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPickerOpen(false)}
+                  className="font-semibold text-slate-500 hover:text-slate-800"
+                >
+                  Close
+                </button>
+              </div>
+
+              {visibleProducts.length === 0 ? (
+                <div className="px-4 py-4 text-xs text-slate-500">
+                  {catalogueLoading && products.length === 0
+                    ? 'Loading products...'
+                    : 'No matching catalogue product found. You can still submit your typed product name directly to our team.'}
+                </div>
+              ) : (
+                <ul className="max-h-64 divide-y divide-slate-100 overflow-y-auto">
+                  {visibleProducts.map((product, idx) => {
+                    const isSelected = pickedProduct?.slug === product.slug;
+                    const isHighlighted = idx === activeIndex;
+                    const priceValue = product.unitPrice ?? product.minVariantPrice;
+
+                    return (
+                      <li key={product.slug}>
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => handleSelectProduct(product)}
+                          className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors ${
+                            isHighlighted
+                              ? 'bg-[#E0F2FE]/70'
+                              : isSelected
+                                ? 'bg-[#F0F9FF]'
+                                : 'hover:bg-slate-50'
+                          }`}
+                        >
+                          <img
+                            src={product.primaryImage?.url || '/images/cat-domestic.webp'}
+                            alt={product.primaryImage?.alt || product.name}
+                            className="h-10 w-10 shrink-0 rounded-lg border border-slate-100 bg-white object-contain p-1"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="inline-flex rounded-full bg-[#E0F2FE] px-2 py-0.5 text-[10px] font-semibold text-[#0369A1]">
+                                {product.category.name}
+                              </span>
+                              <span className="text-[11px] font-medium text-slate-500">
+                                {product.brand.name}
+                                {product.modelNumber ? ` • ${product.modelNumber}` : ''}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 truncate text-xs font-bold text-slate-900 sm:text-sm">
+                              {product.name}
+                            </p>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <p className="text-xs font-bold text-[#172338]">
+                              {priceValue != null ? formatInr(priceValue) : 'Enquire'}
+                            </p>
+                            <span className="text-[10px] font-semibold text-[#0369A1]">
+                              {isSelected ? 'Selected' : 'Select'}
+                            </span>
+                          </div>
+                        </button>
+                      </li>
+                    );
+                  })}
+                  {filteredProducts.length > visibleProducts.length && (
+                    <li className="bg-slate-50 px-3 py-2 text-center text-[11px] text-slate-500">
+                      Showing top {visibleProducts.length} of {filteredProducts.length} matches — type more characters to narrow down.
+                    </li>
+                  )}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
 
         <div>

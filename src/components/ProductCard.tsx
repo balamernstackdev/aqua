@@ -99,7 +99,7 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
         </div>
 
         {product.shortDescription && (
-          <p className="mt-1.5 hidden line-clamp-2 text-xs leading-relaxed text-slate-600 sm:block">
+          <p className="mt-1.5 hidden text-xs leading-relaxed text-slate-600 sm:line-clamp-1">
             {product.shortDescription}
           </p>
         )}

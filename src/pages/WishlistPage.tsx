@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Heart, LogIn, ShoppingCart, Trash2 } from 'lucid
 import { BrandLoader } from '@/components/BrandLoader';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
+import { useToast } from '@/context/ToastContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { formatInr } from '@/lib/currency';
 import { usePageMeta } from '@/lib/usePageMeta';
@@ -19,12 +20,39 @@ export function WishlistPage() {
   const { user, loading: authLoading } = useAuth();
   const { items: wishlistItems, removeFromWishlist, clearWishlist } = useWishlist();
   const { addItem } = useCart();
+  const { showToast } = useToast();
 
   function moveAllToCart() {
+    const count = wishlistItems.length;
+    if (count === 0) return;
+    let movedCount = 0;
     for (const item of wishlistItems) {
-      addItem(item, 1);
+      if (addItem(item, 1)) {
+        removeFromWishlist(item.slug);
+        movedCount += 1;
+      }
     }
-    clearWishlist();
+    if (movedCount === 0) {
+      showToast({
+        tone: 'error',
+        placement: 'bottom-right',
+        title: 'Unable to move items to cart',
+        description: 'Could not save wishlist items to your cart. Please try again.',
+        durationMs: 5000,
+      });
+      return;
+    }
+    showToast({
+      tone: 'cart',
+      placement: 'bottom-right',
+      title: 'Added to cart',
+      description: `${movedCount} ${movedCount === 1 ? 'item' : 'items'} moved from wishlist`,
+      imageUrl: wishlistItems[0].imageUrl,
+      imageAlt: wishlistItems[0].imageAlt,
+      actionLabel: 'View Cart',
+      actionTo: '/cart',
+      durationMs: 5000,
+    });
   }
 
   if (authLoading) {
@@ -115,7 +143,15 @@ export function WishlistPage() {
               </button>
               <button
                 type="button"
-                onClick={clearWishlist}
+                onClick={() => {
+                  const count = wishlistItems.length;
+                  clearWishlist();
+                  showToast({
+                    tone: 'info',
+                    title: 'Wishlist cleared',
+                    description: `${count} saved ${count === 1 ? 'item' : 'items'} removed`,
+                  });
+                }}
                 className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 hover:border-[#FF4208]/40 hover:text-[#FF4208]"
               >
                 Clear wishlist
@@ -202,8 +238,29 @@ export function WishlistPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    addItem(item, 1);
-                    removeFromWishlist(item.slug);
+                    const ok = addItem(item, 1);
+                    if (ok) {
+                      removeFromWishlist(item.slug);
+                      showToast({
+                        tone: 'cart',
+                        placement: 'bottom-right',
+                        title: 'Added to cart',
+                        description: item.name,
+                        imageUrl: item.imageUrl,
+                        imageAlt: item.imageAlt,
+                        actionLabel: 'View Cart',
+                        actionTo: '/cart',
+                        durationMs: 5000,
+                      });
+                    } else {
+                      showToast({
+                        tone: 'error',
+                        placement: 'bottom-right',
+                        title: 'Unable to add to cart',
+                        description: 'Could not save this item to your cart. Please try again.',
+                        durationMs: 5000,
+                      });
+                    }
                   }}
                   className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0369A1] px-3 py-2.5 text-xs font-semibold text-white hover:bg-[#075985]"
                 >
@@ -212,7 +269,14 @@ export function WishlistPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => removeFromWishlist(item.slug)}
+                  onClick={() => {
+                    removeFromWishlist(item.slug);
+                    showToast({
+                      tone: 'info',
+                      title: 'Removed from wishlist',
+                      description: item.name,
+                    });
+                  }}
                   aria-label={`Remove ${item.name} from wishlist`}
                   title="Remove from Wishlist"
                   className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-400 transition-colors hover:border-[#FF4208]/40 hover:bg-orange-50 hover:text-[#FF4208]"

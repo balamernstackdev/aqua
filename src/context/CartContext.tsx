@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 
 export interface CartItem {
@@ -41,6 +41,7 @@ const CartContext = createContext<CartContextValue | null>(null);
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const { user, loading: authLoading } = useAuth();
   const [items, setItems] = useState<CartItem[]>([]);
+  const itemsRef = useRef<CartItem[]>([]);
   const [hydratedKey, setHydratedKey] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
@@ -48,8 +49,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const storageKey = user ? `${STORAGE_KEY_PREFIX}${user.id}` : null;
 
   useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
+  useEffect(() => {
     if (authLoading) return;
     if (!storageKey) {
+      itemsRef.current = [];
       setItems([]);
       setHydratedKey(null);
       setStorageError(null);
@@ -61,12 +67,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const saved = window.localStorage.getItem(storageKey);
       if (saved) {
         const parsed = JSON.parse(saved);
-        setItems(Array.isArray(parsed) ? parsed : []);
+        const loaded = Array.isArray(parsed) ? parsed : [];
+        itemsRef.current = loaded;
+        setItems(loaded);
       } else {
+        itemsRef.current = [];
         setItems([]);
       }
       setStorageError(null);
     } catch {
+      itemsRef.current = [];
       setItems([]);
       setStorageError('Unable to read saved cart items from browser storage.');
     } finally {
@@ -80,35 +90,51 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     try {
       window.localStorage.setItem(storageKey, JSON.stringify(items));
     } catch {
-      // ignore storage errors
+      setStorageError('Unable to save cart changes in browser storage.');
     }
   }, [items, storageKey, hydratedKey]);
 
   const addItem = useCallback(
     (item: Omit<CartItem, 'quantity'>, quantity = 1) => {
-      if (!user) return false;
+      if (!user || !storageKey) return false;
+      if (!item.slug || !item.name) {
+        setStorageError('Product details are incomplete. Please refresh and try again.');
+        return false;
+      }
+
       const qty = Math.max(1, Math.min(500, quantity));
       const key = getCartItemKey(item);
       const normalizedItem: CartItem = { ...item, cartKey: key, quantity: qty };
 
-      setItems((prev) => {
-        const existing = prev.find((i) => getCartItemKey(i) === key);
-        if (existing) {
-          return prev.map((i) =>
+      const prev = itemsRef.current;
+      const existing = prev.find((i) => getCartItemKey(i) === key);
+      const nextItems = existing
+        ? prev.map((i) =>
             getCartItemKey(i) === key ? { ...i, quantity: Math.min(500, i.quantity + qty) } : i
-          );
-        }
-        return [...prev, normalizedItem];
-      });
+          )
+        : [...prev, normalizedItem];
+
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(nextItems));
+      } catch {
+        setStorageError('Unable to save item to cart in browser storage.');
+        return false;
+      }
+
+      itemsRef.current = nextItems;
+      setItems(nextItems);
+      setStorageError(null);
       return true;
     },
-    [user]
+    [user, storageKey]
   );
 
   const removeItem = useCallback((cartKeyOrSlug: string) => {
-    setItems((prev) =>
-      prev.filter((i) => getCartItemKey(i) !== cartKeyOrSlug && i.slug !== cartKeyOrSlug)
-    );
+    setItems((prev) => {
+      const next = prev.filter((i) => getCartItemKey(i) !== cartKeyOrSlug && i.slug !== cartKeyOrSlug);
+      itemsRef.current = next;
+      return next;
+    });
   }, []);
 
   const updateQuantity = useCallback(
@@ -118,18 +144,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       const qty = Math.min(500, quantity);
-      setItems((prev) =>
-        prev.map((i) =>
+      setItems((prev) => {
+        const next = prev.map((i) =>
           getCartItemKey(i) === cartKeyOrSlug || i.slug === cartKeyOrSlug
             ? { ...i, quantity: qty }
             : i
-        )
-      );
+        );
+        itemsRef.current = next;
+        return next;
+      });
     },
     [removeItem]
   );
 
   const clearCart = useCallback(() => {
+    itemsRef.current = [];
     setItems([]);
   }, []);
 

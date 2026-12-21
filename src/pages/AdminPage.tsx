@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
+  ArrowLeft,
   Boxes,
   CheckCircle2,
   ChevronLeft,
@@ -21,12 +22,17 @@ import {
   Sparkles,
   Tag,
   Trash2,
+  Truck,
   X,
   ZoomIn,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCatalogue } from '@/context/CatalogueContext';
 import { apiFetch, apiUrl } from '@/lib/api';
+import {
+  invalidateAdminProductCache,
+  prefetchAdminProductCached,
+} from '@/lib/adminCache';
 import { siteConfig } from '@/lib/config';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { BrandLoader } from '@/components/BrandLoader';
@@ -41,6 +47,7 @@ import { AdminVariantsPanel, type VariantSavePayload } from '@/components/admin/
 import { AdminOrdersPanel } from '@/components/admin/AdminOrdersPanel';
 import { AdminEnquiriesPanel } from '@/components/admin/AdminEnquiriesPanel';
 import { AdminCustomersPanel } from '@/components/admin/AdminCustomersPanel';
+import type { CustomerUpdatePayload } from '@/components/admin/AdminCustomerEditModal';
 import {
   AdminBrandsPanel,
   AdminCategoriesPanel,
@@ -66,46 +73,6 @@ import {
 } from '@/components/admin/types';
 
 type AdminProductRowData = AdminProductRowItem;
-
-interface VariantDraft {
-  id?: number;
-  sku: string;
-  variantName: string;
-  attrRows: Array<{ key: string; value: string }>;
-  unitPrice: string;
-  availabilityStatus: 'in_stock' | 'made_to_order' | 'enquire' | 'out_of_stock';
-  stockQuantity: string;
-  isDefault: boolean;
-  isActive: boolean;
-}
-
-interface ProductFormState {
-  id?: number;
-  name: string;
-  slug: string;
-  sku: string;
-  modelNumber: string;
-  categoryId: number;
-  brandId: number;
-  shortDescription: string;
-  description: string;
-  useCasesText: string;
-  availabilityStatus: 'in_stock' | 'made_to_order' | 'enquire' | 'out_of_stock';
-  unitPrice: string;
-  warrantyDetails: string;
-  serviceDetails: string;
-  isFeatured: boolean;
-  isActive: boolean;
-  metaTitle: string;
-  metaDescription: string;
-  faqItems: Array<{ question: string; answer: string }>;
-  geoSummary: string;
-  geoRegions: string;
-  geoKeyFacts: string[];
-  images: Array<{ url: string; alt: string; isPrimary: boolean }>;
-  specifications: Array<{ group: string; key: string; value: string }>;
-  variants: VariantDraft[];
-}
 
 interface AdminProductViewDetail {
   id: number;
@@ -139,61 +106,6 @@ interface AdminProductViewDetail {
   }>;
 }
 
-function mapAdminProductToForm(product: any): ProductFormState {
-  return {
-    id: product.id,
-    name: product.name || '',
-    slug: product.slug || '',
-    sku: product.sku || '',
-    modelNumber: product.modelNumber || '',
-    categoryId: product.categoryId,
-    brandId: product.brandId,
-    shortDescription: product.shortDescription || '',
-    description: product.description || '',
-    useCasesText: (product.useCases || []).join(', '),
-    availabilityStatus: product.availabilityStatus || 'in_stock',
-    unitPrice: product.unitPrice != null ? String(product.unitPrice) : '',
-    warrantyDetails: product.warrantyDetails || '',
-    serviceDetails: product.serviceDetails || '',
-    isFeatured: Boolean(product.isFeatured),
-    isActive: Boolean(product.isActive),
-    metaTitle: product.metaTitle || '',
-    metaDescription: product.metaDescription || '',
-    faqItems: Array.isArray(product.faqItems) ? product.faqItems : [],
-    geoSummary: product.geoSummary || '',
-    geoRegions: product.geoRegions || '',
-    geoKeyFacts: Array.isArray(product.geoKeyFacts) ? product.geoKeyFacts : [],
-    images:
-      Array.isArray(product.images) && product.images.length > 0
-        ? product.images
-        : [{ url: '', alt: '', isPrimary: true }],
-    specifications: Array.isArray(product.specifications) ? product.specifications : [],
-    variants: Array.isArray(product.variants)
-      ? product.variants.map((v: {
-        id: number;
-        sku: string | null;
-        variantName: string | null;
-        attributes: Record<string, string>;
-        unitPrice: number | null;
-        availabilityStatus: VariantDraft['availabilityStatus'];
-        stockQuantity: number | null;
-        isDefault: boolean;
-        isActive: boolean;
-      }) => ({
-        id: v.id,
-        sku: v.sku || '',
-        variantName: v.variantName || '',
-        attrRows: Object.entries(v.attributes || {}).map(([key, value]) => ({ key, value })),
-        unitPrice: v.unitPrice != null ? String(v.unitPrice) : '',
-        availabilityStatus: v.availabilityStatus || 'in_stock',
-        stockQuantity: v.stockQuantity != null ? String(v.stockQuantity) : '',
-        isDefault: Boolean(v.isDefault),
-        isActive: v.isActive !== false,
-      }))
-      : [],
-  };
-}
-
 export function AdminPage() {
   usePageMeta('Admin Dashboard', 'Manage Auro Water products, categories, brands, orders, and enquiries.', '/admin', {
     noIndex: true,
@@ -201,6 +113,7 @@ export function AdminPage() {
 
   const navigate = useNavigate();
   const { section } = useParams<{ section?: string }>();
+  const [searchParams] = useSearchParams();
   const { user, isAdmin, loading: authLoading, signOut } = useAuth();
   const { invalidateCache: invalidateStorefrontCache } = useCatalogue();
 
@@ -210,9 +123,6 @@ export function AdminPage() {
 
   const toastTimerRef = useRef<number | null>(null);
   const overviewDirtyRef = useRef(false);
-  const adminProductCacheRef = useRef<Map<number, any>>(new Map());
-  const inflightProductReqRef = useRef<Map<number, Promise<any | null>>>(new Map());
-  const editRequestSeqRef = useRef(0);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -253,13 +163,6 @@ export function AdminPage() {
   const [variantTotalPages, setVariantTotalPages] = useState(1);
   const [variantTotal, setVariantTotal] = useState(0);
   const [variantLoading, setVariantLoading] = useState(false);
-  const [viewedProduct, setViewedProduct] = useState<AdminProductRowData | null>(null);
-
-  // Product Editor modal state
-  const [editorOpen, setEditorOpen] = useState(false);
-  const [editorSection, setEditorSection] = useState<EditorSection>('basic');
-  const [editorSaving, setEditorSaving] = useState(false);
-  const [productForm, setProductForm] = useState<ProductFormState | null>(null);
 
   // Category & Brand modals
   const [catForm, setCatForm] = useState<CategoryFormDraft | null>(null);
@@ -272,6 +175,14 @@ export function AdminPage() {
   const [orderStatusFilter, setOrderStatusFilter] = useState('');
   const [orderPaymentFilter, setOrderPaymentFilter] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<AdminOrderDetail | null>(null);
+  const [dispatchForm, setDispatchForm] = useState({
+    orderStatus: 'placed',
+    paymentStatus: 'pending',
+    courierName: '',
+    trackingNumber: '',
+    dispatchNotes: '',
+  });
+  const [dispatchSaving, setDispatchSaving] = useState(false);
   const [previewOrderImage, setPreviewOrderImage] = useState<{
     url: string;
     alt: string;
@@ -286,6 +197,10 @@ export function AdminPage() {
   const [debouncedUserSearch, setDebouncedUserSearch] = useState('');
   const [userRoleFilter, setUserRoleFilter] = useState('');
   const [userAccountTypeFilter, setUserAccountTypeFilter] = useState('');
+  const [userPage, setUserPage] = useState(1);
+  const [userTotalPages, setUserTotalPages] = useState(1);
+  const [userTotal, setUserTotal] = useState(0);
+  const [userLoading, setUserLoading] = useState(false);
   const [seoSearch, setSeoSearch] = useState('');
   const [seoGenerating, setSeoGenerating] = useState(false);
 
@@ -366,7 +281,7 @@ export function AdminPage() {
   const markCatalogueChanged = useCallback(
     (productId?: number) => {
       invalidateStorefrontCache();
-      if (productId) adminProductCacheRef.current.delete(productId);
+      if (productId) invalidateAdminProductCache(productId);
       if (tabRef.current === 'overview') {
         void loadOverview(chartDays, { silent: true });
       } else {
@@ -441,7 +356,7 @@ export function AdminPage() {
           notify('err', data.error || 'Failed to generate SEO, AEO & GEO metadata.');
           return;
         }
-        adminProductCacheRef.current.clear();
+        invalidateAdminProductCache();
         invalidateStorefrontCache();
         await Promise.all([loadOverview(chartDays, { silent: true }), loadProducts({ silent: true })]);
         notify(
@@ -511,16 +426,26 @@ export function AdminPage() {
   }, []);
 
   const loadUsers = useCallback(async () => {
-    const params = new URLSearchParams();
-    if (debouncedUserSearch.trim()) params.set('q', debouncedUserSearch.trim());
-    if (userRoleFilter) params.set('role', userRoleFilter);
-    if (userAccountTypeFilter) params.set('accountType', userAccountTypeFilter);
-    const res = await apiFetch(`/api/admin/users?${params.toString()}`, { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
-      setUsersList(data.items || []);
+    setUserLoading(true);
+    try {
+      const params = new URLSearchParams({
+        page: String(userPage),
+        limit: '20',
+      });
+      if (debouncedUserSearch.trim()) params.set('q', debouncedUserSearch.trim());
+      if (userRoleFilter) params.set('role', userRoleFilter);
+      if (userAccountTypeFilter) params.set('accountType', userAccountTypeFilter);
+      const res = await apiFetch(`/api/admin/users?${params.toString()}`, { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        setUsersList(data.items || []);
+        setUserTotalPages(data.pagination?.totalPages || 1);
+        setUserTotal(data.pagination?.total ?? (data.items?.length || 0));
+      }
+    } finally {
+      setUserLoading(false);
     }
-  }, [debouncedUserSearch, userRoleFilter, userAccountTypeFilter]);
+  }, [userPage, debouncedUserSearch, userRoleFilter, userAccountTypeFilter]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -547,222 +472,52 @@ export function AdminPage() {
     if (tab === 'users') void loadUsers();
   }, [isAdmin, tab, chartDays, loadOverview, loadProducts, loadVariants, loadOrders, loadEnquiries, loadUsers]);
 
-  // Open New Product modal
+  // Navigate to dedicated Create Product page
   const openCreateProduct = useCallback(() => {
-    setProductForm({
-      name: '',
-      slug: '',
-      sku: '',
-      modelNumber: '',
-      categoryId: categories[0]?.id || 1,
-      brandId: brands[0]?.id || 1,
-      shortDescription: '',
-      description: '',
-      useCasesText: '',
-      availabilityStatus: 'in_stock',
-      unitPrice: '',
-      warrantyDetails: '',
-      serviceDetails: '',
-      isFeatured: false,
-      isActive: true,
-      metaTitle: '',
-      metaDescription: '',
-      faqItems: [],
-      geoSummary: '',
-      geoRegions: '',
-      geoKeyFacts: [],
-      images: [{ url: '/images/cat-domestic.webp', alt: '', isPrimary: true }],
-      specifications: [],
-      variants: [],
-    });
-    setEditorSection('basic');
-    setEditorOpen(true);
-  }, [categories, brands]);
+    navigate('/admin/products/new');
+  }, [navigate]);
 
-  const fetchAdminProductDetail = useCallback(async (productId: number) => {
-    const cached = adminProductCacheRef.current.get(productId);
-    if (cached) return cached;
-
-    const existing = inflightProductReqRef.current.get(productId);
-    if (existing) return existing;
-
-    const reqPromise = apiFetch(`/api/admin/products/${productId}`, { cache: 'no-store' })
-      .then(async (res) => {
-        if (!res.ok) return null;
-        const data = await res.json();
-        if (data?.product) {
-          adminProductCacheRef.current.set(productId, data.product);
-          return data.product;
-        }
-        return null;
-      })
-      .catch(() => null)
-      .finally(() => {
-        inflightProductReqRef.current.delete(productId);
-      });
-
-    inflightProductReqRef.current.set(productId, reqPromise);
-    return reqPromise;
+  const prefetchAdminProduct = useCallback((productId: number) => {
+    prefetchAdminProductCached(productId);
   }, []);
 
-  const prefetchAdminProduct = useCallback(
-    (productId: number) => {
-      if (adminProductCacheRef.current.has(productId) || inflightProductReqRef.current.has(productId)) {
-        return;
-      }
-      void fetchAdminProductDetail(productId);
-    },
-    [fetchAdminProductDetail]
-  );
-
-  const openViewProduct = useCallback(
-    (productId: number) => {
-      const match = products.find((p) => p.id === productId);
-      if (match) {
-        setViewedProduct(match);
-        void prefetchAdminProduct(productId);
-      }
-    },
-    [products, prefetchAdminProduct]
-  );
-
-  // Open Edit Product modal
+  // Navigate to dedicated Edit Product page
   const openEditProduct = useCallback(
-    async (productId: number, initialSection: EditorSection = 'basic') => {
-      const reqId = ++editRequestSeqRef.current;
-      const cached = adminProductCacheRef.current.get(productId);
-      if (cached) {
-        setProductForm(mapAdminProductToForm(cached));
-        setEditorSection(initialSection);
-        setEditorOpen(true);
-        return;
-      }
-
-      const product = await fetchAdminProductDetail(productId);
-      if (editRequestSeqRef.current !== reqId) return;
-      if (!product) {
-        notify('err', 'Failed to load product details.');
-        return;
-      }
-      setProductForm(mapAdminProductToForm(product));
-      setEditorSection(initialSection);
-      setEditorOpen(true);
+    (productId: number, initialSection: EditorSection = 'basic') => {
+      const qs =
+        initialSection && initialSection !== 'basic'
+          ? `?section=${encodeURIComponent(initialSection)}`
+          : '';
+      navigate(`/admin/products/${productId}/edit${qs}`);
     },
-    [fetchAdminProductDetail, notify]
+    [navigate]
   );
 
-  async function saveProductForm(e: React.FormEvent) {
-    e.preventDefault();
-    if (!productForm) return;
-    setEditorSaving(true);
-    try {
-      const payload = {
-        name: productForm.name,
-        slug: productForm.slug,
-        sku: productForm.sku || null,
-        modelNumber: productForm.modelNumber || null,
-        categoryId: Number(productForm.categoryId),
-        brandId: Number(productForm.brandId),
-        shortDescription: productForm.shortDescription || null,
-        description: productForm.description || null,
-        useCases: productForm.useCasesText
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean),
-        availabilityStatus: productForm.availabilityStatus,
-        unitPrice: productForm.unitPrice.trim() !== '' ? Number(productForm.unitPrice) : null,
-        warrantyDetails: productForm.warrantyDetails || null,
-        serviceDetails: productForm.serviceDetails || null,
-        isFeatured: productForm.isFeatured,
-        isActive: productForm.isActive,
-        metaTitle: productForm.metaTitle || null,
-        metaDescription: productForm.metaDescription || null,
-        faqItems: productForm.faqItems.filter((f) => f.question.trim() && f.answer.trim()),
-        geoSummary: productForm.geoSummary || null,
-        geoRegions: productForm.geoRegions || null,
-        geoKeyFacts: productForm.geoKeyFacts.map((f) => f.trim()).filter(Boolean),
-        images: productForm.images.filter((img) => img.url.trim()),
-        specifications: productForm.specifications.filter((sp) => sp.key.trim() && sp.value.trim()),
-        variants: productForm.variants.map((v, idx) => {
-          const attributes: Record<string, string> = {};
-          for (const row of v.attrRows) {
-            if (row.key.trim() && row.value.trim()) {
-              attributes[row.key.trim()] = row.value.trim();
-            }
-          }
-          return {
-            id: v.id,
-            sku: v.sku.trim() || null,
-            variantName: v.variantName.trim() || null,
-            attributes,
-            unitPrice: v.unitPrice.trim() !== '' ? Number(v.unitPrice) : null,
-            availabilityStatus: v.availabilityStatus,
-            stockQuantity: v.stockQuantity.trim() !== '' ? Number(v.stockQuantity) : null,
-            isDefault: v.isDefault,
-            isActive: v.isActive,
-            displayOrder: idx,
-          };
-        }),
-      };
+  // Sync URL query params (?q=... and legacy ?edit=<id>&section=...)
+  useEffect(() => {
+    if (!isAdmin) return;
+    const qParam = searchParams.get('q');
+    const editParam = searchParams.get('edit');
+    const secParam = searchParams.get('section');
 
-      const editedId = productForm.id;
-      const url = editedId ? `/api/admin/products/${editedId}` : '/api/admin/products';
-      const method = editedId ? 'PATCH' : 'POST';
-
-      const res = await apiFetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        notify('err', data.error || 'Could not save product.');
-        return;
-      }
-
-      const savedCat = categories.find((c) => c.id === payload.categoryId);
-      const savedBrand = brands.find((b) => b.id === payload.brandId);
-      const primaryImg =
-        payload.images.find((i) => i.isPrimary)?.url || payload.images[0]?.url || null;
-
-      if (editedId) {
-        setProducts((prev) =>
-          prev.map((row) =>
-            row.id === editedId
-              ? {
-                ...row,
-                name: payload.name,
-                slug: data.slug || payload.slug || row.slug,
-                sku: payload.sku,
-                modelNumber: payload.modelNumber,
-                unitPrice: payload.unitPrice,
-                availabilityStatus: payload.availabilityStatus,
-                isFeatured: payload.isFeatured,
-                isActive: payload.isActive,
-                category: savedCat ? { id: savedCat.id, name: savedCat.name } : row.category,
-                brand: savedBrand ? { id: savedBrand.id, name: savedBrand.name } : row.brand,
-                primaryImageUrl: primaryImg ?? row.primaryImageUrl,
-                variantCount: payload.variants.length,
-                specCount: payload.specifications.length,
-              }
-              : row
-          )
-        );
-      }
-
-      setEditorOpen(false);
-      setProductForm(null);
-      notify('ok', data.message || 'Product saved.');
-      markCatalogueChanged(editedId);
-      if (!editedId && (tab === 'products' || tab === 'seo')) {
-        void loadProducts({ silent: products.length > 0 });
-      }
-    } catch {
-      notify('err', 'Network error while saving product.');
-    } finally {
-      setEditorSaving(false);
+    if (qParam !== null && qParam.trim() !== '') {
+      setProdSearch(qParam);
+      setDebouncedProdSearch(qParam);
+      setProdPage(1);
     }
-  }
+
+    if (editParam) {
+      const editId = Number(editParam);
+      const validSections: ReadonlySet<string> = new Set(['basic', 'variants', 'images', 'specs', 'seo']);
+      const targetSection: EditorSection =
+        secParam && validSections.has(secParam) ? (secParam as EditorSection) : 'basic';
+
+      if (Number.isInteger(editId) && editId > 0) {
+        const qs = targetSection !== 'basic' ? `?section=${encodeURIComponent(targetSection)}` : '';
+        navigate(`/admin/products/${editId}/edit${qs}`, { replace: true });
+      }
+    }
+  }, [isAdmin, searchParams, navigate]);
 
   const quickPatchProduct = useCallback(
     async (id: number, patch: Record<string, unknown>) => {
@@ -1045,6 +800,17 @@ export function AdminPage() {
     markOverviewActivityChanged();
   }
 
+  useEffect(() => {
+    if (!selectedOrder) return;
+    setDispatchForm({
+      orderStatus: selectedOrder.orderStatus || 'placed',
+      paymentStatus: selectedOrder.paymentStatus || 'pending',
+      courierName: selectedOrder.courierName || '',
+      trackingNumber: selectedOrder.trackingNumber || '',
+      dispatchNotes: selectedOrder.dispatchNotes || '',
+    });
+  }, [selectedOrder]);
+
   async function openOrderModal(orderId: number) {
     const res = await apiFetch(`/api/admin/orders/${orderId}`, { cache: 'no-store' });
     if (res.ok) {
@@ -1053,26 +819,65 @@ export function AdminPage() {
     }
   }
 
-  async function updateOrderStatus(orderId: number, patch: { orderStatus?: string; paymentStatus?: string }) {
+  async function updateOrderStatus(
+    orderId: number,
+    patch: {
+      orderStatus?: string;
+      paymentStatus?: string;
+      courierName?: string | null;
+      trackingNumber?: string | null;
+      dispatchNotes?: string | null;
+    }
+  ): Promise<boolean> {
     const prevOrders = orders;
     const prevSelected = selectedOrder;
     setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, ...patch } : o)));
     if (selectedOrder && selectedOrder.id === orderId) {
       setSelectedOrder({ ...selectedOrder, ...patch });
     }
-    const res = await apiFetch(`/api/admin/orders/${orderId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(patch),
-    });
-    if (res.ok) {
-      notify('ok', 'Order status updated.');
+    try {
+      const res = await apiFetch(`/api/admin/orders/${orderId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => null);
+        setOrders(prevOrders);
+        if (prevSelected) setSelectedOrder(prevSelected);
+        notify('err', errJson?.error || 'Failed to update order status.');
+        return false;
+      }
+      const data = await res.json().catch(() => null);
+      const updatedFields = data?.order ?? patch;
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, ...updatedFields } : o)));
+      if (selectedOrder && selectedOrder.id === orderId) {
+        setSelectedOrder({ ...selectedOrder, ...updatedFields });
+      }
+      notify('ok', 'Order dispatch & status updated.');
       markOverviewActivityChanged();
-    } else {
+      return true;
+    } catch {
       setOrders(prevOrders);
       if (prevSelected) setSelectedOrder(prevSelected);
-      notify('err', 'Failed to update order status.');
+      notify('err', 'Network error while updating order status.');
+      return false;
     }
+  }
+
+  async function saveOrderDispatchModal(overrideStatus?: string, overridePaymentStatus?: string) {
+    if (!selectedOrder) return;
+    setDispatchSaving(true);
+    const nextOrderStatus = overrideStatus ?? dispatchForm.orderStatus;
+    const nextPaymentStatus = overridePaymentStatus ?? dispatchForm.paymentStatus;
+    await updateOrderStatus(selectedOrder.id, {
+      orderStatus: nextOrderStatus,
+      paymentStatus: nextPaymentStatus,
+      courierName: dispatchForm.courierName.trim() || null,
+      trackingNumber: dispatchForm.trackingNumber.trim() || null,
+      dispatchNotes: dispatchForm.dispatchNotes.trim() || null,
+    });
+    setDispatchSaving(false);
   }
 
   async function updateEnquiryStatus(id: number, status: string) {
@@ -1109,21 +914,23 @@ export function AdminPage() {
     }
   }
 
-  async function updateUserRecord(id: number, patch: { role?: 'customer' | 'admin'; accountType?: 'individual' | 'b2b'; isActive?: boolean }) {
-    const prevUsers = usersList;
-    setUsersList((prev) => prev.map((u) => (u.id === id ? { ...u, ...patch } : u)));
-    const res = await apiFetch(`/api/admin/users/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(patch),
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) {
-      setUsersList(prevUsers);
-      notify('err', data?.error || 'Could not update user.');
-      return;
-    }
-    notify('ok', 'User updated.');
+  function handleUserUpdated(id: number, updated: CustomerUpdatePayload) {
+    setUsersList((prev) =>
+      prev.map((u) =>
+        u.id === id
+          ? {
+              ...u,
+              fullName: updated.fullName,
+              cityArea: updated.cityArea,
+              companyName: updated.companyName,
+              role: updated.role,
+              accountType: updated.accountType,
+              isActive: updated.isActive,
+            }
+          : u
+      )
+    );
+    notify('ok', 'Customer account updated.');
     markOverviewActivityChanged();
   }
 
@@ -1166,7 +973,7 @@ export function AdminPage() {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center">
         <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-card">
-          <ShieldCheck className="mx-auto h-10 w-10 text-[#0369A1]" />
+          <ShieldCheck className="mx-auto h-10 w-10 text-[#0878D1]" />
           <h1 className="mt-4 font-display text-2xl font-bold text-slate-950">Admin Sign In Required</h1>
           <p className="mt-2 text-sm text-slate-600">
             Sign in with an administrator account to manage products, variants, orders, enquiries, and user roles.
@@ -1174,13 +981,13 @@ export function AdminPage() {
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link
               to="/auth/signin?redirect=/admin"
-              className="rounded-lg bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#075985]"
+              className="rounded-lg bg-[#0878D1] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0663AE]"
             >
               Sign In to Continue
             </Link>
             <Link
               to="/"
-              className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-[#0369A1]"
+              className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-[#0878D1]"
             >
               Back to Storefront
             </Link>
@@ -1202,7 +1009,7 @@ export function AdminPage() {
           <div className="mt-6 flex justify-center gap-3">
             <Link
               to="/account"
-              className="rounded-lg bg-[#0369A1] px-4 py-2 text-sm font-semibold text-white"
+              className="rounded-lg bg-[#0878D1] px-4 py-2 text-sm font-semibold text-white"
             >
               Go to My Account
             </Link>
@@ -1219,7 +1026,7 @@ export function AdminPage() {
   }
 
   return (
-    <div className="flex min-h-screen bg-[#F5F8FD] text-slate-900">
+    <div className="admin-shell flex min-h-screen bg-[#F5F8FC] text-[#0B1F33]">
       <AdminSidebar
         activeTab={tab}
         onSelectTab={handleSelectTab}
@@ -1251,7 +1058,7 @@ export function AdminPage() {
           {tab === 'overview' ? (
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h1 className="font-display text-2xl font-bold tracking-tight text-[#172338] sm:text-3xl">
+                <h1 className="font-display text-2xl font-bold tracking-tight text-[#0B1F33] sm:text-3xl">
                   Overview
                 </h1>
                 <p className="mt-1 text-sm text-slate-600">
@@ -1266,7 +1073,7 @@ export function AdminPage() {
                     void loadCategoriesAndBrands();
                     notify('ok', 'Overview refreshed from PostgreSQL.');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-[#0369A1]/50 hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-[#0878D1]/50 hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Refresh</span>
@@ -1274,7 +1081,7 @@ export function AdminPage() {
                 <button
                   type="button"
                   onClick={openCreateProduct}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0369A1] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0878D1] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#0663AE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   <span>Add Product</span>
@@ -1284,7 +1091,7 @@ export function AdminPage() {
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 pb-5">
               <div>
-                <h1 className="font-display text-2xl font-bold tracking-tight text-[#172338] sm:text-3xl">
+                <h1 className="font-display text-2xl font-bold tracking-tight text-[#0B1F33] sm:text-3xl">
                   {ADMIN_NAV_ITEMS.find((i) => i.id === tab)?.label || 'Admin'}
                 </h1>
                 <p className="mt-1 text-sm text-slate-600">
@@ -1304,7 +1111,7 @@ export function AdminPage() {
                     if (tab === 'users') void loadUsers();
                     notify('ok', 'Data refreshed.');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-[#0369A1]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-[#0878D1]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Refresh</span>
@@ -1312,7 +1119,7 @@ export function AdminPage() {
                 <button
                   type="button"
                   onClick={openCreateProduct}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0369A1] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#075985]"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0878D1] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#0663AE]"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   <span>Add Product</span>
@@ -1326,7 +1133,7 @@ export function AdminPage() {
             <div
               role="status"
               className={`mt-4 flex items-center justify-between rounded-xl border px-4 py-3 text-sm ${toast.type === 'ok'
-                  ? 'border-[#009B1C]/30 bg-[#ECFDF0] text-[#007B16]'
+                  ? 'border-[#059669]/30 bg-[#ECFDF5] text-[#047857]'
                   : 'border-[#FF4208]/30 bg-orange-50 text-[#C93000]'
                 }`}
             >
@@ -1355,7 +1162,7 @@ export function AdminPage() {
                   <button
                     type="button"
                     onClick={() => void loadOverview()}
-                    className="rounded-lg bg-[#0369A1] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#075985]"
+                    className="rounded-lg bg-[#0878D1] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0663AE]"
                   >
                     Retry
                   </button>
@@ -1366,10 +1173,10 @@ export function AdminPage() {
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <AdminMetricCard
                   title="Products"
-                  value={stats ? stats.totalProducts : '—'}
+                  value={stats ? stats.totalProducts : 'â€”'}
                   subtitle={
                     stats
-                      ? `${stats.activeProducts} active · ${stats.totalVariants} variants`
+                      ? `${stats.activeProducts} active Â· ${stats.totalVariants} variants`
                       : undefined
                   }
                   icon={Boxes}
@@ -1379,7 +1186,7 @@ export function AdminPage() {
                 />
                 <AdminMetricCard
                   title="Categories"
-                  value={stats ? stats.totalCategories : '—'}
+                  value={stats ? stats.totalCategories : 'â€”'}
                   icon={Layers}
                   accent="green"
                   loading={overviewLoading && !stats}
@@ -1387,7 +1194,7 @@ export function AdminPage() {
                 />
                 <AdminMetricCard
                   title="Brands"
-                  value={stats ? stats.totalBrands : '—'}
+                  value={stats ? stats.totalBrands : 'â€”'}
                   icon={Tag}
                   accent="amber"
                   loading={overviewLoading && !stats}
@@ -1395,7 +1202,7 @@ export function AdminPage() {
                 />
                 <AdminMetricCard
                   title="Orders"
-                  value={stats && stats.totalOrders > 0 ? stats.totalOrders : '—'}
+                  value={stats && stats.totalOrders > 0 ? stats.totalOrders : 'â€”'}
                   subtitle={
                     stats && stats.totalOrders > 0
                       ? `${stats.pendingOrders} awaiting fulfillment`
@@ -1454,7 +1261,7 @@ export function AdminPage() {
                         setProdPage(1);
                       }}
                       placeholder="Search by product name, slug, SKU, or model..."
-                      className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-[#0369A1] focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-[#0878D1] focus:outline-none"
                     />
                   </div>
 
@@ -1503,7 +1310,7 @@ export function AdminPage() {
                         }}
                         className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
                           prodStatusFilter === val
-                            ? 'bg-[#172338] text-white shadow-sm'
+                            ? 'bg-[#0B1F33] text-white shadow-sm'
                             : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
@@ -1563,7 +1370,6 @@ export function AdminPage() {
                         <AdminProductRow
                           key={p.id}
                           product={p}
-                          onView={openViewProduct}
                           onEdit={openEditProduct}
                           onPrefetch={prefetchAdminProduct}
                           onQuickPatch={quickPatchProduct}
@@ -1586,7 +1392,7 @@ export function AdminPage() {
                       type="button"
                       disabled={prodPage <= 1}
                       onClick={() => setProdPage((p) => p - 1)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:border-[#0369A1] hover:text-[#0369A1] disabled:opacity-40"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:border-[#0878D1] hover:text-[#0878D1] disabled:opacity-40"
                     >
                       <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Previous</span>
@@ -1595,7 +1401,7 @@ export function AdminPage() {
                       type="button"
                       disabled={prodPage >= prodTotalPages}
                       onClick={() => setProdPage((p) => p + 1)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:border-[#0369A1] hover:text-[#0369A1] disabled:opacity-40"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:border-[#0878D1] hover:text-[#0878D1] disabled:opacity-40"
                     >
                       <span>Next</span>
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1671,7 +1477,6 @@ export function AdminPage() {
               paymentFilter={orderPaymentFilter}
               onPaymentFilterChange={setOrderPaymentFilter}
               onUpdateStatus={updateOrderStatus}
-              onViewOrder={openOrderModal}
             />
           )}
 
@@ -1691,13 +1496,27 @@ export function AdminPage() {
           {tab === 'users' && (
             <AdminCustomersPanel
               users={usersList}
+              loading={userLoading}
               search={userSearch}
-              onSearchChange={setUserSearch}
+              onSearchChange={(q) => {
+                setUserSearch(q);
+                setUserPage(1);
+              }}
               roleFilter={userRoleFilter}
-              onRoleFilterChange={setUserRoleFilter}
+              onRoleFilterChange={(role) => {
+                setUserRoleFilter(role);
+                setUserPage(1);
+              }}
               accountTypeFilter={userAccountTypeFilter}
-              onAccountTypeFilterChange={setUserAccountTypeFilter}
-              onUpdateUser={updateUserRecord}
+              onAccountTypeFilterChange={(accountType) => {
+                setUserAccountTypeFilter(accountType);
+                setUserPage(1);
+              }}
+              page={userPage}
+              totalPages={userTotalPages}
+              total={userTotal}
+              onPageChange={setUserPage}
+              onUserUpdated={handleUserUpdated}
             />
           )}
 
@@ -1709,7 +1528,7 @@ export function AdminPage() {
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                     SEO / AEO / GEO Configured
                   </p>
-                  <p className="mt-2 font-display text-2xl font-bold text-[#172338]">
+                  <p className="mt-2 font-display text-2xl font-bold text-[#0B1F33]">
                     {stats ? `${stats.seoConfiguredProducts} / ${stats.totalProducts}` : '—'}
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
@@ -1735,7 +1554,7 @@ export function AdminPage() {
                     href={apiUrl('/sitemap.xml')}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 inline-flex items-center gap-1.5 font-display text-lg font-bold text-[#0369A1] hover:underline"
+                    className="mt-2 inline-flex items-center gap-1.5 font-display text-lg font-bold text-[#0878D1] hover:underline"
                   >
                     <span>Open sitemap.xml</span>
                     <ExternalLink className="h-4 w-4" aria-hidden="true" />
@@ -1744,8 +1563,8 @@ export function AdminPage() {
                     Live XML index of active products, categories, and brands.
                   </p>
                 </div>
-                <div className="rounded-2xl border border-[#009B1C]/25 bg-[#F4FBF6] p-5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#007B16]">
+                <div className="rounded-2xl border border-[#059669]/25 bg-[#F4FBF6] p-5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#047857]">
                     GEO AI Discovery (LLMs)
                   </p>
                   <div className="mt-2 flex flex-wrap gap-3">
@@ -1753,7 +1572,7 @@ export function AdminPage() {
                       href={apiUrl('/llms.txt')}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-display text-base font-bold text-[#007B16] hover:underline"
+                      className="inline-flex items-center gap-1 font-display text-base font-bold text-[#047857] hover:underline"
                     >
                       <span>llms.txt</span>
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1762,7 +1581,7 @@ export function AdminPage() {
                       href={apiUrl('/llms-full.txt')}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-display text-base font-bold text-[#0369A1] hover:underline"
+                      className="inline-flex items-center gap-1 font-display text-base font-bold text-[#0878D1] hover:underline"
                     >
                       <span>llms-full.txt</span>
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1775,21 +1594,21 @@ export function AdminPage() {
               </div>
 
               <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 lg:flex-row lg:items-center lg:justify-between">
                   <div>
-                    <h2 className="font-display text-lg font-bold text-[#172338]">
+                    <h2 className="font-display text-lg font-bold text-[#0B1F33]">
                       Product SEO, AEO &amp; GEO Manager
                     </h2>
                     <p className="text-xs text-slate-500">
                       Select any product below to edit its SEO meta tags, AEO FAQ answers, and GEO AI citation summary.
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
                       disabled={seoGenerating}
                       onClick={() => void handleGenerateSeoMetadata(false)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0369A1] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#025684] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0878D1] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#025684] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {seoGenerating ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -1798,20 +1617,20 @@ export function AdminPage() {
                       )}
                       <span>{seoGenerating ? 'Generating...' : 'Generate Missing SEO / AEO / GEO'}</span>
                     </button>
-                    <div className="relative w-64 max-w-full">
+                    <div className="relative w-56 max-w-full sm:w-64">
                       <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                       <input
                         type="search"
                         value={seoSearch}
                         onChange={(e) => setSeoSearch(e.target.value)}
                         placeholder="Filter products..."
-                        className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs focus:border-[#0369A1] focus:outline-none"
+                        className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs focus:border-[#0878D1] focus:outline-none"
                       />
                     </div>
                     <button
                       type="button"
                       onClick={() => handleSelectTab('products')}
-                      className="text-xs font-semibold text-[#0369A1] hover:underline"
+                      className="whitespace-nowrap text-xs font-semibold text-[#0878D1] hover:underline"
                     >
                       Go to All Products &rarr;
                     </button>
@@ -1822,10 +1641,10 @@ export function AdminPage() {
                   <table className="min-w-full divide-y divide-slate-100 text-sm">
                     <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
                       <tr>
-                        <th className="px-4 py-2.5">Product</th>
-                        <th className="px-4 py-2.5">Category / Brand</th>
-                        <th className="px-4 py-2.5">Public URL</th>
-                        <th className="px-4 py-2.5 text-right">Actions</th>
+                        <th scope="col" className="px-4 py-3">Product</th>
+                        <th scope="col" className="px-4 py-3">Category / Brand</th>
+                        <th scope="col" className="px-4 py-3">Public URL</th>
+                        <th scope="col" className="w-px whitespace-nowrap px-4 py-3 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -1841,29 +1660,38 @@ export function AdminPage() {
                         })
                         .slice(0, 15)
                         .map((p) => (
-                          <tr key={p.id} className="hover:bg-slate-50/70">
-                            <td className="px-4 py-2.5 font-semibold text-slate-900">{p.name}</td>
-                            <td className="px-4 py-2.5 text-xs text-slate-600">
-                              {[p.category?.name, p.brand?.name].filter(Boolean).join(' • ') || '—'}
+                          <tr key={p.id} className="transition-colors hover:bg-slate-50/70">
+                            <td className="px-4 py-3 align-middle font-semibold text-slate-900">
+                              <span className="line-clamp-2 max-w-[260px]">{p.name}</span>
                             </td>
-                            <td className="px-4 py-2.5 font-mono text-xs text-slate-500">/products/{p.slug}</td>
-                            <td className="px-4 py-2.5 text-right">
-                              <div className="inline-flex items-center gap-1.5">
+                            <td className="px-4 py-3 align-middle text-xs text-slate-600">
+                              <span className="whitespace-nowrap">
+                                {[p.category?.name, p.brand?.name].filter(Boolean).join(' • ') || '—'}
+                              </span>
+                            </td>
+                            <td
+                              title={`/products/${p.slug}`}
+                              className="max-w-[240px] truncate px-4 py-3 align-middle font-mono text-xs text-slate-500"
+                            >
+                              /products/{p.slug}
+                            </td>
+                            <td className="w-px whitespace-nowrap px-4 py-3 text-right align-middle">
+                              <div className="inline-flex items-center justify-end gap-2">
                                 <Link
                                   to={`/products/${p.slug}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-[#0369A1] hover:text-[#0369A1]"
+                                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0878D1] hover:text-[#0878D1]"
                                 >
-                                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                                  <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                   <span>View</span>
                                 </Link>
                                 <button
                                   type="button"
                                   onClick={() => void openEditProduct(p.id, 'seo')}
-                                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-[#0369A1] hover:border-[#0369A1]"
+                                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0878D1] transition-colors hover:border-[#0878D1] hover:bg-[#EBF5FF]"
                                 >
-                                  <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                   <span>Edit SEO / AEO / GEO</span>
                                 </button>
                               </div>
@@ -1881,8 +1709,8 @@ export function AdminPage() {
           {tab === 'settings' && (
             <div className="mt-6 grid gap-6 lg:grid-cols-2">
               <section className="rounded-2xl border border-slate-200 bg-white p-6">
-                <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#172338]">
-                  <Settings className="h-5 w-5 text-[#0369A1]" aria-hidden="true" />
+                <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#0B1F33]">
+                  <Settings className="h-5 w-5 text-[#0878D1]" aria-hidden="true" />
                   <span>Storefront &amp; Contact Configuration</span>
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">
@@ -1909,7 +1737,7 @@ export function AdminPage() {
               </section>
 
               <section className="rounded-2xl border border-slate-200 bg-white p-6">
-                <h2 className="font-display text-lg font-bold text-[#172338]">
+                <h2 className="font-display text-lg font-bold text-[#0B1F33]">
                   Admin Account &amp; Future Extensions
                 </h2>
                 <p className="mt-1 text-xs text-slate-600 leading-relaxed">
@@ -1918,13 +1746,13 @@ export function AdminPage() {
                 <div className="mt-4 flex flex-wrap gap-2.5">
                   <Link
                     to="/account"
-                    className="inline-flex items-center rounded-xl bg-[#0369A1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#075985]"
+                    className="inline-flex items-center rounded-xl bg-[#0878D1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0663AE]"
                   >
                     Open Account &amp; Security
                   </Link>
                   <Link
                     to="/"
-                    className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:border-[#0369A1]"
+                    className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:border-[#0878D1]"
                   >
                     Open Storefront
                   </Link>
@@ -1939,878 +1767,6 @@ export function AdminPage() {
             </div>
           )}
 
-          {/* PRODUCT & VARIANT EDITOR MODAL */}
-          {editorOpen && productForm && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
-              <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-                <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-                  <div>
-                    <h2 className="font-display text-lg font-bold text-slate-950">
-                      {productForm.id ? `Edit Product: ${productForm.name}` : 'Create New Product'}
-                    </h2>
-                    <p className="text-xs text-slate-500">
-                      Configure details, variants, images, technical specifications, and SEO / AEO / GEO metadata.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setEditorOpen(false)}
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
-                </div>
-
-                <div className="flex flex-wrap gap-1.5 border-b border-slate-200 bg-slate-50 px-6 py-2.5">
-                  {(
-                    [
-                      ['basic', 'General Details'],
-                      ['variants', `Variants (${productForm.variants.length})`],
-                      ['images', `Images (${productForm.images.length})`],
-                      ['specs', `Specs (${productForm.specifications.length})`],
-                      ['seo', 'SEO, AEO & GEO'],
-                    ] as Array<[EditorSection, string]>
-                  ).map(([sec, label]) => (
-                    <button
-                      key={sec}
-                      type="button"
-                      onClick={() => setEditorSection(sec)}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${editorSection === sec
-                          ? 'bg-[#0369A1] text-white'
-                          : 'bg-white text-slate-700 hover:text-[#0369A1]'
-                        }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-
-                <form onSubmit={saveProductForm} className="flex-1 overflow-y-auto p-6">
-                  {editorSection === 'basic' && (
-                    <div className="space-y-4">
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700">Product Name *</label>
-                          <input
-                            type="text"
-                            required
-                            value={productForm.name}
-                            onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
-                            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700">URL Slug (auto if blank)</label>
-                          <input
-                            type="text"
-                            value={productForm.slug}
-                            onChange={(e) => setProductForm({ ...productForm, slug: e.target.value })}
-                            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700">Category *</label>
-                          <select
-                            value={productForm.categoryId}
-                            onChange={(e) => setProductForm({ ...productForm, categoryId: Number(e.target.value) })}
-                            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                          >
-                            {categories.map((c) => (
-                              <option key={c.id} value={c.id}>{c.name}</option>
-                            ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700">Brand *</label>
-                          <select
-                            value={productForm.brandId}
-                            onChange={(e) => setProductForm({ ...productForm, brandId: Number(e.target.value) })}
-                            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                          >
-                            {brands.map((b) => (
-                              <option key={b.id} value={b.id}>{b.name}</option>
-                            ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700">Base SKU</label>
-                          <input
-                            type="text"
-                            value={productForm.sku}
-                            onChange={(e) => setProductForm({ ...productForm, sku: e.target.value })}
-                            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700">Model Number</label>
-                          <input
-                            type="text"
-                            value={productForm.modelNumber}
-                            onChange={(e) => setProductForm({ ...productForm, modelNumber: e.target.value })}
-                            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700">Base Unit Price (INR)</label>
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            value={productForm.unitPrice}
-                            onChange={(e) => setProductForm({ ...productForm, unitPrice: e.target.value })}
-                            placeholder="Leave blank if priced on enquiry or by variant"
-                            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700">Availability Status</label>
-                          <select
-                            value={productForm.availabilityStatus}
-                            onChange={(e) =>
-                              setProductForm({
-                                ...productForm,
-                                availabilityStatus: e.target.value as ProductFormState['availabilityStatus'],
-                              })
-                            }
-                            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                          >
-                            <option value="in_stock">Available (In Stock)</option>
-                            <option value="made_to_order">Made to Order</option>
-                            <option value="enquire">Confirm on Enquiry</option>
-                            <option value="out_of_stock">Currently Unavailable</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700">Short Description</label>
-                        <input
-                          type="text"
-                          value={productForm.shortDescription}
-                          onChange={(e) => setProductForm({ ...productForm, shortDescription: e.target.value })}
-                          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700">Full Description</label>
-                        <textarea
-                          rows={3}
-                          value={productForm.description}
-                          onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
-                          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700">Use Cases (comma-separated)</label>
-                        <input
-                          type="text"
-                          value={productForm.useCasesText}
-                          onChange={(e) => setProductForm({ ...productForm, useCasesText: e.target.value })}
-                          placeholder="Home Kitchens, Offices, Schools"
-                          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                        />
-                      </div>
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700">Warranty Details</label>
-                          <input
-                            type="text"
-                            value={productForm.warrantyDetails}
-                            onChange={(e) => setProductForm({ ...productForm, warrantyDetails: e.target.value })}
-                            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700">Service &amp; Installation Details</label>
-                          <input
-                            type="text"
-                            value={productForm.serviceDetails}
-                            onChange={(e) => setProductForm({ ...productForm, serviceDetails: e.target.value })}
-                            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                          />
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap gap-6 pt-1">
-                        <label className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-                          <input
-                            type="checkbox"
-                            checked={productForm.isActive}
-                            onChange={(e) => setProductForm({ ...productForm, isActive: e.target.checked })}
-                            className="h-4 w-4 rounded border-slate-300 text-[#0369A1]"
-                          />
-                          Active on Storefront
-                        </label>
-                        <label className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-                          <input
-                            type="checkbox"
-                            checked={productForm.isFeatured}
-                            onChange={(e) => setProductForm({ ...productForm, isFeatured: e.target.checked })}
-                            className="h-4 w-4 rounded border-slate-300 text-[#0369A1]"
-                          />
-                          Featured Product
-                        </label>
-                      </div>
-                    </div>
-                  )}
-
-                  {editorSection === 'variants' && (
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <p className="text-xs text-slate-600">
-                          Add configurations (e.g. Tank Type: LLDPE vs SS 304, Capacity: 25 LPH vs 50 LPH) with individual SKUs and prices.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setProductForm({
-                              ...productForm,
-                              variants: [
-                                ...productForm.variants,
-                                {
-                                  sku: '',
-                                  variantName: '',
-                                  attrRows: [{ key: 'Variant', value: '' }],
-                                  unitPrice: productForm.unitPrice || '',
-                                  availabilityStatus: 'in_stock',
-                                  stockQuantity: '',
-                                  isDefault: productForm.variants.length === 0,
-                                  isActive: true,
-                                },
-                              ],
-                            })
-                          }
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#0369A1] px-3 py-1.5 text-xs font-semibold text-white"
-                        >
-                          <Plus className="h-3.5 w-3.5" /> Add Variant
-                        </button>
-                      </div>
-
-                      {productForm.variants.length === 0 ? (
-                        <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">
-                          No variants configured. This product will use its base SKU and price.
-                        </div>
-                      ) : (
-                        productForm.variants.map((v, vIdx) => (
-                          <div key={vIdx} className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-slate-800">Variant #{vIdx + 1}</span>
-                              <div className="flex items-center gap-3">
-                                <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                                  <input
-                                    type="radio"
-                                    name="defaultVariant"
-                                    checked={v.isDefault}
-                                    onChange={() =>
-                                      setProductForm({
-                                        ...productForm,
-                                        variants: productForm.variants.map((item, idx) => ({
-                                          ...item,
-                                          isDefault: idx === vIdx,
-                                        })),
-                                      })
-                                    }
-                                  />
-                                  Default
-                                </label>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setProductForm({
-                                      ...productForm,
-                                      variants: productForm.variants.filter((_, idx) => idx !== vIdx),
-                                    })
-                                  }
-                                  className="text-xs font-semibold text-[#FF4208] hover:underline"
-                                >
-                                  Remove
-                                </button>
-                              </div>
-                            </div>
-
-                            <div className="grid gap-3 sm:grid-cols-4">
-                              <input
-                                type="text"
-                                placeholder="Variant SKU (e.g. 3500S)"
-                                value={v.sku}
-                                onChange={(e) => {
-                                  const next = [...productForm.variants];
-                                  next[vIdx] = { ...v, sku: e.target.value };
-                                  setProductForm({ ...productForm, variants: next });
-                                }}
-                                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                              />
-                              <input
-                                type="text"
-                                placeholder="Display Label (optional)"
-                                value={v.variantName}
-                                onChange={(e) => {
-                                  const next = [...productForm.variants];
-                                  next[vIdx] = { ...v, variantName: e.target.value };
-                                  setProductForm({ ...productForm, variants: next });
-                                }}
-                                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                              />
-                              <input
-                                type="number"
-                                step="0.01"
-                                placeholder="Price (INR)"
-                                value={v.unitPrice}
-                                onChange={(e) => {
-                                  const next = [...productForm.variants];
-                                  next[vIdx] = { ...v, unitPrice: e.target.value };
-                                  setProductForm({ ...productForm, variants: next });
-                                }}
-                                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                              />
-                              <select
-                                value={v.availabilityStatus}
-                                onChange={(e) => {
-                                  const next = [...productForm.variants];
-                                  next[vIdx] = {
-                                    ...v,
-                                    availabilityStatus: e.target.value as VariantDraft['availabilityStatus'],
-                                  };
-                                  setProductForm({ ...productForm, variants: next });
-                                }}
-                                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                              >
-                                <option value="in_stock">In Stock</option>
-                                <option value="made_to_order">Made to Order</option>
-                                <option value="enquire">Enquire</option>
-                                <option value="out_of_stock">Out of Stock</option>
-                              </select>
-                            </div>
-
-                            <div className="space-y-2">
-                              <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                                  Attributes (e.g. NORMAL TANK = SS 304)
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const next = [...productForm.variants];
-                                    next[vIdx] = { ...v, attrRows: [...v.attrRows, { key: '', value: '' }] };
-                                    setProductForm({ ...productForm, variants: next });
-                                  }}
-                                  className="text-[11px] font-semibold text-[#0369A1] hover:underline"
-                                >
-                                  + Add Attribute
-                                </button>
-                              </div>
-                              {v.attrRows.map((ar, aIdx) => (
-                                <div key={aIdx} className="flex gap-2">
-                                  <input
-                                    type="text"
-                                    placeholder="Attribute Name"
-                                    value={ar.key}
-                                    onChange={(e) => {
-                                      const next = [...productForm.variants];
-                                      const attrs = [...v.attrRows];
-                                      attrs[aIdx] = { ...ar, key: e.target.value };
-                                      next[vIdx] = { ...v, attrRows: attrs };
-                                      setProductForm({ ...productForm, variants: next });
-                                    }}
-                                    className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                                  />
-                                  <input
-                                    type="text"
-                                    placeholder="Value"
-                                    value={ar.value}
-                                    onChange={(e) => {
-                                      const next = [...productForm.variants];
-                                      const attrs = [...v.attrRows];
-                                      attrs[aIdx] = { ...ar, value: e.target.value };
-                                      next[vIdx] = { ...v, attrRows: attrs };
-                                      setProductForm({ ...productForm, variants: next });
-                                    }}
-                                    className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      const next = [...productForm.variants];
-                                      next[vIdx] = {
-                                        ...v,
-                                        attrRows: v.attrRows.filter((_, idx) => idx !== aIdx),
-                                      };
-                                      setProductForm({ ...productForm, variants: next });
-                                    }}
-                                    className="px-2 text-xs text-slate-400 hover:text-[#FF4208]"
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </button>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  )}
-
-                  {editorSection === 'images' && (
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <p className="text-xs text-slate-600">Manage product gallery images.</p>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setProductForm({
-                              ...productForm,
-                              images: [...productForm.images, { url: '', alt: '', isPrimary: false }],
-                            })
-                          }
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#0369A1] px-3 py-1.5 text-xs font-semibold text-white"
-                        >
-                          <Plus className="h-3.5 w-3.5" /> Add Image
-                        </button>
-                      </div>
-                      {productForm.images.map((img, idx) => (
-                        <div key={idx} className="grid items-center gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-12">
-                          <input
-                            type="text"
-                            placeholder="Image URL (/images/products/...)"
-                            value={img.url}
-                            onChange={(e) => {
-                              const next = [...productForm.images];
-                              next[idx] = { ...img, url: e.target.value };
-                              setProductForm({ ...productForm, images: next });
-                            }}
-                            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs sm:col-span-5"
-                          />
-                          <input
-                            type="text"
-                            placeholder="Descriptive Alt Text (SEO/EEO)"
-                            value={img.alt}
-                            onChange={(e) => {
-                              const next = [...productForm.images];
-                              next[idx] = { ...img, alt: e.target.value };
-                              setProductForm({ ...productForm, images: next });
-                            }}
-                            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs sm:col-span-4"
-                          />
-                          <label className="flex items-center gap-1 text-xs font-semibold sm:col-span-2">
-                            <input
-                              type="radio"
-                              name="primaryImg"
-                              checked={img.isPrimary}
-                              onChange={() =>
-                                setProductForm({
-                                  ...productForm,
-                                  images: productForm.images.map((item, i) => ({
-                                    ...item,
-                                    isPrimary: i === idx,
-                                  })),
-                                })
-                              }
-                            />
-                            Primary
-                          </label>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setProductForm({
-                                ...productForm,
-                                images: productForm.images.filter((_, i) => i !== idx),
-                              })
-                            }
-                            className="text-slate-400 hover:text-[#FF4208] sm:col-span-1"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {editorSection === 'specs' && (
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <p className="text-xs text-slate-600">Structured specifications power product tables, SEO schema, and AEO answers.</p>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setProductForm({
-                              ...productForm,
-                              specifications: [...productForm.specifications, { group: 'General', key: '', value: '' }],
-                            })
-                          }
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#0369A1] px-3 py-1.5 text-xs font-semibold text-white"
-                        >
-                          <Plus className="h-3.5 w-3.5" /> Add Specification
-                        </button>
-                      </div>
-                      {productForm.specifications.map((sp, idx) => (
-                        <div key={idx} className="grid items-center gap-2 sm:grid-cols-12">
-                          <input
-                            type="text"
-                            placeholder="Group"
-                            value={sp.group}
-                            onChange={(e) => {
-                              const next = [...productForm.specifications];
-                              next[idx] = { ...sp, group: e.target.value };
-                              setProductForm({ ...productForm, specifications: next });
-                            }}
-                            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs sm:col-span-3"
-                          />
-                          <input
-                            type="text"
-                            placeholder="Key (e.g. PURIFICATION CAPACITY)"
-                            value={sp.key}
-                            onChange={(e) => {
-                              const next = [...productForm.specifications];
-                              next[idx] = { ...sp, key: e.target.value };
-                              setProductForm({ ...productForm, specifications: next });
-                            }}
-                            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs sm:col-span-4"
-                          />
-                          <input
-                            type="text"
-                            placeholder="Value (e.g. 12 LPH)"
-                            value={sp.value}
-                            onChange={(e) => {
-                              const next = [...productForm.specifications];
-                              next[idx] = { ...sp, value: e.target.value };
-                              setProductForm({ ...productForm, specifications: next });
-                            }}
-                            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs sm:col-span-4"
-                          />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setProductForm({
-                                ...productForm,
-                                specifications: productForm.specifications.filter((_, i) => i !== idx),
-                              })
-                            }
-                            className="text-slate-400 hover:text-[#FF4208] sm:col-span-1"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {editorSection === 'seo' && (
-                    <div className="space-y-5">
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700">Custom SEO Meta Title</label>
-                        <input
-                          type="text"
-                          value={productForm.metaTitle}
-                          onChange={(e) => setProductForm({ ...productForm, metaTitle: e.target.value })}
-                          placeholder="Defaults to Product Name — Category"
-                          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700">Custom SEO Meta Description</label>
-                        <textarea
-                          rows={2}
-                          value={productForm.metaDescription}
-                          onChange={(e) => setProductForm({ ...productForm, metaDescription: e.target.value })}
-                          placeholder="Defaults to product short description"
-                          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                        />
-                      </div>
-
-                      {/* GEO (Generative Engine Optimization) */}
-                      <div className="space-y-3 rounded-xl border border-[#009B1C]/20 bg-[#F4FBF6] p-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <p className="text-xs font-bold text-[#007B16]">
-                              GEO — Generative Engine Optimization (AI Citations &amp; llms.txt)
-                            </p>
-                            <p className="text-[11px] text-slate-600">
-                              Self-contained factual summary, service regions, and key claims cited by AI search engines.
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const catName = categories.find((c) => c.id === Number(productForm.categoryId))?.name || 'Water Treatment';
-                              const brandName = brands.find((b) => b.id === Number(productForm.brandId))?.name || 'Auro Water';
-                              const pricePart = productForm.unitPrice.trim()
-                                ? ` Priced at ₹${Number(productForm.unitPrice).toLocaleString('en-IN')}.`
-                                : '';
-                              const draftSummary = `${productForm.name} by ${brandName} is a ${catName} solution offered by Auro Water.${productForm.shortDescription ? ` ${productForm.shortDescription}` : ''}${pricePart}`;
-                              setProductForm({
-                                ...productForm,
-                                geoSummary: draftSummary.trim(),
-                                geoRegions: productForm.geoRegions || 'Pan-India',
-                              });
-                            }}
-                            className="rounded-lg border border-[#009B1C]/30 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#007B16] hover:bg-[#ECFDF0]"
-                          >
-                            Auto-fill from Product
-                          </button>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700">
-                            GEO AI-Citable Summary
-                          </label>
-                          <textarea
-                            rows={2}
-                            value={productForm.geoSummary}
-                            onChange={(e) => setProductForm({ ...productForm, geoSummary: e.target.value })}
-                            placeholder="Concise 2-sentence factual overview with brand, category, capacity, and application for LLM extraction."
-                            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700">
-                            GEO Target Regions / Serviceability
-                          </label>
-                          <input
-                            type="text"
-                            value={productForm.geoRegions}
-                            onChange={(e) => setProductForm({ ...productForm, geoRegions: e.target.value })}
-                            placeholder="e.g. Pan-India, Residential & Commercial Facilities"
-                            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
-                          />
-                        </div>
-
-                        <div className="space-y-2 pt-1">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold text-slate-700">
-                              GEO Key Factual Claims (Schema PropertyValue &amp; llms-full.txt)
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setProductForm({
-                                  ...productForm,
-                                  geoKeyFacts: [...productForm.geoKeyFacts, ''],
-                                })
-                              }
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#009B1C] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#007B16]"
-                            >
-                              <Plus className="h-3 w-3" /> Add Fact
-                            </button>
-                          </div>
-                          {productForm.geoKeyFacts.map((fact, idx) => (
-                            <div key={idx} className="flex items-center gap-2">
-                              <input
-                                type="text"
-                                value={fact}
-                                placeholder="Factual specification or service claim (e.g. 500 LPH stainless steel skid)"
-                                onChange={(e) => {
-                                  const next = [...productForm.geoKeyFacts];
-                                  next[idx] = e.target.value;
-                                  setProductForm({ ...productForm, geoKeyFacts: next });
-                                }}
-                                className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                              />
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setProductForm({
-                                    ...productForm,
-                                    geoKeyFacts: productForm.geoKeyFacts.filter((_, i) => i !== idx),
-                                  })
-                                }
-                                className="text-slate-400 hover:text-[#FF4208]"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="space-y-3 border-t border-slate-200 pt-4">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-slate-800">Custom Product AEO FAQs (JSON-LD FAQPage)</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setProductForm({
-                                ...productForm,
-                                faqItems: [...productForm.faqItems, { question: '', answer: '' }],
-                              })
-                            }
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#0369A1] px-3 py-1.5 text-xs font-semibold text-white"
-                          >
-                            <Plus className="h-3.5 w-3.5" /> Add FAQ
-                          </button>
-                        </div>
-                        {productForm.faqItems.map((fq, idx) => (
-                          <div key={idx} className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                            <div className="flex gap-2">
-                              <input
-                                type="text"
-                                placeholder="Question"
-                                value={fq.question}
-                                onChange={(e) => {
-                                  const next = [...productForm.faqItems];
-                                  next[idx] = { ...fq, question: e.target.value };
-                                  setProductForm({ ...productForm, faqItems: next });
-                                }}
-                                className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                              />
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setProductForm({
-                                    ...productForm,
-                                    faqItems: productForm.faqItems.filter((_, i) => i !== idx),
-                                  })
-                                }
-                                className="text-slate-400 hover:text-[#FF4208]"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </div>
-                            <textarea
-                              rows={2}
-                              placeholder="Direct factual answer for users and answer engines"
-                              value={fq.answer}
-                              onChange={(e) => {
-                                const next = [...productForm.faqItems];
-                                next[idx] = { ...fq, answer: e.target.value };
-                                setProductForm({ ...productForm, faqItems: next });
-                              }}
-                              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="mt-6 flex items-center justify-end gap-3 border-t border-slate-200 pt-4">
-                    <button
-                      type="button"
-                      onClick={() => setEditorOpen(false)}
-                      className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={editorSaving}
-                      className="inline-flex items-center gap-2 rounded-lg bg-[#0369A1] px-5 py-2 text-sm font-semibold text-white hover:bg-[#075985] disabled:opacity-60"
-                    >
-                      {editorSaving ? 'Saving...' : 'Save Product & Variants'}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
-
-          {/* PRODUCT QUICK VIEW MODAL */}
-          {viewedProduct && (
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label={`Product details for ${viewedProduct.name}`}
-              onClick={() => setViewedProduct(null)}
-              className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
-            >
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
-              >
-                <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-6 py-4">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <img
-                      src={viewedProduct.primaryImageUrl || '/images/cat-domestic.webp'}
-                      alt={viewedProduct.name}
-                      className="h-12 w-12 shrink-0 rounded-xl border border-slate-200 bg-white object-contain p-1"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#0369A1]">
-                        Product Overview
-                      </p>
-                      <h2 className="mt-0.5 truncate font-display text-lg font-bold text-slate-950">
-                        {viewedProduct.name}
-                      </h2>
-                      <p className="text-xs text-slate-500">
-                        {viewedProduct.category.name} • {viewedProduct.brand.name}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setViewedProduct(null)}
-                    aria-label="Close product overview"
-                    className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 p-6 text-xs">
-                  <div className="rounded-xl border border-slate-200 p-3">
-                    <dt className="text-slate-500">SKU</dt>
-                    <dd className="mt-0.5 font-mono font-semibold text-slate-900">
-                      {viewedProduct.sku || '—'}
-                    </dd>
-                  </div>
-                  <div className="rounded-xl border border-slate-200 p-3">
-                    <dt className="text-slate-500">Unit Price</dt>
-                    <dd className="mt-0.5 font-semibold text-slate-900">
-                      {viewedProduct.unitPrice != null && viewedProduct.unitPrice > 0
-                        ? `₹${viewedProduct.unitPrice.toLocaleString('en-IN')}`
-                        : 'On Enquiry'}
-                    </dd>
-                  </div>
-                  <div className="rounded-xl border border-slate-200 p-3">
-                    <dt className="text-slate-500">Status</dt>
-                    <dd className="mt-0.5 font-semibold text-slate-900">
-                      {viewedProduct.isActive ? 'Active' : 'Archived'}
-                      {viewedProduct.isFeatured ? ' · Featured' : ''}
-                    </dd>
-                  </div>
-                  <div className="rounded-xl border border-slate-200 p-3">
-                    <dt className="text-slate-500">Configurations &amp; Specs</dt>
-                    <dd className="mt-0.5 font-semibold text-slate-900">
-                      {viewedProduct.variantCount} variants · {viewedProduct.specCount} specs
-                    </dd>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-6 py-4">
-                  <Link
-                    to={`/products/${viewedProduct.slug}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0369A1] hover:border-[#0369A1]"
-                  >
-                    <span>Open Product Page</span>
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const pid = viewedProduct.id;
-                        setViewedProduct(null);
-                        void openEditProduct(pid, 'basic');
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0369A1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#075985]"
-                    >
-                      <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Edit Product</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setViewedProduct(null)}
-                      className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                    >
-                      Close
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
           {/* ORDER DETAIL MODAL */}
           {selectedOrder && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
@@ -2819,12 +1775,27 @@ export function AdminPage() {
                   <div>
                     <p className="font-mono text-lg font-bold text-slate-950">{selectedOrder.orderNumber}</p>
                     <p className="text-xs text-slate-500">
-                      {selectedOrder.customerName} • {selectedOrder.mobileNumber}
+                      {selectedOrder.customerName} â€¢ {selectedOrder.mobileNumber}
                     </p>
                   </div>
-                  <button type="button" onClick={() => setSelectedOrder(null)}>
-                    <X className="h-5 w-5 text-slate-400" />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOrder(null)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#0B1F33] hover:border-[#0878D1] hover:text-[#0878D1]"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Back to Orders</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOrder(null)}
+                      aria-label="Close order details"
+                      className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+                    >
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
                 </div>
                 <div className="mt-4 space-y-3 text-sm">
                   <p className="text-xs text-slate-600">
@@ -2846,7 +1817,7 @@ export function AdminPage() {
                       {selectedOrder.razorpayPaymentId && (
                         <p className="mt-1">
                           <strong>Razorpay Payment ID:</strong>{' '}
-                          <span className="font-mono text-[#007B16]">{selectedOrder.razorpayPaymentId}</span>
+                          <span className="font-mono text-[#047857]">{selectedOrder.razorpayPaymentId}</span>
                         </p>
                       )}
                       {selectedOrder.paidAt && (
@@ -2880,10 +1851,10 @@ export function AdminPage() {
                                 }
                                 aria-label={`View image of ${it.productName}`}
                                 title="Click to view product image"
-                                className="group relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-1 transition hover:border-[#0369A1]"
+                                className="group relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-1 transition hover:border-[#0878D1]"
                               >
                                 <img src={imgSrc} alt={imgAlt} className="h-full w-full object-contain" />
-                                <span className="absolute inset-0 flex items-center justify-center bg-[#172338]/40 opacity-0 transition group-hover:opacity-100">
+                                <span className="absolute inset-0 flex items-center justify-center bg-[#0B1F33]/40 opacity-0 transition group-hover:opacity-100">
                                   <ZoomIn className="h-4 w-4 text-white" aria-hidden="true" />
                                 </span>
                               </button>
@@ -2895,7 +1866,7 @@ export function AdminPage() {
                                       to={`/products/${it.productSlug}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 font-semibold text-[#0369A1] hover:underline"
+                                      className="inline-flex items-center gap-1 font-semibold text-[#0878D1] hover:underline"
                                     >
                                       <span className="truncate">{it.productName}</span>
                                       <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -2904,7 +1875,7 @@ export function AdminPage() {
                                     <p className="font-semibold text-slate-900">{it.productName}</p>
                                   )}
                                   {it.variantLabel && (
-                                    <span className="inline-block rounded bg-[#E0F2FE] px-1.5 py-0.5 text-[10px] font-semibold text-[#0369A1]">
+                                    <span className="inline-block rounded bg-[#EBF5FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#0878D1]">
                                       {it.variantLabel}
                                     </span>
                                   )}
@@ -2914,18 +1885,18 @@ export function AdminPage() {
                                   <span>
                                     Qty: <strong className="text-slate-800">{it.quantity}</strong>
                                   </span>
-                                  <span>•</span>
+                                  <span>â€¢</span>
                                   <span>
                                     Price:{' '}
                                     <strong className="text-slate-800">
                                       {it.unitPrice != null
-                                        ? `₹${it.unitPrice.toLocaleString('en-IN')}`
+                                        ? `â‚¹${it.unitPrice.toLocaleString('en-IN')}`
                                         : 'On Enquiry'}
                                     </strong>
                                   </span>
                                   {it.sku && (
                                     <>
-                                      <span>•</span>
+                                      <span>â€¢</span>
                                       <span>SKU: {it.sku}</span>
                                     </>
                                   )}
@@ -2943,7 +1914,7 @@ export function AdminPage() {
                                         unitPrice: it.unitPrice,
                                       })
                                     }
-                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-[#0369A1]"
+                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-[#0878D1]"
                                   >
                                     <ZoomIn className="h-3 w-3" aria-hidden="true" />
                                     View Image
@@ -2953,7 +1924,7 @@ export function AdminPage() {
                                       to={`/products/${it.productSlug}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0369A1] hover:underline"
+                                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0878D1] hover:underline"
                                     >
                                       <span>Open Product</span>
                                       <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -2964,16 +1935,16 @@ export function AdminPage() {
                             </div>
 
                             <div className="shrink-0 text-right">
-                              <p className="text-sm font-bold text-[#172338]">
+                              <p className="text-sm font-bold text-[#0B1F33]">
                                 {it.lineTotal != null
-                                  ? `₹${it.lineTotal.toLocaleString('en-IN')}`
+                                  ? `â‚¹${it.lineTotal.toLocaleString('en-IN')}`
                                   : it.unitPrice != null
-                                    ? `₹${(it.unitPrice * it.quantity).toLocaleString('en-IN')}`
+                                    ? `â‚¹${(it.unitPrice * it.quantity).toLocaleString('en-IN')}`
                                     : 'Confirm'}
                               </p>
                               {it.unitPrice != null && (
                                 <p className="text-[11px] text-slate-400">
-                                  ₹{it.unitPrice.toLocaleString('en-IN')} × {it.quantity}
+                                  â‚¹{it.unitPrice.toLocaleString('en-IN')} Ã— {it.quantity}
                                 </p>
                               )}
                             </div>
@@ -2981,6 +1952,187 @@ export function AdminPage() {
                         );
                       })}
                     </ul>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
+                      <div className="flex items-center gap-2">
+                        <Truck className="h-4 w-4 text-[#0878D1]" aria-hidden="true" />
+                        <p className="text-xs font-bold uppercase tracking-wider text-[#0B1F33]">
+                          Dispatch &amp; Status Management
+                        </p>
+                      </div>
+
+                      {/* Quick workflow stage actions */}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {selectedOrder.orderStatus !== 'confirmed' &&
+                          selectedOrder.orderStatus !== 'dispatched' &&
+                          selectedOrder.orderStatus !== 'delivered' &&
+                          selectedOrder.orderStatus !== 'cancelled' && (
+                            <button
+                              type="button"
+                              disabled={dispatchSaving}
+                              onClick={() => void saveOrderDispatchModal('confirmed')}
+                              className="rounded-lg bg-[#EBF5FF] px-2.5 py-1 text-[11px] font-semibold text-[#0878D1] hover:bg-[#BAE6FD] disabled:opacity-60"
+                            >
+                              Confirm Order
+                            </button>
+                          )}
+                        {selectedOrder.orderStatus !== 'dispatched' &&
+                          selectedOrder.orderStatus !== 'delivered' &&
+                          selectedOrder.orderStatus !== 'cancelled' && (
+                            <button
+                              type="button"
+                              disabled={dispatchSaving}
+                              onClick={() => void saveOrderDispatchModal('dispatched')}
+                              className="rounded-lg bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-200 disabled:opacity-60"
+                            >
+                              Mark Dispatched
+                            </button>
+                          )}
+                        {selectedOrder.orderStatus !== 'delivered' &&
+                          selectedOrder.orderStatus !== 'cancelled' && (
+                            <button
+                              type="button"
+                              disabled={dispatchSaving}
+                              onClick={() => void saveOrderDispatchModal('delivered')}
+                              className="rounded-lg bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#047857] ring-1 ring-[#059669]/30 hover:bg-emerald-100 disabled:opacity-60"
+                            >
+                              Mark Delivered
+                            </button>
+                          )}
+                        {selectedOrder.paymentStatus !== 'paid' &&
+                          selectedOrder.orderStatus !== 'cancelled' && (
+                            <button
+                              type="button"
+                              disabled={dispatchSaving}
+                              onClick={() => void saveOrderDispatchModal(undefined, 'paid')}
+                              className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0B1F33] ring-1 ring-slate-200 hover:border-[#059669] hover:text-[#047857] disabled:opacity-60"
+                            >
+                              Mark Paid
+                            </button>
+                          )}
+                      </div>
+                    </div>
+
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="admin-disp-status" className="block text-[11px] font-semibold text-slate-700">
+                          Order Status
+                        </label>
+                        <select
+                          id="admin-disp-status"
+                          value={dispatchForm.orderStatus}
+                          onChange={(e) =>
+                            setDispatchForm((prev) => ({ ...prev, orderStatus: e.target.value }))
+                          }
+                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0B1F33] focus:border-[#0878D1] focus:outline-none"
+                        >
+                          <option value="placed">Placed</option>
+                          <option value="confirmed">Confirmed</option>
+                          <option value="dispatched">Dispatched</option>
+                          <option value="delivered">Delivered</option>
+                          <option value="cancelled">Cancelled</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label htmlFor="admin-disp-pay-status" className="block text-[11px] font-semibold text-slate-700">
+                          Payment Status
+                        </label>
+                        <select
+                          id="admin-disp-pay-status"
+                          value={dispatchForm.paymentStatus}
+                          onChange={(e) =>
+                            setDispatchForm((prev) => ({ ...prev, paymentStatus: e.target.value }))
+                          }
+                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0B1F33] focus:border-[#0878D1] focus:outline-none"
+                        >
+                          <option value="pending">Pending</option>
+                          <option value="cod_due">COD</option>
+                          <option value="paid">Paid</option>
+                          <option value="failed">Failed</option>
+                          <option value="cancelled">Cancelled</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label htmlFor="admin-disp-courier" className="block text-[11px] font-semibold text-slate-700">
+                          Courier / Carrier Name
+                        </label>
+                        <input
+                          id="admin-disp-courier"
+                          type="text"
+                          value={dispatchForm.courierName}
+                          onChange={(e) =>
+                            setDispatchForm((prev) => ({ ...prev, courierName: e.target.value }))
+                          }
+                          placeholder="e.g., BlueDart, DTDC, Self Delivery"
+                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-[#0B1F33] focus:border-[#0878D1] focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="admin-disp-tracking" className="block text-[11px] font-semibold text-slate-700">
+                          Tracking / AWB Number
+                        </label>
+                        <input
+                          id="admin-disp-tracking"
+                          type="text"
+                          value={dispatchForm.trackingNumber}
+                          onChange={(e) =>
+                            setDispatchForm((prev) => ({ ...prev, trackingNumber: e.target.value }))
+                          }
+                          placeholder="e.g., AWB123456789"
+                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-[#0B1F33] focus:border-[#0878D1] focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="mt-3">
+                      <label htmlFor="admin-disp-notes" className="block text-[11px] font-semibold text-slate-700">
+                        Dispatch / Delivery Notes (shown on customer Order Details when set)
+                      </label>
+                      <textarea
+                        id="admin-disp-notes"
+                        rows={2}
+                        value={dispatchForm.dispatchNotes}
+                        onChange={(e) =>
+                          setDispatchForm((prev) => ({ ...prev, dispatchNotes: e.target.value }))
+                        }
+                        placeholder="Optional courier branch, vehicle contact, or delivery instructions..."
+                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-[#0B1F33] focus:border-[#0878D1] focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap gap-2 text-[11px] text-slate-500">
+                        <span>Placed: {new Date(selectedOrder.createdAt).toLocaleDateString('en-IN')}</span>
+                        {selectedOrder.confirmedAt && (
+                          <span>â€¢ Confirmed: {new Date(selectedOrder.confirmedAt).toLocaleDateString('en-IN')}</span>
+                        )}
+                        {selectedOrder.dispatchedAt && (
+                          <span>â€¢ Dispatched: {new Date(selectedOrder.dispatchedAt).toLocaleDateString('en-IN')}</span>
+                        )}
+                        {selectedOrder.deliveredAt && (
+                          <span>â€¢ Delivered: {new Date(selectedOrder.deliveredAt).toLocaleDateString('en-IN')}</span>
+                        )}
+                        {selectedOrder.cancelledAt && (
+                          <span className="text-rose-600">
+                            â€¢ Cancelled: {new Date(selectedOrder.cancelledAt).toLocaleDateString('en-IN')}
+                          </span>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={dispatchSaving}
+                        onClick={() => void saveOrderDispatchModal()}
+                        className="rounded-lg bg-[#0878D1] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0663AE] disabled:opacity-60"
+                      >
+                        {dispatchSaving ? 'Saving...' : 'Save Dispatch & Status'}
+                      </button>
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
@@ -2997,7 +2149,7 @@ export function AdminPage() {
                     </div>
                     <div className="text-right">
                       <span className="text-xs font-medium text-slate-500">Order Total: </span>
-                      <span className="font-display text-base font-bold text-[#172338]">
+                      <span className="font-display text-base font-bold text-[#0B1F33]">
                         {(() => {
                           const computed = selectedOrder.items.reduce(
                             (sum, x) =>
@@ -3005,7 +2157,7 @@ export function AdminPage() {
                             0
                           );
                           const total = selectedOrder.subtotalAmount ?? (computed > 0 ? computed : null);
-                          return total != null ? `₹${total.toLocaleString('en-IN')}` : 'Confirm';
+                          return total != null ? `â‚¹${total.toLocaleString('en-IN')}` : 'Confirm';
                         })()}
                       </span>
                     </div>
@@ -3030,12 +2182,12 @@ export function AdminPage() {
               >
                 <div className="mb-3 flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
                   <div className="min-w-0">
-                    <p className="truncate font-display text-sm font-bold text-[#172338]">
+                    <p className="truncate font-display text-sm font-bold text-[#0B1F33]">
                       {previewOrderImage.name}
                     </p>
                     {previewOrderImage.unitPrice != null && (
-                      <p className="mt-0.5 text-xs font-semibold text-[#0369A1]">
-                        Unit Price: ₹{previewOrderImage.unitPrice.toLocaleString('en-IN')}
+                      <p className="mt-0.5 text-xs font-semibold text-[#0878D1]">
+                        Unit Price: â‚¹{previewOrderImage.unitPrice.toLocaleString('en-IN')}
                       </p>
                     )}
                   </div>
@@ -3062,7 +2214,7 @@ export function AdminPage() {
                       to={`/products/${previewOrderImage.slug}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0369A1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#075985]"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0878D1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0663AE]"
                     >
                       <span>Open Product Page</span>
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Search, X } from 'lucide-react';
+import { ArrowLeft, Search, X } from 'lucide-react';
 import { BrandLoader } from '@/components/BrandLoader';
 import { useCatalogue } from '@/context/CatalogueContext';
 import { apiFetch } from '@/lib/api';
@@ -267,17 +267,26 @@ export function CategoryDetailPage() {
       <JsonLd data={categoryDetailJsonLd} />
       <section className="bg-white">
         <div className="mx-auto max-w-[1440px] px-3 pt-2 pb-2 sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="mb-2 hidden text-xs text-slate-500 md:block">
-            <Link to="/" className="hover:text-[#0369A1]">
-              Home
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <nav aria-label="Breadcrumb" className="hidden text-xs text-slate-500 md:block">
+              <Link to="/" className="hover:text-[#0369A1]">
+                Home
+              </Link>
+              <span className="mx-2">/</span>
+              <Link to="/categories" className="hover:text-[#0369A1]">
+                Categories
+              </Link>
+              <span className="mx-2">/</span>
+              <span className="font-medium text-slate-900">{category.name}</span>
+            </nav>
+            <Link
+              to="/categories"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#172338] transition-colors hover:border-[#0369A1] hover:text-[#0369A1]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Back to Categories</span>
             </Link>
-            <span className="mx-2">/</span>
-            <Link to="/categories" className="hover:text-[#0369A1]">
-              Categories
-            </Link>
-            <span className="mx-2">/</span>
-            <span className="font-medium text-slate-900">{category.name}</span>
-          </nav>
+          </div>
 
           <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
             <div className="max-w-3xl">

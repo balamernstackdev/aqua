@@ -1,6 +1,7 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
+  ArrowLeft,
   Filter,
   RotateCcw,
   Search,
@@ -287,13 +288,22 @@ export function ProductsPage() {
       <JsonLd data={breadcrumbJsonLd} />
       <section className="bg-white">
         <div className="mx-auto max-w-[1440px] px-3 pt-2 pb-2 sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="mb-2 hidden text-xs text-slate-500 md:block">
-            <Link to="/" className="hover:text-[#0369A1]">
-              Home
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <nav aria-label="Breadcrumb" className="hidden text-xs text-slate-500 md:block">
+              <Link to="/" className="hover:text-[#0369A1]">
+                Home
+              </Link>
+              <span className="mx-2">/</span>
+              <span className="font-medium text-slate-900">Products</span>
+            </nav>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#172338] transition-colors hover:border-[#0369A1] hover:text-[#0369A1]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Back to Home</span>
             </Link>
-            <span className="mx-2">/</span>
-            <span className="font-medium text-slate-900">Products</span>
-          </nav>
+          </div>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h1 className="font-display text-lg font-bold tracking-tight text-slate-800 sm:text-3xl sm:text-slate-950">
               {selectedCategoryTitle}
@@ -312,8 +322,8 @@ export function ProductsPage() {
       <section className="mx-auto max-w-[1440px] px-3 pt-3 pb-8 sm:px-6 lg:px-8">
         <div className="grid items-start gap-8 lg:grid-cols-12">
           {/* Desktop Left Filter Sidebar */}
-          <aside className="hidden lg:sticky lg:top-36 lg:col-span-3 lg:block">
-            <div className="max-h-[calc(100vh-10rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <aside className="hidden lg:sticky lg:top-44 lg:col-span-3 lg:block">
+            <div className="max-h-[calc(100vh-12rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               {FilterPanel}
             </div>
           </aside>

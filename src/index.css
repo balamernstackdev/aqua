@@ -136,12 +136,262 @@
   display: none;
 }
 
+@keyframes toast-crackle-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.9);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes toast-flash-sweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+@keyframes toast-icon-pop {
+  0% {
+    transform: scale(0.65);
+  }
+  45% {
+    transform: scale(1.22) rotate(-6deg);
+  }
+  75% {
+    transform: scale(0.95) rotate(3deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes toast-crackle-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.85);
+  }
+}
+
+@keyframes toast-spark-burst {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.3);
+  }
+  25% {
+    opacity: 1;
+    transform: translate3d(calc(var(--tx) * 0.45), calc(var(--ty) * 0.45), 0) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--tx), var(--ty), 0) scale(0.2);
+  }
+}
+
+@keyframes toast-timer-shrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes toast-confetti-fly {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) rotate(0deg) scale(0.5);
+  }
+  20% {
+    opacity: 0.95;
+    transform: translate3d(calc(var(--cx) * 0.45), calc(var(--cy) * 0.5), 0) rotate(calc(var(--cr) * 0.5)) scale(1);
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--cx), var(--cy), 0) rotate(var(--cr)) scale(0.75);
+  }
+}
+
+.toast-crackle-enter {
+  animation: toast-crackle-enter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.toast-flash-sweep {
+  animation: toast-flash-sweep 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.06s 1 both;
+}
+
+.toast-icon-pop {
+  animation: toast-icon-pop 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+}
+
+.toast-crackle-ring {
+  animation: toast-crackle-ring 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.05s 1 both;
+}
+
+.toast-spark-burst {
+  animation: toast-spark-burst 0.68s cubic-bezier(0.16, 1, 0.3, 1) 0.06s 1 both;
+}
+
+.toast-confetti-fly {
+  animation: toast-confetti-fly 0.95s cubic-bezier(0.16, 1, 0.3, 1) var(--cd, 0ms) 1 both;
+}
+
+.toast-timer-shrink {
+  transform-origin: left center;
+  animation: toast-timer-shrink var(--toast-duration, 3200ms) linear forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-water-orb,
   .animate-water-orb-alt,
   .animate-hero-3d-enter,
   .beam-border::before,
-  .beam-border::after {
+  .beam-border::after,
+  .toast-crackle-enter,
+  .toast-flash-sweep,
+  .toast-icon-pop,
+  .toast-crackle-ring,
+  .toast-spark-burst,
+  .toast-confetti-fly,
+  .toast-timer-shrink {
     animation: none !important;
+  }
+
+  .toast-confetti-fly,
+  .toast-spark-burst,
+  .toast-crackle-ring,
+  .toast-flash-sweep {
+    display: none !important;
+  }
+}
+
+/* ============================================================================
+   Auro Water Admin Design System Tokens & Reusable Primitives
+   ============================================================================ */
+:root {
+  --admin-navy: #0B1F33;
+  --admin-navy-elevated: #112B45;
+  --admin-navy-border: rgba(255, 255, 255, 0.11);
+  --admin-primary: #0878D1;
+  --admin-primary-hover: #0663AE;
+  --admin-primary-soft: #EBF5FF;
+  --admin-teal: #16B8A6;
+  --admin-teal-dark: #0D9488;
+  --admin-teal-soft: #E6FAF7;
+  --admin-success: #059669;
+  --admin-success-soft: #ECFDF5;
+  --admin-amber: #F59E0B;
+  --admin-amber-soft: #FEF3C7;
+  --admin-danger: #DC2626;
+  --admin-danger-soft: #FEF2F2;
+  --admin-bg: #F5F8FC;
+  --admin-surface: #FFFFFF;
+  --admin-border: #E2E8F0;
+  --admin-border-strong: #CBD5E1;
+  --admin-text: #0B1F33;
+  --admin-text-secondary: #334155;
+  --admin-text-muted: #64748B;
+  --admin-radius-card: 1rem;
+  --admin-radius-control: 0.75rem;
+  --admin-shadow-card: 0 1px 2px rgba(11, 31, 51, 0.04), 0 4px 14px rgba(11, 31, 51, 0.035);
+  --admin-shadow-card-hover: 0 4px 12px rgba(11, 31, 51, 0.07), 0 8px 24px rgba(11, 31, 51, 0.05);
+}
+
+.admin-shell {
+  font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background-color: var(--admin-bg);
+  color: var(--admin-text);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
+
+.admin-shell .font-display {
+  font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.admin-shell :focus-visible {
+  outline: 2px solid var(--admin-primary);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .admin-card {
+    background-color: var(--admin-surface);
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-radius-card);
+    box-shadow: var(--admin-shadow-card);
+  }
+
+  .admin-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--admin-radius-control);
+    background-color: var(--admin-primary);
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(8, 120, 209, 0.28);
+    transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  }
+
+  .admin-btn-primary:hover:not(:disabled) {
+    background-color: var(--admin-primary-hover);
+    box-shadow: 0 4px 12px rgba(8, 120, 209, 0.28);
+  }
+
+  .admin-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--admin-radius-control);
+    border: 1px solid var(--admin-border);
+    background-color: var(--admin-surface);
+    color: var(--admin-text);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(11, 31, 51, 0.04);
+    transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+  }
+
+  .admin-btn-secondary:hover:not(:disabled) {
+    border-color: var(--admin-border-strong);
+    background-color: #f8fafc;
+    color: var(--admin-primary);
+  }
+
+  .admin-input {
+    border-radius: var(--admin-radius-control);
+    border: 1px solid var(--admin-border-strong);
+    background-color: var(--admin-surface);
+    color: var(--admin-text);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .admin-input:focus {
+    border-color: var(--admin-primary);
+    box-shadow: 0 0 0 3px rgba(8, 120, 209, 0.14);
+    outline: none;
   }
 }

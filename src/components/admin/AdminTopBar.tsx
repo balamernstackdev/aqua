@@ -128,7 +128,7 @@ export const AdminTopBar = memo(function AdminTopBar({
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         {/* Left: Mobile Sidebar Toggle + Breadcrumb */}
         <div className="flex items-center gap-2.5">
@@ -136,7 +136,7 @@ export const AdminTopBar = memo(function AdminTopBar({
             type="button"
             onClick={onOpenMobileSidebar}
             aria-label="Open admin menu"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:border-[#0369A1]/40 hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] lg:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-[#0B1F33] hover:border-[#0878D1]/40 hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1] lg:hidden"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -145,12 +145,12 @@ export const AdminTopBar = memo(function AdminTopBar({
             <button
               type="button"
               onClick={() => onSelectTab('overview')}
-              className="font-medium text-slate-500 transition-colors hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+              className="font-medium text-slate-500 transition-colors hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
             >
               Admin
             </button>
             <span className="text-slate-300">/</span>
-            <span className="font-semibold text-[#172338]">
+            <span className="font-semibold text-[#0B1F33]">
               {currentNav?.label || 'Overview'}
             </span>
           </nav>
@@ -178,7 +178,7 @@ export const AdminTopBar = memo(function AdminTopBar({
                   setSearchFocused(true);
                 }}
                 placeholder="Search products, categories, brands..."
-                className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] py-2 pl-9 pr-3 text-sm text-[#172338] placeholder:text-slate-400 transition-colors focus:border-[#0369A1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
+                className="w-full rounded-xl border border-slate-200 bg-[#F5F8FC] py-2 pl-9 pr-3 text-sm text-[#0B1F33] placeholder:text-slate-400 transition-colors focus:border-[#0878D1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0878D1]/20"
               />
             </form>
 
@@ -191,7 +191,7 @@ export const AdminTopBar = memo(function AdminTopBar({
                       setSearchFocused(false);
                       onSearchProducts(globalSearch.trim());
                     }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left font-semibold text-[#0369A1] hover:bg-[#F7FAFF]"
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left font-semibold text-[#0878D1] hover:bg-[#F5F8FC]"
                   >
                     <Package className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>Search products matching &ldquo;{globalSearch.trim()}&rdquo;</span>
@@ -210,10 +210,10 @@ export const AdminTopBar = memo(function AdminTopBar({
                             setSearchFocused(false);
                             onSelectTab('categories');
                           }}
-                          className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-slate-700 hover:bg-slate-50 hover:text-[#0369A1]"
+                          className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-slate-700 hover:bg-slate-50 hover:text-[#0878D1]"
                         >
                           <span className="flex items-center gap-2 font-medium">
-                            <FolderTree className="h-3.5 w-3.5 text-[#009B1C]" aria-hidden="true" />
+                            <FolderTree className="h-3.5 w-3.5 text-[#16B8A6]" aria-hidden="true" />
                             <span>{c.name}</span>
                           </span>
                           <span className="text-[11px] text-slate-400">{c.productCount}</span>
@@ -235,7 +235,7 @@ export const AdminTopBar = memo(function AdminTopBar({
                             setSearchFocused(false);
                             onSelectTab('brands');
                           }}
-                          className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-slate-700 hover:bg-slate-50 hover:text-[#0369A1]"
+                          className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-slate-700 hover:bg-slate-50 hover:text-[#0878D1]"
                         >
                           <span className="flex items-center gap-2 font-medium">
                             <Tag className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
@@ -261,7 +261,7 @@ export const AdminTopBar = memo(function AdminTopBar({
               }}
               aria-expanded={notifOpen}
               aria-label={`Notifications (${unreadTotal} pending items)`}
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:border-[#0369A1]/40 hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:border-[#0878D1]/40 hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
               {unreadTotal > 0 && (
@@ -278,7 +278,7 @@ export const AdminTopBar = memo(function AdminTopBar({
                 className="absolute right-0 top-full z-40 mt-2 w-80 max-w-[90vw] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
               >
                 <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-3">
-                  <span className="font-display text-xs font-bold uppercase tracking-wider text-[#172338]">
+                  <span className="font-display text-xs font-bold uppercase tracking-wider text-[#0B1F33]">
                     Notifications
                   </span>
                   <span className="text-[11px] font-medium text-slate-500">
@@ -294,16 +294,13 @@ export const AdminTopBar = memo(function AdminTopBar({
                   ) : (
                     <>
                       {recentEnquiries.slice(0, 3).map((enq) => (
-                        <button
+                        <Link
                           key={`n-enq-${enq.id}`}
-                          type="button"
-                          onClick={() => {
-                            setNotifOpen(false);
-                            onSelectTab('enquiries');
-                          }}
-                          className="flex w-full items-start gap-2.5 px-4 py-3 text-left hover:bg-[#F7FAFF]"
+                          to={`/admin/enquiries/${enq.id}`}
+                          onClick={() => setNotifOpen(false)}
+                          className="flex w-full items-start gap-2.5 px-4 py-3 text-left hover:bg-[#F5F8FC]"
                         >
-                          <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#0369A1]" aria-hidden="true" />
+                          <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#0878D1]" aria-hidden="true" />
                           <div className="min-w-0 flex-1">
                             <p className="truncate font-semibold text-slate-900">
                               Enquiry from {enq.name}
@@ -312,19 +309,16 @@ export const AdminTopBar = memo(function AdminTopBar({
                               {enq.productName || enq.cityArea} · {enq.status}
                             </p>
                           </div>
-                        </button>
+                        </Link>
                       ))}
                       {recentOrders.slice(0, 3).map((ord) => (
-                        <button
+                        <Link
                           key={`n-ord-${ord.id}`}
-                          type="button"
-                          onClick={() => {
-                            setNotifOpen(false);
-                            onSelectTab('orders');
-                          }}
-                          className="flex w-full items-start gap-2.5 px-4 py-3 text-left hover:bg-[#F7FAFF]"
+                          to={`/admin/orders/${ord.id}`}
+                          onClick={() => setNotifOpen(false)}
+                          className="flex w-full items-start gap-2.5 px-4 py-3 text-left hover:bg-[#F5F8FC]"
                         >
-                          <ShoppingCart className="mt-0.5 h-4 w-4 shrink-0 text-[#009B1C]" aria-hidden="true" />
+                          <ShoppingCart className="mt-0.5 h-4 w-4 shrink-0 text-[#16B8A6]" aria-hidden="true" />
                           <div className="min-w-0 flex-1">
                             <p className="truncate font-semibold text-slate-900">
                               Order {ord.orderNumber}
@@ -333,7 +327,7 @@ export const AdminTopBar = memo(function AdminTopBar({
                               {ord.customerName} · {ord.orderStatus}
                             </p>
                           </div>
-                        </button>
+                        </Link>
                       ))}
                     </>
                   )}
@@ -346,7 +340,7 @@ export const AdminTopBar = memo(function AdminTopBar({
                       setNotifOpen(false);
                       onSelectTab('enquiries');
                     }}
-                    className="text-xs font-semibold text-[#0369A1] hover:underline"
+                    className="text-xs font-semibold text-[#0878D1] hover:underline"
                   >
                     Open Enquiries Inbox &rarr;
                   </button>
@@ -367,9 +361,9 @@ export const AdminTopBar = memo(function AdminTopBar({
               }}
               aria-expanded={profileOpen}
               aria-label="Open admin profile menu"
-              className="inline-flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm font-semibold text-[#172338] transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+              className="inline-flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm font-semibold text-[#0B1F33] transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#DCEBFF] text-[#172338]">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EBF5FF] text-[#0878D1]">
                 <User className="h-4 w-4" aria-hidden="true" />
               </span>
               <span className="hidden sm:inline">Admin</span>
@@ -383,14 +377,14 @@ export const AdminTopBar = memo(function AdminTopBar({
                 className="absolute right-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
               >
                 <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-3">
-                  <p className="truncate text-sm font-bold text-[#172338]">{user.fullName}</p>
+                  <p className="truncate text-sm font-bold text-[#0B1F33]">{user.fullName}</p>
                   <p className="truncate text-xs text-slate-500">{user.email}</p>
                 </div>
                 <div className="p-1.5 text-xs font-medium text-slate-700">
                   <Link
                     to="/account"
                     onClick={() => setProfileOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 hover:bg-slate-50 hover:text-[#0369A1]"
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 hover:bg-slate-50 hover:text-[#0878D1]"
                   >
                     <User className="h-4 w-4 text-slate-400" aria-hidden="true" />
                     <span>My Account Profile</span>
@@ -401,7 +395,7 @@ export const AdminTopBar = memo(function AdminTopBar({
                       setProfileOpen(false);
                       onSelectTab('settings');
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left hover:bg-slate-50 hover:text-[#0369A1]"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left hover:bg-slate-50 hover:text-[#0878D1]"
                   >
                     <Settings className="h-4 w-4 text-slate-400" aria-hidden="true" />
                     <span>Admin Settings</span>
@@ -409,7 +403,7 @@ export const AdminTopBar = memo(function AdminTopBar({
                   <Link
                     to="/"
                     onClick={() => setProfileOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 hover:bg-slate-50 hover:text-[#0369A1]"
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 hover:bg-slate-50 hover:text-[#0878D1]"
                   >
                     <ExternalLink className="h-4 w-4 text-slate-400" aria-hidden="true" />
                     <span>View Public Storefront</span>
@@ -422,7 +416,7 @@ export const AdminTopBar = memo(function AdminTopBar({
                       setProfileOpen(false);
                       onSignOut();
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#FF4208] hover:bg-orange-50"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold text-red-600 hover:bg-red-50"
                   >
                     <LogOut className="h-4 w-4" aria-hidden="true" />
                     <span>Sign Out</span>

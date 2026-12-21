@@ -85,13 +85,37 @@ export function CatalogueProvider({ children }: { children: React.ReactNode }) {
     setError(null);
     try {
       const fetchInit: RequestInit = forceFresh ? { cache: 'no-store' } : {};
-      const fetchWithRetry = async (url: string) => {
-        const res = await apiFetch(url, fetchInit);
-        if (res.status === 503) {
-          await new Promise((r) => setTimeout(r, 400));
-          return apiFetch(url, fetchInit);
+      const retryDelaysMs = [1000, 2500];
+      const requestTimeoutMs = 20000;
+
+      const fetchWithTimeout = async (url: string): Promise<Response> => {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), requestTimeoutMs);
+        try {
+          return await apiFetch(url, { ...fetchInit, signal: controller.signal });
+        } finally {
+          window.clearTimeout(timer);
         }
-        return res;
+      };
+
+      const fetchWithRetry = async (url: string): Promise<Response> => {
+        let lastError: unknown = null;
+        for (let attempt = 0; attempt <= retryDelaysMs.length; attempt += 1) {
+          try {
+            const res = await fetchWithTimeout(url);
+            const isTransientStatus = res.status === 502 || res.status === 503 || res.status === 504;
+            if (!isTransientStatus || attempt === retryDelaysMs.length) {
+              return res;
+            }
+          } catch (err) {
+            lastError = err;
+            if (attempt === retryDelaysMs.length) {
+              throw err;
+            }
+          }
+          await new Promise((r) => setTimeout(r, retryDelaysMs[attempt]));
+        }
+        throw lastError instanceof Error ? lastError : new Error('Backend request timed out.');
       };
 
       const [catRes, brandRes, prodRes] = await Promise.all([
@@ -101,7 +125,9 @@ export function CatalogueProvider({ children }: { children: React.ReactNode }) {
       ]);
 
       if (!catRes.ok || !brandRes.ok || !prodRes.ok) {
-        throw new Error('Failed to load catalogue from backend API.');
+        throw new Error(
+          'Unable to load catalogue right now. The backend server may be waking up — please tap Retry.'
+        );
       }
 
       const [catJson, brandJson, prodJson] = await Promise.all([
@@ -124,10 +150,13 @@ export function CatalogueProvider({ children }: { children: React.ReactNode }) {
         products: nextProducts,
       });
     } catch (err) {
+      const isAbort = err instanceof Error && err.name === 'AbortError';
       setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to reach the backend catalogue service.'
+        isAbort
+          ? 'Backend server is taking longer than expected to wake up. Please tap Retry.'
+          : err instanceof Error
+            ? err.message
+            : 'Unable to reach the backend catalogue service.'
       );
     } finally {
       setLoading(false);

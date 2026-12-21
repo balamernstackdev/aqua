@@ -1,5 +1,7 @@
 import React, { memo } from 'react';
+import { Link } from 'react-router-dom';
 import { Edit3, Eye, Star, Trash2 } from 'lucide-react';
+import { AdminStatusBadge, getAvailabilityStatusBadge } from './AdminUi';
 import type { EditorSection } from './types';
 
 export interface AdminProductRowItem {
@@ -22,39 +24,25 @@ export interface AdminProductRowItem {
 
 interface AdminProductRowProps {
   product: AdminProductRowItem;
-  onView: (id: number) => void;
   onEdit: (id: number, section: EditorSection) => void;
   onPrefetch: (id: number) => void;
-  onQuickPatch: (id: number, patch: Record<string, unknown>) => void;
   onDelete: (id: number, name: string, hard: boolean) => void;
 }
 
-const AVAILABILITY_META: Record<string, { label: string; className: string }> = {
-  in_stock: { label: 'In Stock', className: 'bg-[#ECFDF0] text-[#007B16]' },
-  made_to_order: { label: 'Made to Order', className: 'bg-[#E0F2FE] text-[#0369A1]' },
-  enquire: { label: 'On Enquiry', className: 'bg-amber-50 text-amber-800' },
-  out_of_stock: { label: 'Out of Stock', className: 'bg-slate-100 text-slate-600' },
-};
-
 export const AdminProductRow = memo(function AdminProductRow({
   product: p,
-  onView,
   onEdit,
   onPrefetch,
-  onQuickPatch,
   onDelete,
 }: AdminProductRowProps) {
-  const avail = AVAILABILITY_META[p.availabilityStatus] || {
-    label: p.availabilityStatus.replace(/_/g, ' '),
-    className: 'bg-slate-100 text-slate-600',
-  };
+  const avail = getAvailabilityStatusBadge(p.availabilityStatus);
 
   return (
     <tr
       onMouseEnter={() => onPrefetch(p.id)}
-      className="transition-colors hover:bg-[#F7FAFF]/70"
+      className="transition-colors hover:bg-[#F5F8FC]/80"
     >
-      <td className="px-4 py-3">
+      <td className="px-4 py-3.5">
         <div className="flex items-center gap-3">
           <img
             src={p.primaryImageUrl || '/images/cat-domestic.webp'}
@@ -64,13 +52,13 @@ export const AdminProductRow = memo(function AdminProductRow({
             className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 bg-white object-contain p-0.5"
           />
           <div className="min-w-0">
-            <button
-              type="button"
-              onClick={() => onView(p.id)}
-              className="max-w-[260px] truncate text-left font-semibold text-[#172338] hover:text-[#0369A1]"
+            <Link
+              to={`/admin/products/${p.id}`}
+              onFocus={() => onPrefetch(p.id)}
+              className="block max-w-[260px] truncate text-left font-semibold text-[#0B1F33] hover:text-[#0878D1] hover:underline"
             >
               {p.name}
-            </button>
+            </Link>
             <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
               <span>{p.sku ? `SKU: ${p.sku}` : p.slug}</span>
               {p.modelNumber && (
@@ -83,71 +71,57 @@ export const AdminProductRow = memo(function AdminProductRow({
           </div>
         </div>
       </td>
-      <td className="px-4 py-3 text-xs text-slate-700">
-        <p className="font-semibold text-slate-900">{p.category.name}</p>
+      <td className="px-4 py-3.5 text-xs text-slate-700">
+        <p className="font-semibold text-[#0B1F33]">{p.category.name}</p>
         <p className="text-slate-500">{p.brand.name}</p>
       </td>
-      <td className="px-4 py-3 text-xs">
-        <p className="font-bold text-[#172338]">
+      <td className="px-4 py-3.5 text-xs">
+        <p className="font-bold text-[#0B1F33]">
           {p.unitPrice != null && p.unitPrice > 0
             ? `₹${p.unitPrice.toLocaleString('en-IN')}`
             : 'On Enquiry'}
         </p>
-        <span className={`mt-1 inline-block rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${avail.className}`}>
-          {avail.label}
-        </span>
-      </td>
-      <td className="px-4 py-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => onQuickPatch(p.id, { isActive: !p.isActive })}
-            title="Toggle Active / Archived"
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
-              p.isActive ? 'bg-[#ECFDF0] text-[#007B16]' : 'bg-slate-200 text-slate-700'
-            }`}
-          >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                p.isActive ? 'bg-[#009B1C]' : 'bg-slate-500'
-              }`}
-              aria-hidden="true"
-            />
-            {p.isActive ? 'Active' : 'Archived'}
-          </button>
-          <button
-            type="button"
-            onClick={() => onQuickPatch(p.id, { isFeatured: !p.isFeatured })}
-            title={p.isFeatured ? 'Remove from Featured' : 'Mark as Featured'}
-            aria-label={p.isFeatured ? 'Remove from Featured' : 'Mark as Featured'}
-            className={`rounded-full p-1 transition-colors ${
-              p.isFeatured ? 'bg-amber-100 text-amber-600' : 'text-slate-300 hover:text-amber-500'
-            }`}
-          >
-            <Star className={`h-3.5 w-3.5 ${p.isFeatured ? 'fill-amber-500' : ''}`} />
-          </button>
+        <div className="mt-1">
+          <AdminStatusBadge label={avail.label} tone={avail.tone} />
         </div>
       </td>
-      <td className="px-4 py-3 text-right">
-        <div className="inline-flex items-center gap-1.5">
-          <button
-            type="button"
+      <td className="px-4 py-3.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <AdminStatusBadge
+            label={p.isActive ? 'Active' : 'Archived'}
+            tone={p.isActive ? 'green' : 'slate'}
+            showDot
+          />
+          {p.isFeatured && (
+            <span
+              title="Featured product"
+              className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-semibold text-[#B45309]"
+            >
+              <Star className="h-3 w-3 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
+              <span>Featured</span>
+            </span>
+          )}
+        </div>
+      </td>
+      <td className="px-4 py-3.5 text-right">
+        <div className="inline-flex items-center justify-end gap-1.5">
+          <Link
+            to={`/admin/products/${p.id}`}
             onFocus={() => onPrefetch(p.id)}
-            onClick={() => onView(p.id)}
             title="View product details"
             aria-label={`View ${p.name}`}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0369A1] hover:text-[#0369A1]"
+            className="admin-btn-secondary min-h-[34px] px-2.5 py-1.5 text-xs"
           >
             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
             <span>View</span>
-          </button>
+          </Link>
           <button
             type="button"
             onFocus={() => onPrefetch(p.id)}
             onClick={() => onEdit(p.id, 'basic')}
             title="Edit product"
             aria-label={`Edit ${p.name}`}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0369A1] hover:text-[#0369A1]"
+            className="admin-btn-secondary min-h-[34px] px-2.5 py-1.5 text-xs"
           >
             <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Edit</span>
@@ -157,7 +131,7 @@ export const AdminProductRow = memo(function AdminProductRow({
             onClick={() => onDelete(p.id, p.name, true)}
             title="Delete product"
             aria-label={`Delete ${p.name}`}
-            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-400 transition-colors hover:border-[#FF4208] hover:text-[#FF4208]"
+            className="inline-flex min-h-[34px] items-center justify-center rounded-xl border border-slate-200 bg-white px-2 text-slate-400 transition-colors hover:border-[#DC2626] hover:bg-[#FEF2F2] hover:text-[#DC2626]"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
           </button>

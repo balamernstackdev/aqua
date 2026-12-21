@@ -33,14 +33,14 @@ export const AdminRecentProductsTable = memo(function AdminRecentProductsTable({
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
         <h2
           id="recent-products-heading"
-          className="font-display text-base font-bold text-[#172338] sm:text-lg"
+          className="font-display text-base font-bold text-[#0B1F33] sm:text-lg"
         >
           Recently updated products
         </h2>
         <button
           type="button"
           onClick={onViewAllProducts}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-[#0878D1] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
         >
           <span>View all products</span>
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -83,13 +83,13 @@ export const AdminRecentProductsTable = memo(function AdminRecentProductsTable({
               {products.map((product) => (
                 <tr
                   key={product.id}
-                  className="transition-colors hover:bg-[#F7FAFF]/70"
+                  className="transition-colors hover:bg-[#F5F8FC]/70"
                 >
                   <td className="px-5 py-3">
                     <button
                       type="button"
                       onClick={() => onEditProduct(product.id)}
-                      className="group flex items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+                      className="group flex items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
                     >
                       <img
                         src={product.imageUrl || '/images/cat-domestic.webp'}
@@ -97,7 +97,7 @@ export const AdminRecentProductsTable = memo(function AdminRecentProductsTable({
                         className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 bg-white object-contain p-0.5"
                       />
                       <div className="min-w-0">
-                        <p className="max-w-xs truncate font-semibold text-[#172338] group-hover:text-[#0369A1]">
+                        <p className="max-w-xs truncate font-semibold text-[#0B1F33] group-hover:text-[#0878D1]">
                           {product.name}
                         </p>
                         {product.isSample && (
@@ -116,13 +116,13 @@ export const AdminRecentProductsTable = memo(function AdminRecentProductsTable({
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                         product.isActive
-                          ? 'bg-[#ECFDF0] text-[#007B16]'
+                          ? 'bg-[#ECFDF5] text-[#047857]'
                           : 'bg-[#FEF3C7] text-[#B45309]'
                       }`}
                     >
                       <span
                         className={`h-1.5 w-1.5 rounded-full ${
-                          product.isActive ? 'bg-[#009B1C]' : 'bg-[#D97706]'
+                          product.isActive ? 'bg-[#059669]' : 'bg-[#D97706]'
                         }`}
                         aria-hidden="true"
                       />

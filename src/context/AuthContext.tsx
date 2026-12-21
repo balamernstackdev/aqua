@@ -59,6 +59,10 @@ export interface UserB2BRequestSummary {
 export interface UserEnquirySummary {
   id: number;
   productName: string | null;
+  productSlug?: string | null;
+  productImageUrl?: string | null;
+  productImageAlt?: string | null;
+  productCategoryName?: string | null;
   intendedUse: string;
   cityArea: string;
   status: string;
@@ -88,6 +92,7 @@ interface AuthContextValue {
   b2bRequests: UserB2BRequestSummary[];
   enquiries: UserEnquirySummary[];
   loading: boolean;
+  error: string | null;
   refreshAuth: () => Promise<void>;
   setUserDirect: (user: AuthUser | null) => void;
   signOut: () => Promise<void>;
@@ -147,6 +152,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     initialSnapshot?.enquiries ?? []
   );
   const [loading, setLoading] = useState(() => initialSnapshot === null);
+  const [error, setError] = useState<string | null>(null);
 
   const setUserDirect = useCallback((nextUser: AuthUser | null) => {
     setUser(nextUser);
@@ -169,15 +175,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshAuth = useCallback(async () => {
+    setError(null);
     try {
       const res = await apiFetch('/api/auth/me', { cache: 'no-store' });
       if (!res.ok) {
-        setUser(null);
-        setAddresses([]);
-        setOrders([]);
-        setB2bRequests([]);
-        setEnquiries([]);
-        writeAuthSnapshot(null);
+        if (res.status >= 500) {
+          setError('Unable to load your account right now. Please try again.');
+        }
+        if (res.status === 401 || res.status === 403 || res.status < 500) {
+          setUser(null);
+          setAddresses([]);
+          setOrders([]);
+          setB2bRequests([]);
+          setEnquiries([]);
+          writeAuthSnapshot(null);
+        }
         return;
       }
       const data = await res.json();
@@ -195,6 +207,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setEnquiries(nextSnapshot.enquiries);
       writeAuthSnapshot(nextSnapshot);
     } catch {
+      setError('Unable to reach the server. Check your connection and retry.');
       if (!readAuthSnapshot()) {
         setUser(null);
         setAddresses([]);
@@ -245,6 +258,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         b2bRequests,
         enquiries,
         loading,
+        error,
         refreshAuth,
         setUserDirect,
         signOut,

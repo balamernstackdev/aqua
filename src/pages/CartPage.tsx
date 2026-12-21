@@ -17,6 +17,7 @@ import {
 import { BrandLoader } from '@/components/BrandLoader';
 import { useAuth } from '@/context/AuthContext';
 import { getCartItemKey, useCart } from '@/context/CartContext';
+import { useToast } from '@/context/ToastContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { formatInr } from '@/lib/currency';
 import { usePageMeta } from '@/lib/usePageMeta';
@@ -31,6 +32,7 @@ export function CartPage() {
 
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { showToast } = useToast();
 
   const {
     items,
@@ -147,7 +149,15 @@ export function CartPage() {
                 </h1>
                 <button
                   type="button"
-                  onClick={clearCart}
+                  onClick={() => {
+                    const count = items.length;
+                    clearCart();
+                    showToast({
+                      tone: 'info',
+                      title: 'Cart cleared',
+                      description: `${count} ${count === 1 ? 'item' : 'items'} removed from cart`,
+                    });
+                  }}
                   className="text-xs font-semibold text-slate-400 transition-colors hover:text-[#FF4208]"
                 >
                   Clear cart
@@ -234,7 +244,16 @@ export function CartPage() {
                       >
                         <button
                           type="button"
-                          onClick={() => updateQuantity(itemKey, item.quantity - 1)}
+                          onClick={() => {
+                            updateQuantity(itemKey, item.quantity - 1);
+                            if (item.quantity <= 1) {
+                              showToast({
+                                tone: 'info',
+                                title: 'Removed from cart',
+                                description: item.name,
+                              });
+                            }
+                          }}
                           aria-label={`Decrease quantity of ${item.name}`}
                           className="inline-flex h-9 w-9 items-center justify-center rounded-l-xl text-slate-600 transition-colors hover:bg-slate-50 hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
                         >
@@ -275,6 +294,15 @@ export function CartPage() {
                             });
                           }
                           removeItem(itemKey);
+                          showToast({
+                            tone: 'wishlist',
+                            title: 'Moved to wishlist',
+                            description: item.name,
+                            imageUrl: item.imageUrl,
+                            imageAlt: item.imageAlt,
+                            actionLabel: 'Wishlist',
+                            actionTo: '/wishlist',
+                          });
                         }}
                         aria-label={user ? `Save ${item.name} to wishlist` : `Sign in to save ${item.name} to wishlist`}
                         title={user ? 'Move to Wishlist' : 'Sign in to move to Wishlist'}
@@ -286,7 +314,16 @@ export function CartPage() {
 
                       <button
                         type="button"
-                        onClick={() => removeItem(itemKey)}
+                        onClick={() => {
+                          removeItem(itemKey);
+                          showToast({
+                            tone: 'info',
+                            title: 'Removed from cart',
+                            description: item.name,
+                            imageUrl: item.imageUrl,
+                            imageAlt: item.imageAlt,
+                          });
+                        }}
                         aria-label={`Remove ${item.name} from cart`}
                         title={`Remove ${item.name}`}
                         className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-orange-50 hover:text-[#FF4208] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4208]"
@@ -301,7 +338,7 @@ export function CartPage() {
           </div>
 
           {/* RIGHT: Order Summary Card */}
-          <aside className="min-w-0 lg:sticky lg:top-36 lg:col-span-4">
+          <aside className="min-w-0 lg:sticky lg:top-44 lg:col-span-4">
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.05)] sm:p-6">
               <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
                 <FileText className="h-5 w-5 text-[#172338]" aria-hidden="true" />
@@ -405,7 +442,15 @@ export function CartPage() {
           {wishlistItems.length > 0 && (
             <button
               type="button"
-              onClick={clearWishlist}
+              onClick={() => {
+                const count = wishlistItems.length;
+                clearWishlist();
+                showToast({
+                  tone: 'info',
+                  title: 'Wishlist cleared',
+                  description: `${count} saved ${count === 1 ? 'item' : 'items'} removed`,
+                });
+              }}
               className="text-xs font-semibold text-slate-500 hover:text-[#FF4208]"
             >
               Clear wishlist
@@ -456,8 +501,27 @@ export function CartPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      addItem(wItem, 1);
-                      removeFromWishlist(wItem.slug);
+                      const ok = addItem(wItem, 1);
+                      if (ok) {
+                        removeFromWishlist(wItem.slug);
+                        showToast({
+                          tone: 'cart',
+                          placement: 'bottom-right',
+                          title: 'Added to cart',
+                          description: wItem.name,
+                          imageUrl: wItem.imageUrl,
+                          imageAlt: wItem.imageAlt,
+                          durationMs: 5000,
+                        });
+                      } else {
+                        showToast({
+                          tone: 'error',
+                          placement: 'bottom-right',
+                          title: 'Unable to add to cart',
+                          description: storageError || 'Could not save this item to your cart. Please try again.',
+                          durationMs: 5000,
+                        });
+                      }
                     }}
                     className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#0369A1] px-3 py-2 text-xs font-semibold text-white hover:bg-[#075985]"
                   >
@@ -466,7 +530,14 @@ export function CartPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => removeFromWishlist(wItem.slug)}
+                    onClick={() => {
+                      removeFromWishlist(wItem.slug);
+                      showToast({
+                        tone: 'info',
+                        title: 'Removed from wishlist',
+                        description: wItem.name,
+                      });
+                    }}
                     aria-label={`Remove ${wItem.name} from wishlist`}
                     className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:border-[#FF4208]/40 hover:text-[#FF4208]"
                   >

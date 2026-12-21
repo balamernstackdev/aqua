@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { CheckCircle2, HelpCircle, Layers, Shield, Wrench } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, CheckCircle2, HelpCircle, Layers, Shield, Wrench } from 'lucide-react';
 import type { ProductCardItem, ProductDetail, ProductVariantOption } from '@/lib/types';
 import { useCatalogue } from '@/context/CatalogueContext';
 import { getAvailabilityLabel, siteConfig } from '@/lib/config';
@@ -10,6 +10,7 @@ import { BrandLoader } from '@/components/BrandLoader';
 import { BrandLogo } from '@/components/BrandLogo';
 import { ProductCard } from '@/components/ProductCard';
 import { ProductImageZoom } from '@/components/ProductImageZoom';
+import { WishlistButton } from '@/components/WishlistButton';
 import { JsonLd } from '@/components/JsonLd';
 
 function buildPreviewFromSummary(summary: ProductCardItem): ProductDetail {
@@ -52,6 +53,7 @@ function mapSchemaAvailability(status: string): string {
 
 export function ProductDetailPage() {
   const { slug = '' } = useParams();
+  const navigate = useNavigate();
   const { getCachedProductDetail, getProductSummary, fetchProductDetail } = useCatalogue();
 
   const initialCached = slug ? getCachedProductDetail(slug) : null;
@@ -419,9 +421,9 @@ export function ProductDetailPage() {
       <JsonLd data={breadcrumbJsonLd} />
       <JsonLd data={faqJsonLd} />
 
-      <div className="hidden md:block mx-auto max-w-[1440px] px-4 pt-2 sm:px-6 lg:px-8">
-        <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-3">
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+      <div className="mx-auto max-w-[1440px] px-4 pt-2 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 sm:px-4 sm:py-3">
+          <nav aria-label="Breadcrumb" className="hidden flex-wrap items-center gap-1.5 text-xs text-slate-500 md:flex">
             <Link to="/" className="hover:text-[#0369A1]">
               Home
             </Link>
@@ -436,13 +438,36 @@ export function ProductDetailPage() {
             <span>/</span>
             <span className="font-medium text-slate-900">{product.name}</span>
           </nav>
+
+          <button
+            type="button"
+            onClick={() => {
+              const historyIdx = (window.history.state as { idx?: number } | null)?.idx;
+              if (typeof historyIdx === 'number' && historyIdx > 0) {
+                navigate(-1);
+              } else {
+                navigate('/products');
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#172338] transition-colors hover:border-[#0369A1] hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Back to Listing</span>
+          </button>
+
+          <Link
+            to={`/categories/${product.category.slug}`}
+            className="truncate text-xs font-semibold text-[#0369A1] hover:underline md:hidden"
+          >
+            {product.category.name}
+          </Link>
         </div>
       </div>
 
       <article className="mx-auto max-w-[1440px] px-4 pt-4 pb-6 sm:px-6 sm:pt-5 sm:pb-8 lg:px-8">
         <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
           {/* LEFT: Sticky Image Gallery + Cart & Wishlist Actions */}
-          <div className="min-w-0 lg:sticky lg:top-36 lg:z-30 lg:col-span-5">
+          <div className="min-w-0 lg:sticky lg:top-44 lg:z-30 lg:col-span-5">
             <div className="flex flex-col-reverse gap-3 sm:flex-row">
               <div className="flex gap-2.5 overflow-x-auto pb-1 sm:w-20 sm:flex-col sm:overflow-visible sm:pb-0">
                 {galleryImages.map((img, idx) => (
@@ -461,7 +486,24 @@ export function ProductDetailPage() {
                 ))}
               </div>
 
-              <ProductImageZoom src={activeImage.url} alt={activeImage.alt} />
+              <div className="relative min-w-0 flex-1">
+                <ProductImageZoom src={activeImage.url} alt={activeImage.alt} />
+                <div className="absolute right-3 top-3 z-20">
+                  <WishlistButton
+                    variant="icon"
+                    product={{
+                      slug: product.slug,
+                      name: product.name,
+                      sku: activeSku,
+                      categoryName: product.category.name,
+                      brandName: product.brand.name,
+                      imageUrl: activeImage.url,
+                      imageAlt: activeImage.alt,
+                      unitPrice: activePrice,
+                    }}
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="mt-5 space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">

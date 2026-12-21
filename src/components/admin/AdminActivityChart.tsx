@@ -109,14 +109,14 @@ export const AdminActivityChart = memo(function AdminActivityChart({
   return (
     <section
       aria-labelledby="activity-chart-heading"
-      className="flex flex-col rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+      className="admin-card flex flex-col p-5 sm:p-6"
     >
       {/* Header + Date Range Selector */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2
             id="activity-chart-heading"
-            className="font-display text-base font-bold text-[#172338] sm:text-lg"
+            className="font-display text-base font-bold text-[#0B1F33] sm:text-lg"
           >
             Enquiries &amp; orders
           </h2>
@@ -136,7 +136,7 @@ export const AdminActivityChart = memo(function AdminActivityChart({
             aria-label="Chart date range"
             value={days}
             onChange={(e) => onDaysChange(Number(e.target.value) as 7 | 30 | 90)}
-            className="rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:border-[#0369A1]/50 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
+            className="rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs font-semibold text-[#0B1F33] shadow-xs transition-colors hover:border-[#0878D1]/50 focus:border-[#0878D1] focus:outline-none focus:ring-2 focus:ring-[#0878D1]/20"
           >
             <option value={7}>Last 7 days</option>
             <option value={30}>Last 30 days</option>
@@ -149,7 +149,7 @@ export const AdminActivityChart = memo(function AdminActivityChart({
       <div className="relative mt-4 flex-1">
         {loading ? (
           <div className="flex h-52 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 text-xs text-slate-500">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0369A1]" aria-hidden="true" />
+            <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0878D1]" aria-hidden="true" />
             Loading activity series...
           </div>
         ) : error ? (
@@ -166,13 +166,13 @@ export const AdminActivityChart = memo(function AdminActivityChart({
               <div
                 className="pointer-events-none absolute right-2 top-1 z-10 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-[11px] shadow-md backdrop-blur-sm"
               >
-                <p className="font-bold text-[#172338]">
+                <p className="font-bold text-[#0B1F33]">
                   {formatAxisDate(activePoint.item.date)}
                 </p>
-                <p className="text-[#0369A1]">
+                <p className="text-[#0878D1]">
                   Enquiries: <strong>{activePoint.item.enquiries}</strong>
                 </p>
-                <p className="text-[#009B1C]">
+                <p className="text-[#0D9488]">
                   Orders: <strong>{activePoint.item.orders}</strong>
                 </p>
               </div>
@@ -187,12 +187,12 @@ export const AdminActivityChart = memo(function AdminActivityChart({
             >
               <defs>
                 <linearGradient id="auroEnquiryFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#0369A1" stopOpacity="0.22" />
-                  <stop offset="100%" stopColor="#0369A1" stopOpacity="0.01" />
+                  <stop offset="0%" stopColor="#0878D1" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="#0878D1" stopOpacity="0.01" />
                 </linearGradient>
                 <linearGradient id="auroOrderFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#009B1C" stopOpacity="0.18" />
-                  <stop offset="100%" stopColor="#009B1C" stopOpacity="0.01" />
+                  <stop offset="0%" stopColor="#16B8A6" stopOpacity="0.24" />
+                  <stop offset="100%" stopColor="#16B8A6" stopOpacity="0.01" />
                 </linearGradient>
               </defs>
 
@@ -230,7 +230,7 @@ export const AdminActivityChart = memo(function AdminActivityChart({
               <path
                 d={enquiryLine}
                 fill="none"
-                stroke="#0369A1"
+                stroke="#0878D1"
                 strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -238,7 +238,7 @@ export const AdminActivityChart = memo(function AdminActivityChart({
               <path
                 d={orderLine}
                 fill="none"
-                stroke="#009B1C"
+                stroke="#16B8A6"
                 strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -286,7 +286,7 @@ export const AdminActivityChart = memo(function AdminActivityChart({
                           cx={pt.x}
                           cy={pt.yEnq}
                           r={hoveredIdx === idx ? 4.5 : 3}
-                          fill="#0369A1"
+                          fill="#0878D1"
                           stroke="#FFFFFF"
                           strokeWidth="1.5"
                         />
@@ -294,7 +294,7 @@ export const AdminActivityChart = memo(function AdminActivityChart({
                           cx={pt.x}
                           cy={pt.yOrd}
                           r={hoveredIdx === idx ? 4.5 : 3}
-                          fill="#009B1C"
+                          fill="#16B8A6"
                           stroke="#FFFFFF"
                           strokeWidth="1.5"
                         />
@@ -318,11 +318,11 @@ export const AdminActivityChart = memo(function AdminActivityChart({
       {/* Legend */}
       <div className="mt-2 flex items-center justify-center gap-6 border-t border-slate-100 pt-3 text-xs font-medium text-slate-600">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#0369A1]" aria-hidden="true" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#0878D1]" aria-hidden="true" />
           <span>Enquiries</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#009B1C]" aria-hidden="true" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#16B8A6]" aria-hidden="true" />
           <span>Orders</span>
         </span>
       </div>

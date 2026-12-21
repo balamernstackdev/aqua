@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Minus, Plus, ShoppingCart } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
+import { useToast } from '@/context/ToastContext';
 
 interface AddToCartButtonProps {
   product: {
@@ -25,7 +26,8 @@ export function AddToCartButton({ product, variant = 'compact' }: AddToCartButto
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const { addItem } = useCart();
+  const { addItem, storageError } = useCart();
+  const { showToast } = useToast();
   const [quantity, setQuantity] = useState(1);
 
   function handleAdd(e: React.MouseEvent<HTMLButtonElement>) {
@@ -56,7 +58,23 @@ export function AddToCartButton({ product, variant = 'compact' }: AddToCartButto
       quantity
     );
     if (ok) {
-      navigate('/cart');
+      showToast({
+        tone: 'cart',
+        title: 'Added to cart',
+        description: quantity > 1 ? `${product.name} (×${quantity})` : product.name,
+        imageUrl: product.imageUrl,
+        imageAlt: product.imageAlt,
+        actionLabel: 'View Cart',
+        actionTo: '/cart',
+        durationMs: 3500,
+      });
+    } else {
+      showToast({
+        tone: 'error',
+        title: 'Unable to add to cart',
+        description: storageError || 'Could not save this product to your cart. Please try again.',
+        durationMs: 4500,
+      });
     }
   }
 

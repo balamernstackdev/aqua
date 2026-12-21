@@ -1,0 +1,157 @@
+import React from 'react';
+import { Heart, Home, LogOut, MapPin, Package, ShieldCheck } from 'lucide-react';
+
+export type AccountSection =
+  | 'overview'
+  | 'orders'
+  | 'profile'
+  | 'addresses'
+  | 'wishlist'
+  | 'security';
+
+export interface AccountNavCounts {
+  ordersCount: number;
+  addressesCount: number;
+  wishlistCount: number;
+}
+
+interface AccountSidebarNavProps {
+  activeSection: AccountSection;
+  counts: AccountNavCounts;
+  onSelectSection: (section: AccountSection) => void;
+  onSignOut: () => void;
+  variant: 'mobile' | 'desktop';
+}
+
+export function AccountSidebarNav({
+  activeSection,
+  counts,
+  onSelectSection,
+  onSignOut,
+  variant,
+}: AccountSidebarNavProps) {
+  const navItems: Array<{
+    id: AccountSection;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: number;
+  }> = [
+    { id: 'overview', label: 'Overview', icon: Home },
+    { id: 'orders', label: 'My Orders', icon: Package, badge: counts.ordersCount },
+    { id: 'addresses', label: 'Saved Addresses', icon: MapPin, badge: counts.addressesCount },
+    { id: 'wishlist', label: 'Wishlist', icon: Heart, badge: counts.wishlistCount },
+    { id: 'security', label: 'Account Security', icon: ShieldCheck },
+  ];
+
+  if (variant === 'mobile') {
+    return (
+      <nav
+        aria-label="Account sections"
+        className="no-scrollbar -mx-4 mb-5 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:hidden"
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const active =
+            activeSection === item.id ||
+            (item.id === 'overview' && activeSection === 'profile');
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onSelectSection(item.id)}
+              aria-current={active ? 'page' : undefined}
+              className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] ${
+                active
+                  ? 'border-[#0369A1] bg-[#E0F2FE] text-[#0369A1]'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-[#172338]'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{item.label}</span>
+              {typeof item.badge === 'number' && (
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                    active ? 'bg-white text-[#0369A1]' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-orange-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#C93000] hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4208]"
+        >
+          <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>Sign Out</span>
+        </button>
+      </nav>
+    );
+  }
+
+  return (
+    <aside className="hidden lg:sticky lg:top-44 lg:col-span-3 lg:block">
+      <nav
+        aria-label="Account navigation"
+        className="rounded-2xl border border-slate-200 bg-white p-2.5 shadow-xs"
+      >
+        <ul className="space-y-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active =
+              activeSection === item.id ||
+              (item.id === 'overview' && activeSection === 'profile');
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => onSelectSection(item.id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex w-full items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] ${
+                    active
+                      ? 'border-l-4 border-[#0369A1] bg-[#E0F2FE]/75 font-semibold text-[#0369A1]'
+                      : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-[#172338]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${
+                        active ? 'text-[#0369A1]' : 'text-slate-400'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>{item.label}</span>
+                  </span>
+                  {typeof item.badge === 'number' && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                        active ? 'bg-white text-[#0369A1]' : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="my-2.5 border-t border-slate-100" />
+
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium text-slate-600 transition-colors hover:bg-orange-50 hover:text-[#C93000] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4208]"
+        >
+          <LogOut className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+          <span>Sign Out</span>
+        </button>
+      </nav>
+    </aside>
+  );
+}

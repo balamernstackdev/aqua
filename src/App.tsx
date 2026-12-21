@@ -14,7 +14,15 @@ import { WishlistPage } from './pages/WishlistPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { OrderSuccessPage } from './pages/OrderSuccessPage';
 import { AccountPage, SignInPage, SignUpPage } from './pages/AuthPages';
+import { OrderDetailPage } from './pages/OrderDetailPage';
 import { AdminPage } from './pages/AdminPage';
+import { AdminProductDetailPage } from './pages/AdminProductDetailPage';
+import { AdminProductEditPage } from './pages/AdminProductEditPage';
+import { AdminInventoryPage } from './pages/AdminInventoryPage';
+import { AdminSettingsPage } from './pages/AdminSettingsPage';
+import { AdminEnquiryDetailPage } from './pages/AdminEnquiryDetailPage';
+import { AdminOrderDetailPage } from './pages/AdminOrderDetailPage';
+import { AdminCustomerDetailPage } from './pages/AdminCustomerDetailPage';
 // import { B2BPage } from './pages/B2BPage'; // B2B temporarily disabled
 import { EnquiryPage } from './pages/EnquiryPage';
 import { AboutPage, HelpPage, PolicyPage } from './pages/InfoPolicyPages';
@@ -59,7 +67,16 @@ function AppLayout() {
           <Route path="/auth/signin" element={<SignInPage />} />
           <Route path="/auth/signup" element={<SignUpPage />} />
           <Route path="/account" element={<AccountPage />} />
+          <Route path="/account/orders/:orderNumber" element={<OrderDetailPage />} />
           <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/inventory" element={<AdminInventoryPage />} />
+          <Route path="/admin/settings" element={<AdminSettingsPage />} />
+          <Route path="/admin/products/new" element={<AdminProductEditPage />} />
+          <Route path="/admin/products/:productId/edit" element={<AdminProductEditPage />} />
+          <Route path="/admin/products/:productId" element={<AdminProductDetailPage />} />
+          <Route path="/admin/enquiries/:enquiryId" element={<AdminEnquiryDetailPage />} />
+          <Route path="/admin/orders/:orderId" element={<AdminOrderDetailPage />} />
+          <Route path="/admin/customers/:customerId" element={<AdminCustomerDetailPage />} />
           <Route path="/admin/:section" element={<AdminPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/about-us" element={<AboutPage />} />

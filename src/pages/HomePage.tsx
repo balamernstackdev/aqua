@@ -213,6 +213,21 @@ export function HomePage() {
 
           {loading ? (
             <BrandLoader label="Loading featured products..." compact />
+          ) : error ? (
+            <div className="rounded-xl border border-orange-200 bg-orange-50 p-6 text-center text-sm text-slate-700">
+              <p>{error}</p>
+              <button
+                type="button"
+                onClick={() => void reload()}
+                className="mt-3 rounded-lg bg-[#0369A1] px-4 py-2 text-xs font-semibold text-white"
+              >
+                Retry
+              </button>
+            </div>
+          ) : featuredProducts.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+              No featured products are currently available.
+            </div>
           ) : (
             <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
               {featuredProducts.map((product) => (

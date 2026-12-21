@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 
-export type MetricAccent = 'blue' | 'green' | 'amber';
+export type MetricAccent = 'blue' | 'green' | 'teal' | 'amber';
 
 interface AdminMetricCardProps {
   title: string;
@@ -14,21 +14,26 @@ interface AdminMetricCardProps {
 
 const ACCENT_STYLES: Record<
   MetricAccent,
-  { border: string; iconBg: string; iconText: string }
+  { topBar: string; iconBg: string; iconText: string }
 > = {
   blue: {
-    border: 'border-l-[#0369A1]',
-    iconBg: 'bg-[#E0F2FE]',
-    iconText: 'text-[#0369A1]',
+    topBar: 'border-t-[#0878D1]',
+    iconBg: 'bg-[#EBF5FF]',
+    iconText: 'text-[#0878D1]',
   },
   green: {
-    border: 'border-l-[#009B1C]',
-    iconBg: 'bg-[#ECFDF0]',
-    iconText: 'text-[#009B1C]',
+    topBar: 'border-t-[#16B8A6]',
+    iconBg: 'bg-[#E6FAF7]',
+    iconText: 'text-[#0D9488]',
+  },
+  teal: {
+    topBar: 'border-t-[#16B8A6]',
+    iconBg: 'bg-[#E6FAF7]',
+    iconText: 'text-[#0D9488]',
   },
   amber: {
-    border: 'border-l-[#F59E0B]',
-    iconBg: 'bg-[#FEF3C7]/80',
+    topBar: 'border-t-[#F59E0B]',
+    iconBg: 'bg-[#FEF3C7]/85',
     iconText: 'text-[#D97706]',
   },
 };
@@ -43,14 +48,16 @@ export const AdminMetricCard = memo(function AdminMetricCard({
   onClick,
 }: AdminMetricCardProps) {
   const style = ACCENT_STYLES[accent];
-  const cardClasses = `group relative flex items-center gap-4 rounded-xl border border-slate-200/90 border-l-[3px] ${style.border} bg-white px-5 py-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-all ${
-    onClick ? 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]' : ''
+  const cardClasses = `admin-card group relative flex items-center gap-4 overflow-hidden border-t-[3px] ${style.topBar} px-5 py-4 transition-all ${
+    onClick
+      ? 'cursor-pointer hover:-translate-y-0.5 hover:shadow-[var(--admin-shadow-card-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]'
+      : ''
   }`;
 
   const content = (
     <>
       <div
-        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${style.iconBg} ${style.iconText}`}
+        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${style.iconBg} ${style.iconText}`}
       >
         <Icon className="h-5 w-5" aria-hidden="true" />
       </div>
@@ -59,12 +66,12 @@ export const AdminMetricCard = memo(function AdminMetricCard({
         {loading ? (
           <div className="mt-1.5 h-7 w-16 animate-pulse rounded bg-slate-200" />
         ) : (
-          <p className="mt-0.5 font-display text-2xl font-bold tracking-tight text-[#172338]">
+          <p className="mt-0.5 font-display text-2xl font-bold tracking-tight text-[#0B1F33]">
             {value}
           </p>
         )}
         {subtitle && !loading && (
-          <p className="mt-0.5 truncate text-[11px] text-slate-500">{subtitle}</p>
+          <p className="mt-0.5 truncate text-[11px] font-medium text-slate-500">{subtitle}</p>
         )}
       </div>
     </>

@@ -1,4 +1,5 @@
 import React, { memo } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowRight, Mail, User } from 'lucide-react';
 
 export interface RecentEnquiryItem {
@@ -7,6 +8,8 @@ export interface RecentEnquiryItem {
   cityArea: string;
   intendedUse: string;
   productName: string | null;
+  productSlug?: string | null;
+  productImageUrl?: string | null;
   status: string;
   createdAt: string;
 }
@@ -20,11 +23,11 @@ interface AdminRecentEnquiriesProps {
 function getStatusPill(status: string): { label: string; className: string } {
   switch (status) {
     case 'new':
-      return { label: 'New', className: 'bg-[#ECFDF0] text-[#007B16]' };
+      return { label: 'New', className: 'bg-[#E6FAF7] text-[#0F766E]' };
     case 'contacted':
       return { label: 'In Progress', className: 'bg-[#FEF3C7] text-[#B45309]' };
     case 'qualified':
-      return { label: 'Follow Up', className: 'bg-[#E0F2FE] text-[#0369A1]' };
+      return { label: 'Follow Up', className: 'bg-[#EBF5FF] text-[#0878D1]' };
     case 'closed':
       return { label: 'Closed', className: 'bg-slate-100 text-slate-600' };
     default:
@@ -40,19 +43,19 @@ export const AdminRecentEnquiries = memo(function AdminRecentEnquiries({
   return (
     <section
       aria-labelledby="recent-enquiries-heading"
-      className="flex flex-col rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+      className="admin-card flex flex-col p-5 sm:p-6"
     >
       <div className="flex items-center justify-between gap-2">
         <h2
           id="recent-enquiries-heading"
-          className="font-display text-base font-bold text-[#172338] sm:text-lg"
+          className="font-display text-base font-bold text-[#0B1F33] sm:text-lg"
         >
           Recent enquiries
         </h2>
         <button
           type="button"
           onClick={onViewAll}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-[#0878D1] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
         >
           <span>View all</span>
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -91,23 +94,36 @@ export const AdminRecentEnquiries = memo(function AdminRecentEnquiries({
               month: 'short',
             });
             return (
-              <li key={item.id} className="flex items-center justify-between gap-3 py-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-500">
-                    <User className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[#172338]">{item.name}</p>
-                    <p className="truncate text-xs text-slate-500">
-                      {item.productName || item.intendedUse} · {item.cityArea} · {dateStr}
-                    </p>
-                  </div>
-                </div>
-                <span
-                  className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-semibold ${pill.className}`}
+              <li key={item.id} className="py-3">
+                <Link
+                  to={`/admin/enquiries/${item.id}`}
+                  className="flex items-center justify-between gap-3 rounded-xl px-1.5 py-1 transition-colors hover:bg-[#F5F8FC]"
                 >
-                  {pill.label}
-                </span>
+                  <div className="flex min-w-0 items-center gap-3">
+                    {item.productImageUrl ? (
+                      <img
+                        src={item.productImageUrl}
+                        alt={item.productName || item.name}
+                        className="h-9 w-9 shrink-0 rounded-lg border border-slate-200 bg-white object-contain p-0.5"
+                      />
+                    ) : (
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-500">
+                        <User className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[#0B1F33]">{item.name}</p>
+                      <p className="truncate text-xs text-slate-500">
+                        {item.productName || item.intendedUse} · {item.cityArea} · {dateStr}
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-semibold ${pill.className}`}
+                  >
+                    {pill.label}
+                  </span>
+                </Link>
               </li>
             );
           })}

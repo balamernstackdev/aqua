@@ -2,6 +2,7 @@ import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Heart } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/context/ToastContext';
 import { useWishlist, type WishlistItem } from '@/context/WishlistContext';
 
 interface WishlistButtonProps {
@@ -13,6 +14,7 @@ export function WishlistButton({ product, variant = 'icon' }: WishlistButtonProp
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { showToast } = useToast();
   const { isWishlisted, toggleWishlist } = useWishlist();
   const saved = isWishlisted(product.slug);
 
@@ -26,7 +28,19 @@ export function WishlistButton({ product, variant = 'icon' }: WishlistButtonProp
       navigate(`/auth/signin?redirect=${encodeURIComponent(returnPath)}`);
       return;
     }
-    toggleWishlist(product);
+    const wasSaved = saved;
+    const ok = toggleWishlist(product);
+    if (ok) {
+      showToast({
+        tone: wasSaved ? 'info' : 'wishlist',
+        title: wasSaved ? 'Removed from wishlist' : 'Added to wishlist',
+        description: product.name,
+        imageUrl: product.imageUrl,
+        imageAlt: product.imageAlt,
+        actionLabel: wasSaved ? undefined : 'Wishlist',
+        actionTo: wasSaved ? undefined : '/wishlist',
+      });
+    }
   }
 
   if (variant === 'icon') {

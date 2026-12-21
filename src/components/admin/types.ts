@@ -10,12 +10,14 @@ import {
   ShoppingCart,
   Tag,
   Users,
+  Warehouse,
 } from 'lucide-react';
 
 export type AdminTab =
   | 'overview'
   | 'products'
   | 'variants'
+  | 'inventory'
   | 'categories'
   | 'brands'
   | 'orders'
@@ -119,6 +121,13 @@ export interface AdminOrderRow {
   paymentStatus: string;
   orderStatus: string;
   subtotalAmount: number | null;
+  courierName?: string | null;
+  trackingNumber?: string | null;
+  dispatchNotes?: string | null;
+  confirmedAt?: string | null;
+  dispatchedAt?: string | null;
+  deliveredAt?: string | null;
+  cancelledAt?: string | null;
   itemCount: number;
   itemsPreview?: Array<{
     productName: string;
@@ -154,7 +163,19 @@ export interface AdminEnquiryRow {
   mobileNumber: string;
   cityArea: string;
   intendedUse: string;
+  productId?: number | null;
   productName: string | null;
+  productSlug?: string | null;
+  productImageUrl?: string | null;
+  productImageAlt?: string | null;
+  productCategoryName?: string | null;
+  productCategorySlug?: string | null;
+  productBrandName?: string | null;
+  productSku?: string | null;
+  productModelNumber?: string | null;
+  productUnitPrice?: number | null;
+  productAvailabilityStatus?: string | null;
+  productShortDescription?: string | null;
   message: string | null;
   sourcePage?: string | null;
   status: string;
@@ -190,6 +211,92 @@ export interface AdminUserRow {
   createdAt: string;
 }
 
+export interface AdminCustomerOrderPreview {
+  productName: string;
+  productSlug: string;
+  variantLabel: string | null;
+  sku: string | null;
+  quantity: number;
+  unitPrice: number | null;
+  lineTotal: number | null;
+}
+
+export interface AdminCustomerOrder {
+  id: number;
+  orderNumber: string;
+  orderStatus: string;
+  paymentMethod: string;
+  paymentStatus: string;
+  subtotalAmount: number | null;
+  currency: string;
+  cityArea: string;
+  pincode: string;
+  itemCount: number;
+  itemsPreview: AdminCustomerOrderPreview[];
+  createdAt: string;
+}
+
+export interface AdminCustomerAddress {
+  id: number;
+  label: string;
+  recipientName: string;
+  mobileNumber: string;
+  email: string | null;
+  shippingAddress: string;
+  stateName: string;
+  cityName: string;
+  pincode: string;
+  isDefault: boolean;
+  updatedAt: string;
+}
+
+export interface AdminCustomerEnquiry {
+  id: number;
+  productName: string | null;
+  intendedUse: string;
+  cityArea: string;
+  status: string;
+  message: string | null;
+  createdAt: string;
+}
+
+export interface AdminCustomerB2bRequest {
+  id: number;
+  companyName: string;
+  serviceType: string;
+  capacityRequirement: string | null;
+  status: string;
+  createdAt: string;
+}
+
+export interface AdminCustomerDetail {
+  id: number;
+  fullName: string;
+  email: string;
+  maskedEmail: string;
+  mobileNumber: string;
+  maskedMobileNumber: string;
+  role: 'customer' | 'admin';
+  accountType: 'individual' | 'b2b';
+  companyName: string | null;
+  gstNumber: string | null;
+  cityArea: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  stats: {
+    orderCount: number;
+    totalSpent: number;
+    addressCount: number;
+    enquiryCount: number;
+    b2bRequestCount: number;
+  };
+  orders: AdminCustomerOrder[];
+  addresses: AdminCustomerAddress[];
+  enquiries: AdminCustomerEnquiry[];
+  b2bRequests: AdminCustomerB2bRequest[];
+}
+
 export interface AdminNavItem {
   id: AdminTab;
   label: string;
@@ -201,6 +308,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: 'overview', label: 'Overview', path: '/admin', icon: Home },
   { id: 'products', label: 'Products', path: '/admin/products', icon: Package },
   { id: 'variants', label: 'Variants', path: '/admin/variants', icon: Boxes },
+  { id: 'inventory', label: 'Inventory', path: '/admin/inventory', icon: Warehouse },
   { id: 'categories', label: 'Categories', path: '/admin/categories', icon: Layers },
   { id: 'brands', label: 'Brands', path: '/admin/brands', icon: Tag },
   { id: 'orders', label: 'Orders', path: '/admin/orders', icon: ShoppingCart },
