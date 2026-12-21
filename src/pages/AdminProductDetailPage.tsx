@@ -84,6 +84,7 @@ interface AdminProductFaqItem {
 
 interface AdminProductDetailRecord {
   id: number;
+  productCode?: string | null;
   name: string;
   slug: string;
   sku: string | null;
@@ -806,6 +807,14 @@ export function AdminProductDetailPage() {
                         |
                       </span>
 
+                      <span className="inline-flex items-center rounded-md bg-[#EBF5FF] px-2 py-0.5 font-mono text-xs font-bold text-[#0878D1] ring-1 ring-[#0878D1]/15">
+                        {product.productCode || `PRO-${String(product.id).padStart(2, '0')}`}
+                      </span>
+
+                      <span className="hidden text-slate-300 sm:inline" aria-hidden="true">
+                        |
+                      </span>
+
                       <span className="inline-flex items-center gap-1.5">
                         <Barcode className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                         <span>
@@ -1081,6 +1090,13 @@ export function AdminProductDetailPage() {
                         <div className="flex items-center justify-between gap-4 py-2.5">
                           <dt className="text-xs font-medium text-slate-500 sm:text-sm">Brand</dt>
                           <dd className="text-right font-semibold text-[#0B1F33]">{brandName}</dd>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-4 py-2.5">
+                          <dt className="text-xs font-medium text-slate-500 sm:text-sm">Product ID</dt>
+                          <dd className="text-right font-mono font-bold text-[#0878D1]">
+                            {product.productCode || `PRO-${String(product.id).padStart(2, '0')}`}
+                          </dd>
                         </div>
 
                         <div className="flex items-center justify-between gap-4 py-2.5">
@@ -1366,11 +1382,6 @@ export function AdminProductDetailPage() {
                                     >
                                       {vAvail.label}
                                     </span>
-                                    {v.stockQuantity != null && (
-                                      <span className="ml-2 text-slate-500">
-                                        ({v.stockQuantity} in stock)
-                                      </span>
-                                    )}
                                   </td>
                                   <td className="px-4 py-3">
                                     <span

@@ -1,13 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
+  AlertCircle,
+  Bell,
+  CheckCircle2,
   ChevronDown,
+  CreditCard,
   Heart,
   LogOut,
   Menu,
   Package,
   ShieldCheck,
   ShoppingCart,
+  Truck,
   User,
   X,
 } from 'lucide-react';
@@ -44,8 +49,10 @@ function getMobileChipLabel(label: string): string {
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [notifMenuOpen, setNotifMenuOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const accountMenuRef = useRef<HTMLDivElement>(null);
+  const notifMenuRef = useRef<HTMLDivElement>(null);
   const hoverCloseTimerRef = useRef<number | null>(null);
   const navigate = useNavigate();
 
@@ -73,7 +80,17 @@ export function Header() {
   }, []);
   const { totalItems } = useCart();
   const { totalItems: wishlistCount } = useWishlist();
-  const { user, isAdmin, signOut } = useAuth();
+  const {
+    user,
+    isAdmin,
+    notifications,
+    unreadNotificationsCount,
+    notificationsLoading,
+    refreshNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+    signOut,
+  } = useAuth();
   const { categories } = useCatalogue();
   const location = useLocation();
 
@@ -118,18 +135,25 @@ export function Header() {
   useEffect(() => {
     setMobileMenuOpen(false);
     setAccountMenuOpen(false);
+    setNotifMenuOpen(false);
   }, [location.pathname, location.search]);
 
-  // Close desktop account dropdown on outside click or Escape
+  // Close desktop dropdowns on outside click or Escape
   useEffect(() => {
-    if (!accountMenuOpen) return;
+    if (!accountMenuOpen && !notifMenuOpen) return;
     function handleOutside(e: MouseEvent) {
       if (accountMenuRef.current && !accountMenuRef.current.contains(e.target as Node)) {
         setAccountMenuOpen(false);
       }
+      if (notifMenuRef.current && !notifMenuRef.current.contains(e.target as Node)) {
+        setNotifMenuOpen(false);
+      }
     }
     function handleKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setAccountMenuOpen(false);
+      if (e.key === 'Escape') {
+        setAccountMenuOpen(false);
+        setNotifMenuOpen(false);
+      }
     }
     document.addEventListener('mousedown', handleOutside);
     document.addEventListener('keydown', handleKey);
@@ -137,7 +161,7 @@ export function Header() {
       document.removeEventListener('mousedown', handleOutside);
       document.removeEventListener('keydown', handleKey);
     };
-  }, [accountMenuOpen]);
+  }, [accountMenuOpen, notifMenuOpen]);
 
   // Close mobile drawer on Escape
   useEffect(() => {
@@ -212,8 +236,8 @@ export function Header() {
                       />
                     )}
                   </span>
-                  <span className="max-w-[96px] truncate text-xs font-bold text-[#172338]">
-                    {userFirstName}
+                  <span className="max-w-[104px] truncate text-xs font-semibold text-[#0B1F33]">
+                    My Account
                   </span>
                   <ChevronDown
                     className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${accountMenuOpen ? 'rotate-180 text-[#0369A1]' : ''
@@ -265,13 +289,29 @@ export function Header() {
                           <span>My Profile</span>
                         </Link>
                         <Link
-                          to="/account"
+                          to="/account?section=orders"
                           role="menuitem"
                           onClick={() => setAccountMenuOpen(false)}
                           className="flex items-center gap-2.5 rounded-xl px-3 py-2 transition-colors hover:bg-slate-50 hover:text-[#0369A1]"
                         >
                           <Package className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
                           <span>Orders</span>
+                        </Link>
+                        <Link
+                          to="/account?section=notifications"
+                          role="menuitem"
+                          onClick={() => setAccountMenuOpen(false)}
+                          className="flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 transition-colors hover:bg-slate-50 hover:text-[#0369A1]"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <Bell className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                            <span>Notifications</span>
+                          </span>
+                          {unreadNotificationsCount > 0 && (
+                            <span className="rounded-full bg-[#FF4208] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                              {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+                            </span>
+                          )}
                         </Link>
                       </div>
 
@@ -296,15 +336,166 @@ export function Header() {
             ) : (
               <Link
                 to="/auth/signin"
-                aria-label="Sign in to your account"
-                title="Sign In / Register"
-                className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-white pl-1.5 pr-3.5 text-xs font-semibold text-[#172338] transition-all hover:border-[#0369A1]/45 hover:bg-slate-50/80 hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2"
+                aria-label="My Account — Sign in or register"
+                title="My Account"
+                className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-white pl-2 pr-3.5 text-xs font-semibold text-[#0B1F33] transition-all hover:border-[#0878D1]/45 hover:bg-slate-50/80 hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1] focus-visible:ring-offset-2"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-[#0F2942]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-[#0B1F33]">
                   <User className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <span>Sign In</span>
+                <span>My Account</span>
+                <ChevronDown className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
               </Link>
+            )}
+
+            {user && (
+              <div ref={notifMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !notifMenuOpen;
+                    setNotifMenuOpen(next);
+                    setAccountMenuOpen(false);
+                    if (next) void refreshNotifications();
+                  }}
+                  aria-label={`Notifications${unreadNotificationsCount > 0 ? ` (${unreadNotificationsCount} unread)` : ''}`}
+                  aria-expanded={notifMenuOpen}
+                  title="Order Notifications"
+                  className={`relative inline-flex h-11 w-11 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 ${
+                    notifMenuOpen
+                      ? 'border-[#0369A1] bg-[#E0F2FE] text-[#0369A1]'
+                      : 'border-slate-200 text-[#172338] hover:border-[#0369A1]/40 hover:bg-[#F0F9FF] hover:text-[#0369A1]'
+                  }`}
+                >
+                  <Bell className="h-5 w-5" aria-hidden="true" />
+                  {unreadNotificationsCount > 0 && (
+                    <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[#FF4208] px-1 text-[11px] font-bold text-white shadow-sm">
+                      {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+                    </span>
+                  )}
+                </button>
+
+                {notifMenuOpen && (
+                  <div className="absolute right-0 top-full z-50 w-80 pt-2 sm:w-96">
+                    <div
+                      role="region"
+                      aria-label="Order notifications"
+                      className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
+                    >
+                      <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/80 px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-bold text-[#172338]">Order Updates</span>
+                          {unreadNotificationsCount > 0 && (
+                            <span className="rounded-full bg-[#FF4208] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                              {unreadNotificationsCount} new
+                            </span>
+                          )}
+                        </div>
+                        {unreadNotificationsCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => void markAllNotificationsRead()}
+                            className="text-[11px] font-semibold text-[#0369A1] hover:underline"
+                          >
+                            Mark all read
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                        {notificationsLoading && notifications.length === 0 ? (
+                          <p className="px-4 py-6 text-center text-xs text-slate-500">
+                            Loading updates...
+                          </p>
+                        ) : notifications.length === 0 ? (
+                          <p className="px-4 py-6 text-center text-xs text-slate-500">
+                            No order updates yet. Updates on orders, payments, and tracking will appear here.
+                          </p>
+                        ) : (
+                          notifications.slice(0, 6).map((n) => {
+                            const Icon =
+                              n.eventType === 'tracking_updated'
+                                ? Truck
+                                : n.eventType === 'payment_paid'
+                                  ? CheckCircle2
+                                  : n.eventType === 'payment_failed'
+                                    ? AlertCircle
+                                    : n.eventType === 'payment_updated'
+                                      ? CreditCard
+                                      : Package;
+                            const iconTone =
+                              n.eventType === 'payment_failed'
+                                ? 'bg-orange-50 text-[#C93000]'
+                                : n.eventType === 'payment_paid'
+                                  ? 'bg-[#ECFDF0] text-[#007B16]'
+                                  : n.eventType === 'tracking_updated'
+                                    ? 'bg-amber-50 text-amber-700'
+                                    : 'bg-[#E0F2FE] text-[#0369A1]';
+                            return (
+                              <button
+                                key={n.id}
+                                type="button"
+                                onClick={() => {
+                                  if (!n.isRead) void markNotificationRead(n.id);
+                                  setNotifMenuOpen(false);
+                                  navigate(
+                                    n.orderNumber
+                                      ? `/account/orders/${encodeURIComponent(n.orderNumber)}`
+                                      : '/account?section=notifications'
+                                  );
+                                }}
+                                className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 ${
+                                  !n.isRead ? 'bg-[#F0F9FF]/60' : 'bg-white'
+                                }`}
+                              >
+                                <span
+                                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${iconTone}`}
+                                >
+                                  <Icon className="h-4 w-4" aria-hidden="true" />
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <p className="truncate text-xs font-bold text-[#172338]">
+                                      {n.title}
+                                    </p>
+                                    {!n.isRead && (
+                                      <span
+                                        className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#0369A1]"
+                                        aria-hidden="true"
+                                      />
+                                    )}
+                                  </div>
+                                  <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-600">
+                                    {n.message}
+                                  </p>
+                                  <p className="mt-1 text-[10px] text-slate-400">
+                                    {new Date(n.createdAt).toLocaleString('en-IN', {
+                                      day: '2-digit',
+                                      month: 'short',
+                                      hour: '2-digit',
+                                      minute: '2-digit',
+                                    })}
+                                  </p>
+                                </div>
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+
+                      <div className="border-t border-slate-100 bg-slate-50/70 p-2">
+                        <Link
+                          to="/account?section=notifications"
+                          onClick={() => setNotifMenuOpen(false)}
+                          className="block rounded-xl px-3 py-2 text-center text-xs font-semibold text-[#0369A1] hover:bg-white"
+                        >
+                          View all notifications →
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
 
             {user && (
@@ -342,7 +533,7 @@ export function Header() {
 
             <Link
               to="/enquiry"
-              className="ml-0.5 inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[#0369A1] px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 xl:px-5"
+              className="ml-0.5 inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[#0878D1] px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0663AE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1] focus-visible:ring-offset-2 xl:px-5"
             >
               Get Product Guidance
             </Link>
@@ -435,13 +626,13 @@ export function Header() {
         )}
       </div>
 
-      {/* Row 2 (Desktop): Contained Deep Ocean Navy (#0F2942) Navigation Bar aligned with header/content container */}
+      {/* Row 2 (Desktop): Contained Deep Navy (#0B1F33) Navigation Bar aligned with header/content container */}
       <nav
         aria-label="Primary catalogue navigation"
         className="hidden pb-3 pt-2.5 lg:block"
       >
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-[#0F2942] px-4 py-2.5 shadow-sm lg:gap-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#0B1F33] px-3.5 py-2 shadow-sm">
             {navItems.map((item) => {
               const isActive =
                 location.pathname === item.to ||
@@ -453,9 +644,9 @@ export function Header() {
                     key={item.to}
                     to={item.to}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`inline-flex items-center rounded-full px-4 py-2 text-sm font-bold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F2942] ${isActive
-                      ? 'bg-white text-[#0F2942]'
-                      : 'bg-[#0369A1] text-white hover:bg-[#0284C7]'
+                    className={`inline-flex items-center rounded-full px-5 py-2 text-sm font-bold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1F33] ${isActive
+                      ? 'bg-white text-[#0B1F33]'
+                      : 'bg-[#0878D1] text-white hover:bg-[#0284C7]'
                       }`}
                   >
                     {item.label}
@@ -468,8 +659,8 @@ export function Header() {
                   key={item.to}
                   to={item.to}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-1 focus-visible:ring-offset-[#0F2942] ${isActive
-                    ? 'bg-white text-[#0F2942] shadow-sm'
+                  className={`inline-flex items-center rounded-full px-3.5 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-1 focus-visible:ring-offset-[#0B1F33] ${isActive
+                    ? 'bg-white text-[#0B1F33] shadow-sm'
                     : 'text-slate-100 hover:bg-white/12 hover:text-white'
                     }`}
                 >
@@ -555,6 +746,20 @@ export function Header() {
                 <User className="h-4 w-4" aria-hidden="true" />
                 <span>{user ? `My Account (${userFirstName})` : 'Sign In / Sign Up'}</span>
               </Link>
+
+              {user && (
+                <Link
+                  to="/account?section=notifications"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20"
+                >
+                  <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    Notifications
+                    {unreadNotificationsCount > 0 ? ` (${unreadNotificationsCount})` : ''}
+                  </span>
+                </Link>
+              )}
 
               {user && (
                 <button

@@ -1,12 +1,25 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, ExternalLink, Eye, Mail, Package, Search, Trash2, X } from 'lucide-react';
-import { AdminStatusBadge, getEnquiryStatusBadge } from './AdminUi';
+import {
+  Archive,
+  Building2,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Eye,
+  Mail,
+  Package,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { AdminStatusBadge, AdminSummaryCard, AdminTableLoadingRow, getEnquiryStatusBadge } from './AdminUi';
 import type { AdminB2bRow, AdminEnquiryRow } from './types';
 
 interface AdminEnquiriesPanelProps {
   enquiries: AdminEnquiryRow[];
   b2bRequests: AdminB2bRow[];
+  loading?: boolean;
   onDeleteEnquiry: (id: number) => Promise<void>;
   onUpdateB2bStatus: (id: number, status: string) => Promise<void>;
   onDeleteB2b: (id: number) => Promise<void>;
@@ -15,6 +28,7 @@ interface AdminEnquiriesPanelProps {
 export function AdminEnquiriesPanel({
   enquiries,
   b2bRequests,
+  loading = false,
   onDeleteEnquiry,
   onUpdateB2bStatus,
   onDeleteB2b,
@@ -61,8 +75,57 @@ export function AdminEnquiriesPanel({
           ['closed', 'Closed'],
         ];
 
+  const activeList = subTab === 'enquiries' ? enquiries : b2bRequests;
+  const newCount = activeList.filter((r) => r.status === 'new').length;
+  const progressedStatus = subTab === 'enquiries' ? 'qualified' : 'quoted';
+  const progressedLabel = subTab === 'enquiries' ? 'Qualified' : 'Quoted';
+  const progressedCount = activeList.filter((r) => r.status === progressedStatus).length;
+  const closedCount = activeList.filter((r) => r.status === 'closed').length;
+
+  const statsLoading = loading && activeList.length === 0;
+
   return (
-    <div className="mt-6 space-y-5">
+    <div className="mt-5 space-y-5">
+      {/* Compact Summary Cards */}
+      <section aria-label="Enquiries summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <AdminSummaryCard
+          label={subTab === 'enquiries' ? 'Total Enquiries' : 'B2B Requests'}
+          value={activeList.length}
+          loading={statsLoading}
+          icon={subTab === 'enquiries' ? Mail : Building2}
+          accent="blue"
+          active={statusFilter === ''}
+          onClick={() => setStatusFilter('')}
+        />
+        <AdminSummaryCard
+          label="New"
+          value={newCount}
+          loading={statsLoading}
+          icon={Clock}
+          accent="amber"
+          active={statusFilter === 'new'}
+          onClick={() => setStatusFilter('new')}
+        />
+        <AdminSummaryCard
+          label={progressedLabel}
+          value={progressedCount}
+          loading={statsLoading}
+          icon={CheckCircle2}
+          accent="teal"
+          active={statusFilter === progressedStatus}
+          onClick={() => setStatusFilter(progressedStatus)}
+        />
+        <AdminSummaryCard
+          label="Closed"
+          value={closedCount}
+          loading={statsLoading}
+          icon={Archive}
+          accent="slate"
+          active={statusFilter === 'closed'}
+          onClick={() => setStatusFilter('closed')}
+        />
+      </section>
+
       {/* Toolbar */}
       <div className="admin-card flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -136,7 +199,9 @@ export function AdminEnquiriesPanel({
             ))}
           </div>
           <span className="text-xs font-semibold text-slate-500">
-            {subTab === 'enquiries' ? filteredEnquiries.length : filteredB2b.length} results
+            {statsLoading
+              ? 'Loading...'
+              : `${subTab === 'enquiries' ? filteredEnquiries.length : filteredB2b.length} results`}
           </span>
         </div>
       </div>
@@ -156,7 +221,9 @@ export function AdminEnquiriesPanel({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredEnquiries.length === 0 ? (
+                {statsLoading ? (
+                  <AdminTableLoadingRow colSpan={5} label="Loading enquiries..." />
+                ) : filteredEnquiries.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-12 text-center">
                       <Mail className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />
@@ -274,7 +341,9 @@ export function AdminEnquiriesPanel({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredB2b.length === 0 ? (
+                {statsLoading ? (
+                  <AdminTableLoadingRow colSpan={5} label="Loading B2B requests..." />
+                ) : filteredB2b.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-12 text-center">
                       <Building2 className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />

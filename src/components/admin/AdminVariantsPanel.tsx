@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Archive,
   Boxes,
+  CheckCircle2,
   Edit3,
   ExternalLink,
   Eye,
@@ -13,6 +15,8 @@ import {
 import {
   AdminPagination,
   AdminStatusBadge,
+  AdminSummaryCard,
+  AdminTableLoadingRow,
   getAvailabilityStatusBadge,
 } from './AdminUi';
 import type { AdminVariantRow } from './types';
@@ -141,8 +145,46 @@ export function AdminVariantsPanel({
     }
   }
 
+  const activeOnPage = variants.filter((v) => v.isActive).length;
+  const archivedOnPage = variants.filter((v) => !v.isActive).length;
+  const pricedOnPage = variants.filter((v) => v.unitPrice != null && v.unitPrice > 0).length;
+
   return (
-    <div className="mt-6 space-y-5">
+    <div className="mt-5 space-y-5">
+      {/* Compact Summary Cards */}
+      <section aria-label="Variants summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <AdminSummaryCard
+          label="Total Variants"
+          value={total}
+          icon={Boxes}
+          accent="blue"
+          active={statusFilter === 'all'}
+          onClick={() => onStatusFilterChange('all')}
+        />
+        <AdminSummaryCard
+          label="Active (Page)"
+          value={activeOnPage}
+          icon={CheckCircle2}
+          accent="teal"
+          active={statusFilter === 'active'}
+          onClick={() => onStatusFilterChange('active')}
+        />
+        <AdminSummaryCard
+          label="Archived (Page)"
+          value={archivedOnPage}
+          icon={Archive}
+          accent="amber"
+          active={statusFilter === 'inactive'}
+          onClick={() => onStatusFilterChange('inactive')}
+        />
+        <AdminSummaryCard
+          label="Priced (Page)"
+          value={pricedOnPage}
+          icon={Boxes}
+          accent="slate"
+        />
+      </section>
+
       {/* Toolbar */}
       <div className="admin-card flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-center gap-3">
@@ -229,18 +271,14 @@ export function AdminVariantsPanel({
                 <th scope="col" className="px-4 py-3.5">Variant / Attributes</th>
                 <th scope="col" className="px-4 py-3.5">SKU</th>
                 <th scope="col" className="px-4 py-3.5">Price</th>
-                <th scope="col" className="px-4 py-3.5">Availability / Stock</th>
+                <th scope="col" className="px-4 py-3.5">Availability</th>
                 <th scope="col" className="px-4 py-3.5">Status</th>
                 <th scope="col" className="px-4 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {loading ? (
-                <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-sm text-slate-500">
-                    Loading variants...
-                  </td>
-                </tr>
+              {loading && variants.length === 0 ? (
+                <AdminTableLoadingRow colSpan={7} label="Loading variants..." />
               ) : variants.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-12 text-center">
@@ -305,9 +343,6 @@ export function AdminVariantsPanel({
                       </td>
                       <td className="px-4 py-3.5 text-xs text-slate-700">
                         <AdminStatusBadge label={availBadge.label} tone={availBadge.tone} />
-                        {v.stockQuantity != null && (
-                          <p className="mt-1 text-[11px] text-slate-500">Stock: {v.stockQuantity}</p>
-                        )}
                       </td>
                       <td className="px-4 py-3.5">
                         <AdminStatusBadge
@@ -454,9 +489,9 @@ export function AdminVariantsPanel({
                   </dd>
                 </div>
                 <div className="rounded-xl border border-slate-200 p-3">
-                  <dt className="text-slate-500">Stock Quantity</dt>
+                  <dt className="text-slate-500">Display Order</dt>
                   <dd className="mt-0.5 font-semibold text-[#0B1F33]">
-                    {selectedVariant.stockQuantity != null ? selectedVariant.stockQuantity : 'Not set'}
+                    {selectedVariant.displayOrder ?? 0}
                   </dd>
                 </div>
               </dl>
@@ -593,22 +628,6 @@ export function AdminVariantsPanel({
                     <option value="enquire">On Enquiry</option>
                     <option value="out_of_stock">Out of Stock</option>
                   </select>
-                </div>
-                <div>
-                  <label htmlFor="ev-stock" className="block font-semibold text-[#0B1F33]">
-                    Stock Quantity
-                  </label>
-                  <input
-                    id="ev-stock"
-                    type="number"
-                    min="0"
-                    placeholder="Optional"
-                    value={modalForm.stockQuantity}
-                    onChange={(e) =>
-                      setModalForm({ ...modalForm, stockQuantity: e.target.value })
-                    }
-                    className="admin-input mt-1 w-full px-3 py-2 text-sm"
-                  />
                 </div>
                 <div>
                   <label htmlFor="ev-order" className="block font-semibold text-[#0B1F33]">

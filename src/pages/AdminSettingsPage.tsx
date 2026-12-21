@@ -95,7 +95,6 @@ interface AllSettingsData {
   notifications: {
     adminOrderAlertsEnabled: boolean;
     adminEnquiryAlertsEnabled: boolean;
-    lowStockAlertsEnabled: boolean;
     adminAlertEmail: string;
     customerOrderStatusUpdatesEnabled: boolean;
     smtpEnabled: boolean;
@@ -1710,23 +1709,6 @@ export function AdminSettingsPage() {
                       <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3.5">
                         <input
                           type="checkbox"
-                          checked={draftSettings.notifications.lowStockAlertsEnabled}
-                          onChange={(e) =>
-                            updateSectionField('notifications', 'lowStockAlertsEnabled', e.target.checked)
-                          }
-                          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0878D1]"
-                        />
-                        <div>
-                          <p className="text-sm font-bold text-[#0B1F33]">Low-Stock Inventory Badges</p>
-                          <p className="text-xs text-slate-500">
-                            Surface low-stock and out-of-stock alerts in Inventory Management.
-                          </p>
-                        </div>
-                      </label>
-
-                      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3.5">
-                        <input
-                          type="checkbox"
                           checked={draftSettings.notifications.customerOrderStatusUpdatesEnabled}
                           onChange={(e) =>
                             updateSectionField(
@@ -2073,9 +2055,10 @@ export function AdminSettingsPage() {
                 </div>
               )}
 
-              {/* 6. SEO & STOREFRONT */}
+              {/* 6. BANNERS, SEO & STOREFRONT */}
               {activeTab === 'seo_storefront' && (
-                <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-7">
+                <div className="space-y-6">
+                  <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-7">
                   <h2 className="font-display text-base font-bold text-[#0B1F33]">
                     SEO &amp; Storefront Presentation
                   </h2>
@@ -2184,6 +2167,7 @@ export function AdminSettingsPage() {
                     </label>
                   </div>
                 </section>
+                </div>
               )}
 
               {/* 7. ADMIN & SECURITY */}

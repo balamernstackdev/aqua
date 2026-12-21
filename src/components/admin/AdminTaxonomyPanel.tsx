@@ -1,8 +1,26 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Edit3, ExternalLink, Eye, Globe, Layers, Plus, Search, Tag, Trash2, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Boxes,
+  Edit3,
+  ExternalLink,
+  Eye,
+  Globe,
+  Image as ImageIcon,
+  Layers,
+  Package,
+  Plus,
+  Search,
+  Tag,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
+import { AdminPagination, AdminSummaryCard, AdminTableLoadingRow } from './AdminUi';
 import type { AdminBrandRow, AdminCategoryRow } from './types';
+
+const TAXONOMY_PAGE_SIZE = 15;
 
 export interface CategoryFormDraft {
   id?: number;
@@ -25,6 +43,7 @@ export interface BrandFormDraft {
 
 interface AdminCategoriesPanelProps {
   categories: AdminCategoryRow[];
+  loading?: boolean;
   catForm: CategoryFormDraft | null;
   setCatForm: React.Dispatch<React.SetStateAction<CategoryFormDraft | null>>;
   onSaveCategory: (e: React.FormEvent) => Promise<void>;
@@ -33,12 +52,14 @@ interface AdminCategoriesPanelProps {
 
 export function AdminCategoriesPanel({
   categories,
+  loading = false,
   catForm,
   setCatForm,
   onSaveCategory,
   onDeleteCategory,
 }: AdminCategoriesPanelProps) {
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const [viewedCategory, setViewedCategory] = useState<AdminCategoryRow | null>(null);
 
   const filtered = useMemo(() => {
@@ -49,8 +70,58 @@ export function AdminCategoriesPanel({
     );
   }, [categories, search]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / TAXONOMY_PAGE_SIZE));
+  useEffect(() => {
+    setPage(1);
+  }, [search]);
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
+  const paginatedCategories = useMemo(() => {
+    const start = (page - 1) * TAXONOMY_PAGE_SIZE;
+    return filtered.slice(start, start + TAXONOMY_PAGE_SIZE);
+  }, [filtered, page]);
+
+  const withProducts = categories.filter((c) => (c.productCount ?? 0) > 0).length;
+  const emptyCount = categories.length - withProducts;
+  const linkedProducts = categories.reduce((sum, c) => sum + (c.productCount ?? 0), 0);
+
+  const catStatsLoading = loading && categories.length === 0;
+
   return (
-    <div className="mt-6 space-y-5">
+    <div className="mt-5 space-y-5">
+      <section aria-label="Categories summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <AdminSummaryCard
+          label="Total Categories"
+          value={categories.length}
+          loading={catStatsLoading}
+          icon={Layers}
+          accent="blue"
+        />
+        <AdminSummaryCard
+          label="With Products"
+          value={withProducts}
+          loading={catStatsLoading}
+          icon={Package}
+          accent="teal"
+        />
+        <AdminSummaryCard
+          label="Empty"
+          value={emptyCount}
+          loading={catStatsLoading}
+          icon={AlertTriangle}
+          accent="amber"
+        />
+        <AdminSummaryCard
+          label="Linked Products"
+          value={linkedProducts}
+          loading={catStatsLoading}
+          icon={Boxes}
+          accent="slate"
+        />
+      </section>
+
       <div className="admin-card flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="relative min-w-[220px] flex-1 sm:max-w-sm">
           <Search
@@ -67,7 +138,9 @@ export function AdminCategoriesPanel({
           />
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-slate-500">{filtered.length} categories</span>
+          <span className="text-xs font-semibold text-slate-500">
+            {catStatsLoading ? 'Loading...' : `${filtered.length} categories`}
+          </span>
           <button
             type="button"
             onClick={() =>
@@ -183,7 +256,9 @@ export function AdminCategoriesPanel({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filtered.length === 0 ? (
+              {catStatsLoading ? (
+                <AdminTableLoadingRow colSpan={3} label="Loading categories..." />
+              ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={3} className="px-4 py-12 text-center">
                     <Layers className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />
@@ -191,7 +266,7 @@ export function AdminCategoriesPanel({
                   </td>
                 </tr>
               ) : (
-                filtered.map((c) => (
+                paginatedCategories.map((c) => (
                   <tr key={c.id} className="transition-colors hover:bg-[#F5F8FC]/80">
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-3">
@@ -218,7 +293,7 @@ export function AdminCategoriesPanel({
                     </td>
                     <td className="px-4 py-3.5">
                       <span className="rounded-full bg-[#EBF5FF] px-2.5 py-0.5 text-xs font-bold text-[#0878D1]">
-                        {c.productCount} products
+                        {c.productCount} {c.productCount === 1 ? 'product' : 'products'}
                       </span>
                     </td>
                     <td className="px-4 py-3.5 text-right">
@@ -268,6 +343,14 @@ export function AdminCategoriesPanel({
         </div>
       </div>
 
+      <AdminPagination
+        page={page}
+        totalPages={totalPages}
+        total={filtered.length}
+        itemLabel="categories"
+        onPageChange={setPage}
+      />
+
       {/* Category Details Modal */}
       {viewedCategory && (
         <div
@@ -316,7 +399,9 @@ export function AdminCategoriesPanel({
                 <div className="rounded-xl border border-slate-200 p-3">
                   <dt className="text-slate-500">Products / Order</dt>
                   <dd className="mt-0.5 font-semibold text-[#0B1F33]">
-                    {viewedCategory.productCount} products • Order #{viewedCategory.displayOrder}
+                    {viewedCategory.productCount}{' '}
+                    {viewedCategory.productCount === 1 ? 'product' : 'products'} • Order #
+                    {viewedCategory.displayOrder}
                   </dd>
                 </div>
               </dl>
@@ -391,6 +476,7 @@ export function AdminCategoriesPanel({
 
 interface AdminBrandsPanelProps {
   brands: AdminBrandRow[];
+  loading?: boolean;
   brandForm: BrandFormDraft | null;
   setBrandForm: React.Dispatch<React.SetStateAction<BrandFormDraft | null>>;
   onSaveBrand: (e: React.FormEvent) => Promise<void>;
@@ -399,12 +485,14 @@ interface AdminBrandsPanelProps {
 
 export function AdminBrandsPanel({
   brands,
+  loading = false,
   brandForm,
   setBrandForm,
   onSaveBrand,
   onDeleteBrand,
 }: AdminBrandsPanelProps) {
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const [viewedBrand, setViewedBrand] = useState<AdminBrandRow | null>(null);
 
   const filtered = useMemo(() => {
@@ -415,8 +503,58 @@ export function AdminBrandsPanel({
     );
   }, [brands, search]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / TAXONOMY_PAGE_SIZE));
+  useEffect(() => {
+    setPage(1);
+  }, [search]);
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
+  const paginatedBrands = useMemo(() => {
+    const start = (page - 1) * TAXONOMY_PAGE_SIZE;
+    return filtered.slice(start, start + TAXONOMY_PAGE_SIZE);
+  }, [filtered, page]);
+
+  const withProducts = brands.filter((b) => (b.productCount ?? 0) > 0).length;
+  const emptyCount = brands.length - withProducts;
+  const withLogo = brands.filter((b) => Boolean(b.logoUrl)).length;
+
+  const brandStatsLoading = loading && brands.length === 0;
+
   return (
-    <div className="mt-6 space-y-5">
+    <div className="mt-5 space-y-5">
+      <section aria-label="Brands summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <AdminSummaryCard
+          label="Total Brands"
+          value={brands.length}
+          loading={brandStatsLoading}
+          icon={Tag}
+          accent="blue"
+        />
+        <AdminSummaryCard
+          label="With Products"
+          value={withProducts}
+          loading={brandStatsLoading}
+          icon={Package}
+          accent="teal"
+        />
+        <AdminSummaryCard
+          label="Empty"
+          value={emptyCount}
+          loading={brandStatsLoading}
+          icon={AlertTriangle}
+          accent="amber"
+        />
+        <AdminSummaryCard
+          label="With Logo"
+          value={withLogo}
+          loading={brandStatsLoading}
+          icon={ImageIcon}
+          accent="slate"
+        />
+      </section>
+
       <div className="admin-card flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="relative min-w-[220px] flex-1 sm:max-w-sm">
           <Search
@@ -433,7 +571,9 @@ export function AdminBrandsPanel({
           />
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-slate-500">{filtered.length} brands</span>
+          <span className="text-xs font-semibold text-slate-500">
+            {brandStatsLoading ? 'Loading...' : `${filtered.length} brands`}
+          </span>
           <button
             type="button"
             onClick={() =>
@@ -534,7 +674,9 @@ export function AdminBrandsPanel({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filtered.length === 0 ? (
+              {brandStatsLoading ? (
+                <AdminTableLoadingRow colSpan={3} label="Loading brands..." />
+              ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={3} className="px-4 py-12 text-center">
                     <Tag className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />
@@ -542,7 +684,7 @@ export function AdminBrandsPanel({
                   </td>
                 </tr>
               ) : (
-                filtered.map((b) => (
+                paginatedBrands.map((b) => (
                   <tr key={b.id} className="transition-colors hover:bg-[#F5F8FC]/80">
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-3">
@@ -571,7 +713,7 @@ export function AdminBrandsPanel({
                     </td>
                     <td className="px-4 py-3.5">
                       <span className="rounded-full bg-[#EBF5FF] px-2.5 py-0.5 text-xs font-bold text-[#0878D1]">
-                        {b.productCount} products
+                        {b.productCount} {b.productCount === 1 ? 'product' : 'products'}
                       </span>
                     </td>
                     <td className="px-4 py-3.5 text-right">
@@ -619,6 +761,14 @@ export function AdminBrandsPanel({
           </table>
         </div>
       </div>
+
+      <AdminPagination
+        page={page}
+        totalPages={totalPages}
+        total={filtered.length}
+        itemLabel="brands"
+        onPageChange={setPage}
+      />
 
       {/* Brand Details Modal */}
       {viewedBrand && (
@@ -670,7 +820,8 @@ export function AdminBrandsPanel({
                 <div className="rounded-xl border border-slate-200 p-3">
                   <dt className="text-slate-500">Catalogue Products</dt>
                   <dd className="mt-0.5 font-semibold text-[#0B1F33]">
-                    {viewedBrand.productCount} products
+                    {viewedBrand.productCount}{' '}
+                    {viewedBrand.productCount === 1 ? 'product' : 'products'}
                   </dd>
                 </div>
               </dl>

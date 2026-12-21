@@ -31,6 +31,25 @@ export interface UserOrderItemPreview {
   productImageUrl: string | null;
 }
 
+export interface CustomerNotification {
+  id: number;
+  orderId: number | null;
+  orderNumber: string | null;
+  eventType:
+    | 'order_placed'
+    | 'payment_paid'
+    | 'payment_failed'
+    | 'payment_updated'
+    | 'status_updated'
+    | 'tracking_updated'
+    | string;
+  title: string;
+  message: string;
+  isRead: boolean;
+  readAt: string | null;
+  createdAt: string;
+}
+
 export interface UserOrderSummary {
   id: number;
   orderNumber: string;
@@ -42,6 +61,12 @@ export interface UserOrderSummary {
   shippingAddress?: string;
   cityArea?: string;
   pincode?: string;
+  courierName?: string | null;
+  trackingNumber?: string | null;
+  dispatchNotes?: string | null;
+  confirmedAt?: string | null;
+  dispatchedAt?: string | null;
+  deliveredAt?: string | null;
   itemCount: number;
   itemsPreview?: UserOrderItemPreview[];
   createdAt: string;
@@ -91,9 +116,15 @@ interface AuthContextValue {
   orders: UserOrderSummary[];
   b2bRequests: UserB2BRequestSummary[];
   enquiries: UserEnquirySummary[];
+  notifications: CustomerNotification[];
+  unreadNotificationsCount: number;
+  notificationsLoading: boolean;
   loading: boolean;
   error: string | null;
   refreshAuth: () => Promise<void>;
+  refreshNotifications: () => Promise<void>;
+  markNotificationRead: (id: number) => Promise<void>;
+  markAllNotificationsRead: () => Promise<void>;
   setUserDirect: (user: AuthUser | null) => void;
   signOut: () => Promise<void>;
 }
@@ -106,6 +137,7 @@ interface AuthSnapshot {
   orders: UserOrderSummary[];
   b2bRequests: UserB2BRequestSummary[];
   enquiries: UserEnquirySummary[];
+  unreadNotificationsCount?: number;
 }
 
 function readAuthSnapshot(): AuthSnapshot | null {
@@ -120,6 +152,8 @@ function readAuthSnapshot(): AuthSnapshot | null {
       orders: Array.isArray(parsed.orders) ? parsed.orders : [],
       b2bRequests: Array.isArray(parsed.b2bRequests) ? parsed.b2bRequests : [],
       enquiries: Array.isArray(parsed.enquiries) ? parsed.enquiries : [],
+      unreadNotificationsCount:
+        typeof parsed.unreadNotificationsCount === 'number' ? parsed.unreadNotificationsCount : 0,
     };
   } catch {
     return null;
@@ -151,6 +185,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [enquiries, setEnquiries] = useState<UserEnquirySummary[]>(
     initialSnapshot?.enquiries ?? []
   );
+  const [notifications, setNotifications] = useState<CustomerNotification[]>([]);
+  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState<number>(
+    initialSnapshot?.unreadNotificationsCount ?? 0
+  );
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [loading, setLoading] = useState(() => initialSnapshot === null);
   const [error, setError] = useState<string | null>(null);
 
@@ -161,6 +200,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setOrders([]);
       setB2bRequests([]);
       setEnquiries([]);
+      setNotifications([]);
+      setUnreadNotificationsCount(0);
       writeAuthSnapshot(null);
       return;
     }
@@ -171,7 +212,65 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       orders: existing?.orders ?? [],
       b2bRequests: existing?.b2bRequests ?? [],
       enquiries: existing?.enquiries ?? [],
+      unreadNotificationsCount: existing?.unreadNotificationsCount ?? 0,
     });
+  }, []);
+
+  const refreshNotifications = useCallback(async () => {
+    setNotificationsLoading(true);
+    try {
+      const res = await apiFetch('/api/auth/notifications', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      setNotifications(Array.isArray(data.items) ? data.items : []);
+      const count = Number(data.unreadCount || 0);
+      setUnreadNotificationsCount(count);
+      const existing = readAuthSnapshot();
+      if (existing && existing.user) {
+        writeAuthSnapshot({ ...existing, unreadNotificationsCount: count });
+      }
+    } catch {
+      // keep existing notifications on transient network error
+    } finally {
+      setNotificationsLoading(false);
+    }
+  }, []);
+
+  const markNotificationRead = useCallback(async (id: number) => {
+    let wasUnread = false;
+    setNotifications((prev) =>
+      prev.map((n) => {
+        if (n.id === id) {
+          if (!n.isRead) wasUnread = true;
+          return { ...n, isRead: true, readAt: n.readAt || new Date().toISOString() };
+        }
+        return n;
+      })
+    );
+    if (wasUnread) {
+      setUnreadNotificationsCount((c) => Math.max(0, c - 1));
+    }
+    try {
+      await apiFetch(`/api/auth/notifications/${id}/read`, { method: 'PATCH' });
+    } catch {
+      // keep optimistic update
+    }
+  }, []);
+
+  const markAllNotificationsRead = useCallback(async () => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.isRead ? n : { ...n, isRead: true, readAt: new Date().toISOString() }))
+    );
+    setUnreadNotificationsCount(0);
+    const existing = readAuthSnapshot();
+    if (existing && existing.user) {
+      writeAuthSnapshot({ ...existing, unreadNotificationsCount: 0 });
+    }
+    try {
+      await apiFetch('/api/auth/notifications/read-all', { method: 'POST' });
+    } catch {
+      // keep optimistic update
+    }
   }, []);
 
   const refreshAuth = useCallback(async () => {
@@ -188,6 +287,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setOrders([]);
           setB2bRequests([]);
           setEnquiries([]);
+          setNotifications([]);
+          setUnreadNotificationsCount(0);
           writeAuthSnapshot(null);
         }
         return;
@@ -199,12 +300,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         orders: Array.isArray(data.orders) ? data.orders : [],
         b2bRequests: Array.isArray(data.b2bRequests) ? data.b2bRequests : [],
         enquiries: Array.isArray(data.enquiries) ? data.enquiries : [],
+        unreadNotificationsCount: Number(data.unreadNotificationsCount || 0),
       };
       setUser(nextSnapshot.user);
       setAddresses(nextSnapshot.addresses);
       setOrders(nextSnapshot.orders);
       setB2bRequests(nextSnapshot.b2bRequests);
       setEnquiries(nextSnapshot.enquiries);
+      setUnreadNotificationsCount(nextSnapshot.unreadNotificationsCount ?? 0);
       writeAuthSnapshot(nextSnapshot);
     } catch {
       setError('Unable to reach the server. Check your connection and retry.');
@@ -214,6 +317,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setOrders([]);
         setB2bRequests([]);
         setEnquiries([]);
+        setNotifications([]);
+        setUnreadNotificationsCount(0);
       }
     } finally {
       setLoading(false);
@@ -224,6 +329,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void refreshAuth();
   }, [refreshAuth]);
 
+  // Lightweight background polling for signed-in users so admin status/tracking updates appear
+  useEffect(() => {
+    if (!user) return;
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void refreshNotifications();
+      }
+    }, 60000);
+    return () => window.clearInterval(interval);
+  }, [user, refreshNotifications]);
+
   const signOut = useCallback(async () => {
     try {
       await apiFetch('/api/auth/signout', { method: 'POST' });
@@ -233,6 +349,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setOrders([]);
       setB2bRequests([]);
       setEnquiries([]);
+      setNotifications([]);
+      setUnreadNotificationsCount(0);
       writeAuthSnapshot(null);
       try {
         window.localStorage.removeItem('auro_water_saved_addresses_v1');
@@ -257,9 +375,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         orders,
         b2bRequests,
         enquiries,
+        notifications,
+        unreadNotificationsCount,
+        notificationsLoading,
         loading,
         error,
         refreshAuth,
+        refreshNotifications,
+        markNotificationRead,
+        markAllNotificationsRead,
         setUserDirect,
         signOut,
       }}

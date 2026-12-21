@@ -92,7 +92,6 @@ export function AdminAddVariantPage() {
   const [sku, setSku] = useState('');
   const [unitPrice, setUnitPrice] = useState('');
   const [availabilityStatus, setAvailabilityStatus] = useState<AvailabilityValue>('in_stock');
-  const [stockQuantity, setStockQuantity] = useState('');
   const [displayOrder, setDisplayOrder] = useState('0');
   const [attrRows, setAttrRows] = useState<AttributeDraft[]>([
     { id: 1, key: 'Variant', value: '' },
@@ -248,12 +247,6 @@ export function AdminAddVariantPage() {
         errors.unitPrice = 'Enter a valid non-negative price.';
       }
     }
-    if (stockQuantity.trim() !== '') {
-      const stockNum = Number(stockQuantity);
-      if (!Number.isInteger(stockNum) || stockNum < 0 || stockNum > 1000000) {
-        errors.stockQuantity = 'Stock quantity must be a whole number (0 or greater).';
-      }
-    }
     if (displayOrder.trim() !== '') {
       const orderNum = Number(displayOrder);
       if (!Number.isInteger(orderNum) || orderNum < 0 || orderNum > 10000) {
@@ -304,7 +297,7 @@ export function AdminAddVariantPage() {
       attributes,
       unitPrice: unitPrice.trim() !== '' ? Number(unitPrice) : null,
       availabilityStatus,
-      stockQuantity: stockQuantity.trim() !== '' ? Number(stockQuantity) : null,
+      stockQuantity: 0,
       isDefault,
       isActive,
       displayOrder: displayOrder.trim() !== '' ? Number(displayOrder) : 0,
@@ -656,34 +649,6 @@ export function AdminAddVariantPage() {
                       <option value="enquire">On Enquiry</option>
                       <option value="out_of_stock">Out of Stock</option>
                     </select>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="variant-stock"
-                      className="block text-sm font-semibold text-[#0B1F33]"
-                    >
-                      Stock Quantity
-                    </label>
-                    <input
-                      id="variant-stock"
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={stockQuantity}
-                      onChange={(e) => {
-                        setStockQuantity(e.target.value);
-                        setFieldErrors((prev) => ({ ...prev, stockQuantity: '' }));
-                      }}
-                      placeholder="Optional"
-                      aria-invalid={Boolean(fieldErrors.stockQuantity)}
-                      className="mt-2 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0B1F33] placeholder:text-slate-400 focus:border-[#0878D1] focus:outline-none focus:ring-2 focus:ring-[#0878D1]/20"
-                    />
-                    {fieldErrors.stockQuantity && (
-                      <p className="mt-1.5 text-xs font-semibold text-[#FF4208]">
-                        {fieldErrors.stockQuantity}
-                      </p>
-                    )}
                   </div>
 
                   <div>

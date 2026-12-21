@@ -2,9 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
+  Bell,
   Calendar,
+  Check,
   CheckCircle2,
   ChevronRight,
+  Copy,
+  CreditCard,
   Edit3,
   Eye,
   EyeOff,
@@ -19,6 +23,7 @@ import {
   ShieldCheck,
   ShoppingCart,
   Trash2,
+  Truck,
   User,
 } from 'lucide-react';
 import { AccountAddressesSection } from '@/components/AccountAddressesSection';
@@ -47,6 +52,7 @@ function getInitials(name: string): string {
 const VALID_ACCOUNT_SECTIONS: ReadonlySet<AccountSection> = new Set([
   'overview',
   'orders',
+  'notifications',
   'profile',
   'addresses',
   'wishlist',
@@ -69,12 +75,19 @@ export function AccountPage() {
     addresses,
     orders,
     enquiries,
+    notifications,
+    unreadNotificationsCount,
+    notificationsLoading,
     loading,
     error: authError,
     signOut,
     refreshAuth,
+    refreshNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
     setUserDirect,
   } = useAuth();
+  const [copiedTrackingOrderId, setCopiedTrackingOrderId] = useState<number | null>(null);
   const { items: wishlistItems, removeFromWishlist } = useWishlist();
   const { addItem, storageError } = useCart();
   const { showToast } = useToast();
@@ -114,6 +127,13 @@ export function AccountPage() {
     setCompanyName(user.companyName || '');
     setGstNumber(user.gstNumber || '');
   }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    if (activeSection === 'notifications' || activeSection === 'overview') {
+      void refreshNotifications();
+    }
+  }, [user, activeSection, refreshNotifications]);
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -353,6 +373,50 @@ export function AccountPage() {
               </Link>
             </div>
           </div>
+
+          {(o.courierName || o.trackingNumber) && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#CBE7F5] bg-[#F5FBFF] px-3 py-2 text-xs">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[#0F2942]">
+                <Truck className="h-3.5 w-3.5 shrink-0 text-[#0369A1]" aria-hidden="true" />
+                {o.courierName && <span className="font-semibold">{o.courierName}</span>}
+                {o.courierName && o.trackingNumber && (
+                  <span className="text-slate-300" aria-hidden="true">
+                    •
+                  </span>
+                )}
+                {o.trackingNumber && (
+                  <span className="font-mono font-bold text-[#0369A1]">{o.trackingNumber}</span>
+                )}
+              </div>
+
+              {o.trackingNumber && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(o.trackingNumber || '');
+                    setCopiedTrackingOrderId(o.id);
+                    window.setTimeout(() => {
+                      setCopiedTrackingOrderId((cur) => (cur === o.id ? null : cur));
+                    }, 1800);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#BAE6FD] bg-white px-2 py-1 text-[11px] font-semibold text-[#0369A1] transition-colors hover:bg-[#E0F2FE]"
+                  aria-label={`Copy tracking number for ${o.orderNumber}`}
+                >
+                  {copiedTrackingOrderId === o.id ? (
+                    <>
+                      <Check className="h-3 w-3 text-[#009B1C]" aria-hidden="true" />
+                      <span className="text-[#007B16]">Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" aria-hidden="true" />
+                      <span>Copy AWB</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </li>
     );
@@ -440,6 +504,7 @@ export function AccountPage() {
           activeSection={activeSection}
           counts={{
             ordersCount: orders.length,
+            notificationsUnreadCount: unreadNotificationsCount,
             addressesCount: addresses.length,
             wishlistCount: wishlistItems.length,
           }}
@@ -453,6 +518,7 @@ export function AccountPage() {
             activeSection={activeSection}
             counts={{
               ordersCount: orders.length,
+              notificationsUnreadCount: unreadNotificationsCount,
               addressesCount: addresses.length,
               wishlistCount: wishlistItems.length,
             }}
@@ -657,7 +723,219 @@ export function AccountPage() {
                     </dl>
                   </section>
                 </div>
+
+                {notifications.length > 0 && (
+                  <section
+                    aria-labelledby="latest-updates-heading"
+                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5"
+                  >
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <h2
+                        id="latest-updates-heading"
+                        className="flex items-center gap-2 font-display text-lg font-bold text-[#172338]"
+                      >
+                        <Bell className="h-5 w-5 text-[#0369A1]" aria-hidden="true" />
+                        <span>Latest Order Updates</span>
+                        {unreadNotificationsCount > 0 && (
+                          <span className="rounded-full bg-[#FF4208] px-2 py-0.5 text-[11px] font-bold text-white">
+                            {unreadNotificationsCount} new
+                          </span>
+                        )}
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => setActiveSection('notifications')}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] hover:underline sm:text-sm"
+                      >
+                        <span>View All Updates</span>
+                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <ul className="divide-y divide-slate-100">
+                      {notifications.slice(0, 3).map((n) => (
+                        <li key={n.id} className="flex items-start justify-between gap-3 py-3">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              {!n.isRead && (
+                                <span
+                                  className="h-2 w-2 shrink-0 rounded-full bg-[#0369A1]"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <p className="truncate text-sm font-bold text-[#172338]">{n.title}</p>
+                            </div>
+                            <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">{n.message}</p>
+                            <p className="mt-1 text-[11px] text-slate-400">
+                              {new Date(n.createdAt).toLocaleString('en-IN')}
+                            </p>
+                          </div>
+                          {n.orderNumber && (
+                            <Link
+                              to={`/account/orders/${encodeURIComponent(n.orderNumber)}`}
+                              onClick={() => {
+                                if (!n.isRead) void markNotificationRead(n.id);
+                              }}
+                              className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0369A1] hover:border-[#0369A1]"
+                            >
+                              View Order
+                            </Link>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
               </>
+            )}
+
+            {/* NOTIFICATIONS SECTION */}
+            {activeSection === 'notifications' && (
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                  <div>
+                    <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#172338]">
+                      <Bell className="h-5 w-5 text-[#0369A1]" aria-hidden="true" />
+                      <span>Notifications</span>
+                      {unreadNotificationsCount > 0 && (
+                        <span className="rounded-full bg-[#FF4208] px-2 py-0.5 text-[11px] font-bold text-white">
+                          {unreadNotificationsCount} unread
+                        </span>
+                      )}
+                    </h2>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Real-time history of your order placement, payment confirmations, status switches, and courier tracking updates.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void refreshNotifications();
+                        void refreshAuth();
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#0369A1] hover:text-[#0369A1]"
+                    >
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${notificationsLoading ? 'animate-spin' : ''}`}
+                        aria-hidden="true"
+                      />
+                      <span>Refresh</span>
+                    </button>
+                    {unreadNotificationsCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => void markAllNotificationsRead()}
+                        className="rounded-xl bg-[#0369A1] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#075985]"
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {notificationsLoading && notifications.length === 0 ? (
+                  <p className="py-10 text-center text-sm text-slate-500">Loading notifications...</p>
+                ) : notifications.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-5 py-10 text-center">
+                    <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#E0F2FE] text-[#0369A1]">
+                      <Bell className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <p className="mt-3 text-sm font-bold text-[#172338]">No notifications yet</p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      When you place an order or our team updates your payment, status, or tracking number, you&apos;ll see it here.
+                    </p>
+                  </div>
+                ) : (
+                  <ul className="space-y-3">
+                    {notifications.map((n) => {
+                      const Icon =
+                        n.eventType === 'tracking_updated'
+                          ? Truck
+                          : n.eventType === 'payment_paid'
+                            ? CheckCircle2
+                            : n.eventType === 'payment_failed'
+                              ? AlertCircle
+                              : n.eventType === 'payment_updated'
+                                ? CreditCard
+                                : Package;
+                      const iconTone =
+                        n.eventType === 'payment_failed'
+                          ? 'bg-orange-50 text-[#C93000]'
+                          : n.eventType === 'payment_paid'
+                            ? 'bg-[#ECFDF0] text-[#007B16]'
+                            : n.eventType === 'tracking_updated'
+                              ? 'bg-amber-50 text-amber-700'
+                              : 'bg-[#E0F2FE] text-[#0369A1]';
+
+                      return (
+                        <li
+                          key={n.id}
+                          className={`flex flex-col gap-3 rounded-2xl border p-4 transition-colors sm:flex-row sm:items-start sm:justify-between ${
+                            !n.isRead
+                              ? 'border-[#BAE6FD] bg-[#F5FBFF]'
+                              : 'border-slate-200 bg-white'
+                          }`}
+                        >
+                          <div className="flex min-w-0 flex-1 items-start gap-3">
+                            <span
+                              className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconTone}`}
+                            >
+                              <Icon className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="text-sm font-bold text-[#172338]">{n.title}</p>
+                                {!n.isRead && (
+                                  <span className="rounded-full bg-[#0369A1] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                                    New
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                                {n.message}
+                              </p>
+                              <p className="mt-1.5 text-[11px] text-slate-400">
+                                {new Date(n.createdAt).toLocaleString('en-IN', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                  year: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+                            {!n.isRead && (
+                              <button
+                                type="button"
+                                onClick={() => void markNotificationRead(n.id)}
+                                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#0369A1] hover:text-[#0369A1]"
+                              >
+                                Mark read
+                              </button>
+                            )}
+                            {n.orderNumber && (
+                              <Link
+                                to={`/account/orders/${encodeURIComponent(n.orderNumber)}`}
+                                onClick={() => {
+                                  if (!n.isRead) void markNotificationRead(n.id);
+                                }}
+                                className="inline-flex items-center gap-1 rounded-xl bg-[#0369A1] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#075985]"
+                              >
+                                <span>View Order</span>
+                                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                              </Link>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
             )}
 
             {/* MY ORDERS SECTION */}

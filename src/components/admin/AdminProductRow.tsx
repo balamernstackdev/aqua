@@ -6,6 +6,7 @@ import type { EditorSection } from './types';
 
 export interface AdminProductRowItem {
   id: number;
+  productCode?: string | null;
   name: string;
   slug: string;
   sku: string | null;
@@ -42,6 +43,11 @@ export const AdminProductRow = memo(function AdminProductRow({
       onMouseEnter={() => onPrefetch(p.id)}
       className="transition-colors hover:bg-[#F5F8FC]/80"
     >
+      <td className="whitespace-nowrap px-4 py-3.5">
+        <span className="inline-flex items-center rounded-md bg-[#EBF5FF] px-2 py-0.5 font-mono text-xs font-bold text-[#0878D1] ring-1 ring-[#0878D1]/15">
+          {p.productCode || `PRO-${String(p.id).padStart(2, '0')}`}
+        </span>
+      </td>
       <td className="px-4 py-3.5">
         <div className="flex items-center gap-3">
           <img

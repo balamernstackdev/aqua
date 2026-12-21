@@ -1,9 +1,10 @@
 import React from 'react';
-import { Heart, Home, LogOut, MapPin, Package, ShieldCheck } from 'lucide-react';
+import { Bell, Heart, Home, LogOut, MapPin, Package, ShieldCheck } from 'lucide-react';
 
 export type AccountSection =
   | 'overview'
   | 'orders'
+  | 'notifications'
   | 'profile'
   | 'addresses'
   | 'wishlist'
@@ -11,6 +12,7 @@ export type AccountSection =
 
 export interface AccountNavCounts {
   ordersCount: number;
+  notificationsUnreadCount?: number;
   addressesCount: number;
   wishlistCount: number;
 }
@@ -35,9 +37,19 @@ export function AccountSidebarNav({
     label: string;
     icon: React.ComponentType<{ className?: string }>;
     badge?: number;
+    highlightBadge?: boolean;
   }> = [
     { id: 'overview', label: 'Overview', icon: Home },
     { id: 'orders', label: 'My Orders', icon: Package, badge: counts.ordersCount },
+    {
+      id: 'notifications',
+      label: 'Notifications',
+      icon: Bell,
+      badge: counts.notificationsUnreadCount && counts.notificationsUnreadCount > 0
+        ? counts.notificationsUnreadCount
+        : undefined,
+      highlightBadge: Boolean(counts.notificationsUnreadCount && counts.notificationsUnreadCount > 0),
+    },
     { id: 'addresses', label: 'Saved Addresses', icon: MapPin, badge: counts.addressesCount },
     { id: 'wishlist', label: 'Wishlist', icon: Heart, badge: counts.wishlistCount },
     { id: 'security', label: 'Account Security', icon: ShieldCheck },
@@ -71,7 +83,11 @@ export function AccountSidebarNav({
               {typeof item.badge === 'number' && (
                 <span
                   className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                    active ? 'bg-white text-[#0369A1]' : 'bg-slate-100 text-slate-600'
+                    item.highlightBadge
+                      ? 'bg-[#FF4208] text-white'
+                      : active
+                        ? 'bg-white text-[#0369A1]'
+                        : 'bg-slate-100 text-slate-600'
                   }`}
                 >
                   {item.badge}
@@ -129,7 +145,11 @@ export function AccountSidebarNav({
                   {typeof item.badge === 'number' && (
                     <span
                       className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                        active ? 'bg-white text-[#0369A1]' : 'bg-slate-100 text-slate-600'
+                        item.highlightBadge
+                          ? 'bg-[#FF4208] text-white'
+                          : active
+                            ? 'bg-white text-[#0369A1]'
+                            : 'bg-slate-100 text-slate-600'
                       }`}
                     >
                       {item.badge}

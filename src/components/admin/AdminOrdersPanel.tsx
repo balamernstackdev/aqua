@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Eye, Search, ShoppingCart, Truck } from 'lucide-react';
+import { Check, CheckCircle2, Clock, Eye, Search, ShoppingCart, Truck, XCircle } from 'lucide-react';
+import { AdminSummaryCard, AdminTableLoadingRow } from './AdminUi';
 import type { AdminOrderRow } from './types';
 
 const ORDER_STATUS_SELECT_STYLES: Record<string, string> = {
@@ -21,6 +22,7 @@ const PAYMENT_STATUS_SELECT_STYLES: Record<string, string> = {
 
 interface AdminOrdersPanelProps {
   orders: AdminOrderRow[];
+  loading?: boolean;
   search: string;
   onSearchChange: (q: string) => void;
   statusFilter: string;
@@ -50,6 +52,7 @@ const ORDER_STATUS_PILLS = [
 
 export function AdminOrdersPanel({
   orders,
+  loading = false,
   search,
   onSearchChange,
   statusFilter,
@@ -73,8 +76,54 @@ export function AdminOrdersPanel({
     }
   }
 
+  const placedCount = orders.filter((o) => o.orderStatus === 'placed').length;
+  const deliveredCount = orders.filter((o) => o.orderStatus === 'delivered').length;
+  const cancelledCount = orders.filter((o) => o.orderStatus === 'cancelled').length;
+
+  const ordersStatsLoading = loading && orders.length === 0;
+
   return (
-    <div className="mt-6 space-y-5">
+    <div className="mt-5 space-y-5">
+      {/* Compact Summary Cards */}
+      <section aria-label="Orders summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <AdminSummaryCard
+          label="Total Orders"
+          value={orders.length}
+          loading={ordersStatsLoading}
+          icon={ShoppingCart}
+          accent="blue"
+          active={statusFilter === ''}
+          onClick={() => onStatusFilterChange('')}
+        />
+        <AdminSummaryCard
+          label="Placed"
+          value={placedCount}
+          loading={ordersStatsLoading}
+          icon={Clock}
+          accent="amber"
+          active={statusFilter === 'placed'}
+          onClick={() => onStatusFilterChange('placed')}
+        />
+        <AdminSummaryCard
+          label="Delivered"
+          value={deliveredCount}
+          loading={ordersStatsLoading}
+          icon={CheckCircle2}
+          accent="teal"
+          active={statusFilter === 'delivered'}
+          onClick={() => onStatusFilterChange('delivered')}
+        />
+        <AdminSummaryCard
+          label="Cancelled"
+          value={cancelledCount}
+          loading={ordersStatsLoading}
+          icon={XCircle}
+          accent="red"
+          active={statusFilter === 'cancelled'}
+          onClick={() => onStatusFilterChange('cancelled')}
+        />
+      </section>
+
       {/* Toolbar */}
       <div className="admin-card flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-center gap-3">
@@ -127,7 +176,9 @@ export function AdminOrdersPanel({
             ))}
           </div>
           <span className="text-xs font-semibold text-slate-500">
-            {orders.length} {orders.length === 1 ? 'order' : 'orders'}
+            {ordersStatsLoading
+              ? 'Loading...'
+              : `${orders.length} ${orders.length === 1 ? 'order' : 'orders'}`}
           </span>
         </div>
       </div>
@@ -147,7 +198,9 @@ export function AdminOrdersPanel({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {orders.length === 0 ? (
+              {ordersStatsLoading ? (
+                <AdminTableLoadingRow colSpan={6} label="Loading orders..." />
+              ) : orders.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-12 text-center">
                     <ShoppingCart className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />

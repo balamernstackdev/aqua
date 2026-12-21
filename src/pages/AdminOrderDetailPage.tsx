@@ -206,6 +206,10 @@ export function AdminOrderDetailPage() {
         title: 'Order updated',
         description: `${order.orderNumber} dispatch & status saved`,
       });
+      void fetchAdminTopBarMetaCached({ force: true });
+      if (!overrideOrderStatus && !overridePaymentStatus) {
+        navigate('/admin/orders');
+      }
     } catch {
       showToast({
         tone: 'error',

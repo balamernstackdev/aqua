@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, ShieldAlert } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, ShieldAlert } from 'lucide-react';
 
 export type AdminBadgeTone = 'green' | 'blue' | 'teal' | 'amber' | 'red' | 'slate' | 'navy';
 
@@ -215,6 +215,137 @@ export function AdminPagination({
       </div>
     </div>
   );
+}
+
+export type AdminSummaryAccent = 'blue' | 'teal' | 'amber' | 'red' | 'slate';
+
+const SUMMARY_ACCENT_STYLES: Record<
+  AdminSummaryAccent,
+  { topBar: string; iconBg: string; iconText: string; valueText: string; ring: string }
+> = {
+  blue: {
+    topBar: 'border-t-[#0878D1]',
+    iconBg: 'bg-[#EBF5FF]',
+    iconText: 'text-[#0878D1]',
+    valueText: 'text-[#0B1F33]',
+    ring: 'ring-2 ring-[#0878D1]/20',
+  },
+  teal: {
+    topBar: 'border-t-[#16B8A6]',
+    iconBg: 'bg-[#E6FAF7]',
+    iconText: 'text-[#0D9488]',
+    valueText: 'text-[#047857]',
+    ring: 'ring-2 ring-[#16B8A6]/25',
+  },
+  amber: {
+    topBar: 'border-t-[#F59E0B]',
+    iconBg: 'bg-amber-50',
+    iconText: 'text-amber-700',
+    valueText: 'text-amber-700',
+    ring: 'ring-2 ring-amber-500/20',
+  },
+  red: {
+    topBar: 'border-t-red-500',
+    iconBg: 'bg-red-50',
+    iconText: 'text-red-600',
+    valueText: 'text-[#C93000]',
+    ring: 'ring-2 ring-red-500/20',
+  },
+  slate: {
+    topBar: 'border-t-slate-400',
+    iconBg: 'bg-slate-100',
+    iconText: 'text-slate-600',
+    valueText: 'text-[#0B1F33]',
+    ring: 'ring-2 ring-slate-400/25',
+  },
+};
+
+export function AdminTableLoadingRow({
+  colSpan,
+  label = 'Loading...',
+}: {
+  colSpan: number;
+  label?: string;
+}) {
+  return (
+    <tr>
+      <td colSpan={colSpan} className="px-4 py-12 text-center">
+        <div className="inline-flex items-center justify-center gap-2 text-sm font-medium text-slate-500">
+          <Loader2 className="h-4 w-4 animate-spin text-[#0878D1]" aria-hidden="true" />
+          <span>{label}</span>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+export function AdminSummaryCard({
+  label,
+  value,
+  icon: Icon,
+  accent,
+  loading = false,
+  active = false,
+  onClick,
+  href,
+}: {
+  label: string;
+  value: string | number;
+  icon: React.ComponentType<{ className?: string }>;
+  accent: AdminSummaryAccent;
+  loading?: boolean;
+  active?: boolean;
+  onClick?: () => void;
+  href?: string;
+}) {
+  const style = SUMMARY_ACCENT_STYLES[accent];
+  const displayValue =
+    typeof value === 'number' ? value.toLocaleString('en-IN') : value;
+  const classes = `admin-card flex items-center gap-3 overflow-hidden border-t-[3px] ${style.topBar} px-3.5 py-2.5 text-left transition-all ${
+    onClick || href
+      ? 'cursor-pointer hover:shadow-[var(--admin-shadow-card-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]'
+      : ''
+  } ${active ? style.ring : ''}`;
+
+  const inner = (
+    <>
+      <span
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${style.iconBg} ${style.iconText}`}
+      >
+        <Icon className="h-4 w-4" aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          {label}
+        </p>
+        {loading ? (
+          <div className="mt-1 h-5 w-12 animate-pulse rounded bg-slate-200/80" aria-hidden="true" />
+        ) : (
+          <p className={`truncate font-display text-xl font-bold leading-tight ${style.valueText}`}>
+            {displayValue}
+          </p>
+        )}
+      </div>
+    </>
+  );
+
+  if (href) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className={classes}>
+        {inner}
+      </a>
+    );
+  }
+
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={classes}>
+        {inner}
+      </button>
+    );
+  }
+
+  return <div className={classes}>{inner}</div>;
 }
 
 export function AdminAccessDenied({

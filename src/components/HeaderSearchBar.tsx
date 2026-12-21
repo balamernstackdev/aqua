@@ -248,7 +248,7 @@ export function HeaderSearchBar({
         />
         <input
           id={inputId}
-          type="text"
+          type="search"
           value={value}
           onChange={(e) => {
             onChange(e.target.value);
@@ -266,8 +266,8 @@ export function HeaderSearchBar({
           aria-autocomplete="list"
           className={
             variant === 'desktop'
-              ? 'w-full rounded-full border border-slate-300 bg-slate-50/70 py-3 pl-11 pr-28 text-sm text-[#172338] placeholder:text-slate-400 transition-colors focus:border-[#0369A1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20'
-              : 'w-full rounded-full border border-slate-300 bg-slate-50/70 py-2.5 pl-10 pr-24 text-sm text-[#172338] placeholder:text-slate-400 focus:border-[#0369A1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20'
+              ? 'w-full rounded-full border border-slate-300 bg-slate-50/70 py-3 pl-11 pr-28 text-sm text-[#172338] placeholder:text-slate-400 transition-colors focus:border-[#0369A1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20 [&::-webkit-search-cancel-button]:hidden'
+              : 'w-full rounded-full border border-slate-300 bg-slate-50/70 py-2.5 pl-10 pr-24 text-sm text-[#172338] placeholder:text-slate-400 focus:border-[#0369A1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20 [&::-webkit-search-cancel-button]:hidden'
           }
         />
 

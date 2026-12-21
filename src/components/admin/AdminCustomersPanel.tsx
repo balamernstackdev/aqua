@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Building2,
   Edit3,
   Eye,
   Search,
+  ShieldCheck,
+  UserCheck,
   Users,
 } from 'lucide-react';
 import {
@@ -11,7 +14,7 @@ import {
   type CustomerEditTarget,
   type CustomerUpdatePayload,
 } from './AdminCustomerEditModal';
-import { AdminPagination, AdminStatusBadge } from './AdminUi';
+import { AdminPagination, AdminStatusBadge, AdminSummaryCard, AdminTableLoadingRow } from './AdminUi';
 import type { AdminUserRow } from './types';
 
 interface AdminCustomersPanelProps {
@@ -47,8 +50,51 @@ export function AdminCustomersPanel({
 }: AdminCustomersPanelProps) {
   const [editingUser, setEditingUser] = useState<CustomerEditTarget | null>(null);
 
+  const customersOnPage = users.filter((u) => u.role === 'customer').length;
+  const b2bOnPage = users.filter((u) => u.accountType === 'b2b').length;
+  const adminsOnPage = users.filter((u) => u.role === 'admin').length;
+
   return (
-    <div className="mt-6 space-y-5">
+    <div className="mt-5 space-y-5">
+      {/* Compact Summary Cards */}
+      <section aria-label="Customers summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <AdminSummaryCard
+          label="Total Users"
+          value={total}
+          icon={Users}
+          accent="blue"
+          active={roleFilter === '' && accountTypeFilter === ''}
+          onClick={() => {
+            onRoleFilterChange('');
+            onAccountTypeFilterChange('');
+          }}
+        />
+        <AdminSummaryCard
+          label="Customers (Page)"
+          value={customersOnPage}
+          icon={UserCheck}
+          accent="teal"
+          active={roleFilter === 'customer'}
+          onClick={() => onRoleFilterChange('customer')}
+        />
+        <AdminSummaryCard
+          label="B2B (Page)"
+          value={b2bOnPage}
+          icon={Building2}
+          accent="amber"
+          active={accountTypeFilter === 'b2b'}
+          onClick={() => onAccountTypeFilterChange('b2b')}
+        />
+        <AdminSummaryCard
+          label="Admins (Page)"
+          value={adminsOnPage}
+          icon={ShieldCheck}
+          accent="slate"
+          active={roleFilter === 'admin'}
+          onClick={() => onRoleFilterChange('admin')}
+        />
+      </section>
+
       {/* Toolbar */}
       <div className="admin-card flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-center gap-3">
@@ -126,11 +172,7 @@ export function AdminCustomersPanel({
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading && users.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center text-sm text-slate-500">
-                    Loading customer accounts...
-                  </td>
-                </tr>
+                <AdminTableLoadingRow colSpan={6} label="Loading customer accounts..." />
               ) : users.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-12 text-center">

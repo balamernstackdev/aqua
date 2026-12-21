@@ -1,8 +1,10 @@
 import React from 'react';
 import {
+  BarChart3,
   Boxes,
   FileText,
   Home,
+  Image as ImageIcon,
   Layers,
   Mail,
   Package,
@@ -10,20 +12,20 @@ import {
   ShoppingCart,
   Tag,
   Users,
-  Warehouse,
 } from 'lucide-react';
 
 export type AdminTab =
   | 'overview'
+  | 'analytics'
   | 'products'
   | 'variants'
-  | 'inventory'
   | 'categories'
   | 'brands'
   | 'orders'
   | 'enquiries'
   | 'users'
   | 'seo'
+  | 'banners'
   | 'settings';
 
 export type EditorSection = 'basic' | 'variants' | 'images' | 'specs' | 'seo';
@@ -36,6 +38,7 @@ export interface OverviewStats {
   totalBrands: number;
   totalOrders: number;
   pendingOrders: number;
+  totalRevenue?: number;
   totalEnquiries: number;
   newEnquiries: number;
   totalB2b: number;
@@ -306,15 +309,16 @@ export interface AdminNavItem {
 
 export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: 'overview', label: 'Overview', path: '/admin', icon: Home },
+  { id: 'analytics', label: 'Analytics & Reports', path: '/admin/analytics', icon: BarChart3 },
   { id: 'products', label: 'Products', path: '/admin/products', icon: Package },
   { id: 'variants', label: 'Variants', path: '/admin/variants', icon: Boxes },
-  { id: 'inventory', label: 'Inventory', path: '/admin/inventory', icon: Warehouse },
   { id: 'categories', label: 'Categories', path: '/admin/categories', icon: Layers },
   { id: 'brands', label: 'Brands', path: '/admin/brands', icon: Tag },
   { id: 'orders', label: 'Orders', path: '/admin/orders', icon: ShoppingCart },
   { id: 'enquiries', label: 'Enquiries', path: '/admin/enquiries', icon: Mail },
   { id: 'users', label: 'Customers', path: '/admin/customers', icon: Users },
   { id: 'seo', label: 'SEO & Content', path: '/admin/seo', icon: FileText },
+  { id: 'banners', label: 'Banners', path: '/admin/banners', icon: ImageIcon },
   { id: 'settings', label: 'Settings', path: '/admin/settings', icon: Settings },
 ];
 

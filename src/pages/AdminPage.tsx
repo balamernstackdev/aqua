@@ -2,12 +2,17 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
+  AlertTriangle,
+  Archive,
+  BarChart3,
   Boxes,
   CheckCircle2,
   ExternalLink,
   FileText,
+  Globe,
   Layers,
   Loader2,
+  Package,
   Plus,
   RefreshCw,
   Search,
@@ -21,8 +26,11 @@ import { useAuth } from '@/context/AuthContext';
 import { useCatalogue } from '@/context/CatalogueContext';
 import { apiFetch, apiUrl } from '@/lib/api';
 import {
+  fetchAdminTaxonomyCached,
+  getCachedAdminTaxonomy,
   invalidateAdminProductCache,
   prefetchAdminProductCached,
+  setCachedAdminTopBarMeta,
 } from '@/lib/adminCache';
 import { siteConfig } from '@/lib/config';
 import { usePageMeta } from '@/lib/usePageMeta';
@@ -49,6 +57,8 @@ import {
   AdminAccessDenied,
   AdminBreadcrumb,
   AdminPagination,
+  AdminSummaryCard,
+  AdminTableLoadingRow,
 } from '@/components/admin/AdminUi';
 import {
   ADMIN_NAV_ITEMS,
@@ -70,16 +80,17 @@ import {
 type AdminProductRowData = AdminProductRowItem;
 
 const ADMIN_TAB_SUBTITLES: Record<AdminTab, string> = {
-  overview: 'Manage your catalogue and store activity.',
+  overview: 'Manage your catalogue, sales performance, and store activity.',
+  analytics: 'Revenue trends, product sales breakdown, and exportable sales reports.',
   products: 'Manage catalogue products, pricing, categories, brands, and availability.',
   variants: 'Manage sellable product variants, SKUs, and attribute combinations.',
-  inventory: 'Track stock levels and warehouse movements.',
   categories: 'Manage water treatment categories, slugs, and hierarchy.',
   brands: 'Manage manufacturer brands and storefront logos.',
   orders: 'Track customer orders, payment status, and dispatch fulfillment.',
   enquiries: 'Review customer product enquiries and B2B bulk quotation requests.',
   users: 'Manage customer accounts, business profiles, and admin roles.',
   seo: 'Optimize SEO meta tags, AEO FAQ answers, and GEO AI summaries.',
+  banners: 'Manage homepage hero banner slides.',
   settings: 'Storefront configuration and security settings.',
 };
 
@@ -115,8 +126,12 @@ export function AdminPage() {
   const [recentProducts, setRecentProducts] = useState<RecentProductSummary[]>([]);
 
   // Categories & Brands (shared across tabs + product modal)
-  const [categories, setCategories] = useState<AdminCategoryRow[]>([]);
-  const [brands, setBrands] = useState<AdminBrandRow[]>([]);
+  const [initialTaxonomy] = useState(() => getCachedAdminTaxonomy());
+  const [categories, setCategories] = useState<AdminCategoryRow[]>(
+    initialTaxonomy?.categories ?? []
+  );
+  const [brands, setBrands] = useState<AdminBrandRow[]>(initialTaxonomy?.brands ?? []);
+  const [taxonomyLoading, setTaxonomyLoading] = useState(!initialTaxonomy);
 
   // Products state
   const [products, setProducts] = useState<AdminProductRowData[]>([]);
@@ -151,8 +166,10 @@ export function AdminPage() {
   const [debouncedOrderSearch, setDebouncedOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('');
   const [orderPaymentFilter, setOrderPaymentFilter] = useState('');
+  const [ordersLoading, setOrdersLoading] = useState(true);
   const [enquiries, setEnquiries] = useState<AdminEnquiryRow[]>([]);
   const [b2bRequests, setB2bRequests] = useState<AdminB2bRow[]>([]);
+  const [enquiriesLoading, setEnquiriesLoading] = useState(true);
   const [usersList, setUsersList] = useState<AdminUserRow[]>([]);
   const [userSearch, setUserSearch] = useState('');
   const [debouncedUserSearch, setDebouncedUserSearch] = useState('');
@@ -222,11 +239,19 @@ export function AdminPage() {
           throw new Error(errBody?.error || 'Could not load dashboard overview from the API server.');
         }
         const data = await res.json();
+        const nextRecentOrders = Array.isArray(data.recentOrders) ? data.recentOrders : [];
+        const nextRecentEnquiries = Array.isArray(data.recentEnquiries) ? data.recentEnquiries : [];
         setStats(data.stats || null);
         setActivitySeries(Array.isArray(data.activitySeries) ? data.activitySeries : []);
-        setRecentOrders(Array.isArray(data.recentOrders) ? data.recentOrders : []);
-        setRecentEnquiries(Array.isArray(data.recentEnquiries) ? data.recentEnquiries : []);
+        setRecentOrders(nextRecentOrders);
+        setRecentEnquiries(nextRecentEnquiries);
         setRecentProducts(Array.isArray(data.recentProducts) ? data.recentProducts : []);
+        setCachedAdminTopBarMeta({
+          newEnquiriesCount: Number(data.stats?.newEnquiries || 0),
+          pendingOrdersCount: Number(data.stats?.pendingOrders || 0),
+          recentEnquiries: nextRecentEnquiries,
+          recentOrders: nextRecentOrders,
+        });
         overviewDirtyRef.current = false;
       } catch (err) {
         setOverviewError(
@@ -260,18 +285,14 @@ export function AdminPage() {
     }
   }, [loadOverview, chartDays]);
 
-  const loadCategoriesAndBrands = useCallback(async () => {
-    const [cRes, bRes] = await Promise.all([
-      apiFetch('/api/admin/categories', { cache: 'no-store' }),
-      apiFetch('/api/admin/brands', { cache: 'no-store' }),
-    ]);
-    if (cRes.ok) {
-      const cData = await cRes.json();
-      setCategories(cData.items || []);
-    }
-    if (bRes.ok) {
-      const bData = await bRes.json();
-      setBrands(bData.items || []);
+  const loadCategoriesAndBrands = useCallback(async (opts?: { force?: boolean }) => {
+    setTaxonomyLoading(true);
+    try {
+      const data = await fetchAdminTaxonomyCached(opts);
+      setCategories(data.categories);
+      setBrands(data.brands);
+    } finally {
+      setTaxonomyLoading(false);
     }
   }, []);
 
@@ -360,29 +381,39 @@ export function AdminPage() {
   );
 
   const loadOrders = useCallback(async () => {
-    const params = new URLSearchParams();
-    if (debouncedOrderSearch.trim()) params.set('q', debouncedOrderSearch.trim());
-    if (orderStatusFilter) params.set('status', orderStatusFilter);
-    if (orderPaymentFilter) params.set('paymentStatus', orderPaymentFilter);
-    const res = await apiFetch(`/api/admin/orders?${params.toString()}`, { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
-      setOrders(data.items || []);
+    setOrdersLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (debouncedOrderSearch.trim()) params.set('q', debouncedOrderSearch.trim());
+      if (orderStatusFilter) params.set('status', orderStatusFilter);
+      if (orderPaymentFilter) params.set('paymentStatus', orderPaymentFilter);
+      const res = await apiFetch(`/api/admin/orders?${params.toString()}`, { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        setOrders(data.items || []);
+      }
+    } finally {
+      setOrdersLoading(false);
     }
   }, [debouncedOrderSearch, orderStatusFilter, orderPaymentFilter]);
 
   const loadEnquiries = useCallback(async () => {
-    const [eRes, bRes] = await Promise.all([
-      apiFetch('/api/admin/enquiries', { cache: 'no-store' }),
-      apiFetch('/api/admin/b2b-requests', { cache: 'no-store' }),
-    ]);
-    if (eRes.ok) {
-      const eData = await eRes.json();
-      setEnquiries(eData.items || []);
-    }
-    if (bRes.ok) {
-      const bData = await bRes.json();
-      setB2bRequests(bData.items || []);
+    setEnquiriesLoading(true);
+    try {
+      const [eRes, bRes] = await Promise.all([
+        apiFetch('/api/admin/enquiries', { cache: 'no-store' }),
+        apiFetch('/api/admin/b2b-requests', { cache: 'no-store' }),
+      ]);
+      if (eRes.ok) {
+        const eData = await eRes.json();
+        setEnquiries(eData.items || []);
+      }
+      if (bRes.ok) {
+        const bData = await bRes.json();
+        setB2bRequests(bData.items || []);
+      }
+    } finally {
+      setEnquiriesLoading(false);
     }
   }, []);
 
@@ -411,8 +442,12 @@ export function AdminPage() {
   useEffect(() => {
     if (!isAdmin) return;
     void loadOverview(chartDays);
+  }, [isAdmin, loadOverview, chartDays]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
     void loadCategoriesAndBrands();
-  }, [isAdmin, loadOverview, loadCategoriesAndBrands, chartDays]);
+  }, [isAdmin, loadCategoriesAndBrands]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -553,7 +588,7 @@ export function AdminPage() {
         )
       );
     } else {
-      void loadCategoriesAndBrands();
+      void loadCategoriesAndBrands({ force: true });
     }
     markCatalogueChanged();
   }
@@ -607,7 +642,7 @@ export function AdminPage() {
         )
       );
     } else {
-      void loadCategoriesAndBrands();
+      void loadCategoriesAndBrands({ force: true });
     }
     markCatalogueChanged();
   }
@@ -872,11 +907,18 @@ export function AdminPage() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
+                <Link
+                  to="/admin/analytics"
+                  className="admin-btn-secondary"
+                >
+                  <BarChart3 className="h-3.5 w-3.5 text-[#0878D1]" aria-hidden="true" />
+                  <span>Analytics &amp; Reports</span>
+                </Link>
                 <button
                   type="button"
                   onClick={() => {
                     void loadOverview();
-                    void loadCategoriesAndBrands();
+                    void loadCategoriesAndBrands({ force: true });
                     notify('ok', 'Overview refreshed from PostgreSQL.');
                   }}
                   className="admin-btn-secondary"
@@ -909,7 +951,7 @@ export function AdminPage() {
                   type="button"
                   onClick={() => {
                     void loadOverview();
-                    void loadCategoriesAndBrands();
+                    void loadCategoriesAndBrands({ force: true });
                     if (tab === 'products' || tab === 'seo') void loadProducts();
                     if (tab === 'variants') void loadVariants();
                     if (tab === 'orders') void loadOrders();
@@ -1011,7 +1053,9 @@ export function AdminPage() {
                   value={stats && stats.totalOrders > 0 ? stats.totalOrders : '—'}
                   subtitle={
                     stats && stats.totalOrders > 0
-                      ? `${stats.pendingOrders} awaiting fulfillment`
+                      ? stats.totalRevenue != null && stats.totalRevenue > 0
+                        ? `₹${stats.totalRevenue.toLocaleString('en-IN')} gross · ${stats.pendingOrders} pending`
+                        : `${stats.pendingOrders} awaiting fulfillment`
                       : 'No orders yet'
                   }
                   icon={ShoppingCart}
@@ -1054,7 +1098,53 @@ export function AdminPage() {
 
           {/* TAB 2: PRODUCTS */}
           {tab === 'products' && (
-            <div className="mt-6 space-y-5">
+            <div className="mt-5 space-y-5">
+              {/* Compact Summary Cards */}
+              <section aria-label="Products summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <AdminSummaryCard
+                  label="Total Products"
+                  value={stats ? stats.totalProducts : prodTotal}
+                  icon={Package}
+                  accent="blue"
+                  active={prodStatusFilter === 'all'}
+                  onClick={() => {
+                    setProdStatusFilter('all');
+                    setProdPage(1);
+                  }}
+                />
+                <AdminSummaryCard
+                  label="Active"
+                  value={stats ? stats.activeProducts : '—'}
+                  icon={CheckCircle2}
+                  accent="teal"
+                  active={prodStatusFilter === 'active'}
+                  onClick={() => {
+                    setProdStatusFilter('active');
+                    setProdPage(1);
+                  }}
+                />
+                <AdminSummaryCard
+                  label="Archived"
+                  value={
+                    stats ? Math.max(0, stats.totalProducts - stats.activeProducts) : '—'
+                  }
+                  icon={Archive}
+                  accent="amber"
+                  active={prodStatusFilter === 'inactive'}
+                  onClick={() => {
+                    setProdStatusFilter('inactive');
+                    setProdPage(1);
+                  }}
+                />
+                <AdminSummaryCard
+                  label="Variants"
+                  value={stats ? stats.totalVariants : '—'}
+                  icon={Boxes}
+                  accent="slate"
+                  onClick={() => handleSelectTab('variants')}
+                />
+              </section>
+
               <div className="admin-card p-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="relative w-full min-w-0 flex-1 sm:min-w-[240px]">
@@ -1066,7 +1156,7 @@ export function AdminPage() {
                         setProdSearch(e.target.value);
                         setProdPage(1);
                       }}
-                      placeholder="Search by product name, slug, SKU, or model..."
+                      placeholder="Search by ID (PRO-01), name, SKU, or model..."
                       className="admin-input w-full py-2 pl-9 pr-3 text-sm"
                     />
                   </div>
@@ -1153,6 +1243,7 @@ export function AdminPage() {
                 <table className="min-w-full divide-y divide-slate-200 text-sm">
                   <thead className="bg-[#F5F8FC] text-left text-xs font-bold uppercase tracking-wider text-slate-500">
                     <tr>
+                      <th className="whitespace-nowrap px-4 py-3">ID</th>
                       <th className="px-4 py-3">Product</th>
                       <th className="px-4 py-3">Category / Brand</th>
                       <th className="px-4 py-3">Price</th>
@@ -1162,14 +1253,10 @@ export function AdminPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {prodLoading && products.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="px-4 py-12 text-center text-slate-500">
-                          Loading products...
-                        </td>
-                      </tr>
+                      <AdminTableLoadingRow colSpan={6} label="Loading products..." />
                     ) : products.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="px-4 py-12 text-center text-slate-500">
+                        <td colSpan={6} className="px-4 py-12 text-center text-slate-500">
                           No matching products found.
                         </td>
                       </tr>
@@ -1233,6 +1320,7 @@ export function AdminPage() {
           {tab === 'categories' && (
             <AdminCategoriesPanel
               categories={categories}
+              loading={taxonomyLoading}
               catForm={catForm}
               setCatForm={setCatForm}
               onSaveCategory={saveCategory}
@@ -1244,6 +1332,7 @@ export function AdminPage() {
           {tab === 'brands' && (
             <AdminBrandsPanel
               brands={brands}
+              loading={taxonomyLoading}
               brandForm={brandForm}
               setBrandForm={setBrandForm}
               onSaveBrand={saveBrand}
@@ -1255,6 +1344,7 @@ export function AdminPage() {
           {tab === 'orders' && (
             <AdminOrdersPanel
               orders={orders}
+              loading={ordersLoading}
               search={orderSearch}
               onSearchChange={setOrderSearch}
               statusFilter={orderStatusFilter}
@@ -1270,6 +1360,7 @@ export function AdminPage() {
             <AdminEnquiriesPanel
               enquiries={enquiries}
               b2bRequests={b2bRequests}
+              loading={enquiriesLoading}
               onDeleteEnquiry={deleteEnquiryRecord}
               onUpdateB2bStatus={updateB2bStatus}
               onDeleteB2b={deleteB2bRecord}
@@ -1306,76 +1397,37 @@ export function AdminPage() {
 
           {/* TAB 8: SEO, AEO & GEO */}
           {tab === 'seo' && (
-            <div className="mt-6 space-y-6">
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="admin-card p-5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    SEO / AEO / GEO Configured
-                  </p>
-                  <p className="mt-2 font-display text-2xl font-bold text-[#0B1F33]">
-                    {stats ? `${stats.seoConfiguredProducts} / ${stats.totalProducts}` : '—'}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Products with custom meta tags, FAQs, or GEO summaries.
-                  </p>
-                </div>
-                <div className="admin-card p-5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Sample Catalogue Records
-                  </p>
-                  <p className="mt-2 font-display text-2xl font-bold text-amber-600">
-                    {stats ? stats.sampleProductsCount : '—'}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Flagged with `is_sample = TRUE` in PostgreSQL.
-                  </p>
-                </div>
-                <div className="admin-card p-5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Dynamic XML Sitemap
-                  </p>
-                  <a
-                    href={apiUrl('/sitemap.xml')}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-2 inline-flex items-center gap-1.5 font-display text-lg font-bold text-[#0878D1] hover:underline"
-                  >
-                    <span>Open sitemap.xml</span>
-                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Live XML index of active products, categories, and brands.
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-[#16B8A6]/30 bg-[#E6FAF7]/70 p-5 shadow-[0_1px_3px_rgba(11,31,51,0.06)]">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#0F766E]">
-                    GEO AI Discovery (LLMs)
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-3">
-                    <a
-                      href={apiUrl('/llms.txt')}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-display text-base font-bold text-[#0F766E] hover:underline"
-                    >
-                      <span>llms.txt</span>
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                    <a
-                      href={apiUrl('/llms-full.txt')}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-display text-base font-bold text-[#0878D1] hover:underline"
-                    >
-                      <span>llms-full.txt</span>
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                  </div>
-                  <p className="mt-1 text-xs text-slate-600">
-                    Markdown feeds for ChatGPT, Perplexity, Gemini &amp; Claude citations.
-                  </p>
-                </div>
-              </div>
+            <div className="mt-5 space-y-5">
+              <section aria-label="SEO summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <AdminSummaryCard
+                  label="Configured"
+                  value={
+                    stats ? `${stats.seoConfiguredProducts} / ${stats.totalProducts}` : '—'
+                  }
+                  icon={FileText}
+                  accent="blue"
+                />
+                <AdminSummaryCard
+                  label="Sample Records"
+                  value={stats ? stats.sampleProductsCount : '—'}
+                  icon={AlertTriangle}
+                  accent="amber"
+                />
+                <AdminSummaryCard
+                  label="XML Sitemap"
+                  value="sitemap.xml"
+                  icon={Globe}
+                  accent="teal"
+                  href={apiUrl('/sitemap.xml')}
+                />
+                <AdminSummaryCard
+                  label="GEO AI Feed"
+                  value="llms.txt"
+                  icon={Sparkles}
+                  accent="slate"
+                  href={apiUrl('/llms.txt')}
+                />
+              </section>
 
               <div className="admin-card p-5">
                 <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 lg:flex-row lg:items-center lg:justify-between">
@@ -1411,6 +1463,15 @@ export function AdminPage() {
                         className="admin-input w-full py-1.5 pl-8 pr-3 text-xs"
                       />
                     </div>
+                    <a
+                      href={apiUrl('/llms-full.txt')}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-[#0F766E] hover:underline"
+                    >
+                      <span>llms-full.txt</span>
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
                     <button
                       type="button"
                       onClick={() => handleSelectTab('products')}

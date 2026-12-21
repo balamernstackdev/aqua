@@ -267,19 +267,19 @@ export function OrderSuccessPage() {
   return (
     <section
       aria-label="Order confirmation"
-      className="bg-gradient-to-b from-[#EDF7FE] via-[#F7FBFF] to-white pt-2 pb-12 sm:pt-3 sm:pb-16"
+      className="bg-white pt-2 pb-12 sm:pt-3 sm:pb-16"
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <nav aria-label="Breadcrumb" className="mb-3 hidden text-xs text-slate-500 md:block">
-          <Link to="/" className="hover:text-[#0369A1]">
+          <Link to="/" className="hover:text-[#0878D1]">
             Home
           </Link>
           <span className="mx-2">/</span>
-          <Link to="/cart" className="hover:text-[#0369A1]">
+          <Link to="/cart" className="hover:text-[#0878D1]">
             Cart
           </Link>
           <span className="mx-2">/</span>
-          <Link to="/checkout" className="hover:text-[#0369A1]">
+          <Link to="/checkout" className="hover:text-[#0878D1]">
             Checkout
           </Link>
           <span className="mx-2">/</span>
@@ -287,11 +287,11 @@ export function OrderSuccessPage() {
         </nav>
 
         {loading ? (
-          <BrandLoader label="Loading Order Confirmation..." className="mx-auto max-w-2xl rounded-3xl border-[#DCE8FA] shadow-[0_14px_40px_rgba(23,35,56,0.07)]" />
+          <BrandLoader label="Loading Order Confirmation..." className="w-full rounded-3xl border-[#DCE8FA] shadow-[0_14px_40px_rgba(23,35,56,0.07)]" />
         ) : !order ? (
           <div
             role="alert"
-            className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-[0_14px_40px_rgba(23,35,56,0.07)] sm:p-10"
+            className="w-full rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-[0_14px_40px_rgba(23,35,56,0.07)] sm:p-10"
           >
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-[#C93000] ring-4 ring-orange-50/70">
               <AlertCircle className="h-7 w-7" aria-hidden="true" />
@@ -326,233 +326,241 @@ export function OrderSuccessPage() {
             </div>
           </div>
         ) : (
-          <div className="mx-auto max-w-3xl overflow-hidden rounded-3xl border border-[#D4E6FA] bg-white shadow-[0_18px_50px_rgba(23,35,56,0.08)]">
+          <div className="w-full overflow-hidden rounded-3xl border border-[#D4E6FA] bg-white shadow-[0_14px_40px_rgba(11,31,51,0.06)]">
             {/* Top accent bar */}
             <div
               aria-hidden="true"
-              className="h-1.5 w-full bg-gradient-to-r from-[#0369A1] via-[#0EA5E9] to-[#009B1C]"
+              className="h-1.5 w-full bg-gradient-to-r from-[#0878D1] via-[#0EA5E9] to-[#059669]"
             />
 
-            <div className="p-6 sm:p-8 lg:p-10">
-              {/* Success Header */}
-              <div className="text-center">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#ECFDF0] text-[#009B1C] ring-8 ring-[#ECFDF0]/60">
-                  <CheckCircle2 className="h-9 w-9" aria-hidden="true" />
+            <div className="p-5 sm:p-8 lg:p-10">
+              {/* Full-width Success Header */}
+              <div className="flex flex-col items-center justify-between gap-4 border-b border-slate-100 pb-6 text-center lg:flex-row lg:text-left">
+                <div className="flex flex-col items-center gap-4 lg:flex-row">
+                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#ECFDF5] text-[#059669] ring-8 ring-[#ECFDF5]/60">
+                    <CheckCircle2 className="h-9 w-9" aria-hidden="true" />
+                  </div>
+
+                  <div>
+                    <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#0B1F33] sm:text-3xl">
+                      Order placed successfully
+                    </h1>
+                    <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
+                      {getDefaultStatusMessage(order)}
+                    </p>
+                  </div>
                 </div>
 
-                <h1 className="mt-5 font-display text-2xl font-extrabold tracking-tight text-[#172338] sm:text-3xl">
-                  Order placed successfully
-                </h1>
-
-                <p className="mx-auto mt-2.5 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
-                  {getDefaultStatusMessage(order)}
-                </p>
-
-                <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#DCE8FA] bg-[#F4F9FF] px-4 py-1.5 text-xs font-semibold text-[#172338]">
+                <div className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#DCE8FA] bg-[#F4F9FF] px-4 py-2 text-xs font-semibold text-[#0B1F33] sm:text-sm">
                   <span className="text-slate-600">Order Reference:</span>
-                  <span className="font-mono font-bold text-[#0369A1]">{order.orderNumber}</span>
+                  <span className="font-mono font-bold text-[#0878D1]">{order.orderNumber}</span>
                 </div>
               </div>
 
-              {/* Order Progress Tracker */}
-              <section
-                aria-label="Order progress"
-                className="mt-7 rounded-2xl border border-[#DCEBFA] bg-[#F5FAFF] p-4 sm:p-6"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-display text-sm font-bold text-[#172338]">
-                    Order Progress
-                  </h2>
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-semibold ${isCancelled
-                        ? 'border-[#DC2626]/25 bg-red-50 text-[#991B1B]'
-                        : normalizedOrderStatus === 'delivered'
-                          ? 'border-[#009B1C]/25 bg-[#ECFDF0] text-[#007B16]'
-                          : 'border-[#0369A1]/20 bg-white text-[#075985]'
-                      }`}
+              {/* 2-Column Body filling the full 1440px container */}
+              <div className="mt-7 grid gap-6 lg:grid-cols-12 lg:items-start">
+                {/* Left Column: Order Progress + Actions */}
+                <div className="space-y-6 lg:col-span-7">
+                  <section
+                    aria-label="Order progress"
+                    className="rounded-2xl border border-[#DCEBFA] bg-[#F5FAFF] p-4 sm:p-6"
                   >
-                    {isCancelled ? (
-                      <>
-                        <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Status: Cancelled</span>
-                      </>
-                    ) : (
-                      <>
-                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>
-                          Current status:{' '}
-                          {PROGRESS_STEPS[currentStepIndex]?.label || 'Order placed'}
-                        </span>
-                      </>
-                    )}
-                  </span>
-                </div>
-
-                {isCancelled ? (
-                  <div
-                    role="status"
-                    className="mt-4 flex items-center gap-2.5 rounded-xl border border-[#DC2626]/25 bg-white px-4 py-3 text-xs font-medium text-[#991B1B]"
-                  >
-                    <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>
-                      This order is currently marked as cancelled. Please contact support if you
-                      need assistance.
-                    </span>
-                  </div>
-                ) : (
-                  <ol className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-4 sm:gap-2">
-                    {PROGRESS_STEPS.map((step, idx) => {
-                      const StepIcon = step.icon;
-                      const isCompleted =
-                        normalizedOrderStatus === 'delivered'
-                          ? true
-                          : idx < currentStepIndex;
-                      const isCurrent =
-                        normalizedOrderStatus !== 'delivered' && idx === currentStepIndex;
-
-                      const statusText = isCompleted
-                        ? 'Completed'
-                        : isCurrent
-                          ? 'Current'
-                          : 'Pending';
-
-                      return (
-                        <li
-                          key={step.key}
-                          aria-current={isCurrent ? 'step' : undefined}
-                          className={`relative flex items-center gap-3 rounded-xl border p-3 sm:flex-col sm:items-center sm:p-3.5 sm:text-center ${isCurrent
-                              ? 'border-[#0369A1] bg-white shadow-sm ring-1 ring-[#0369A1]/15'
-                              : isCompleted
-                                ? 'border-[#009B1C]/30 bg-[#ECFDF0]/60'
-                                : 'border-slate-200/80 bg-white/60'
-                            }`}
-                        >
-                          <span
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${isCompleted
-                                ? 'border-[#009B1C] bg-[#009B1C] text-white'
-                                : isCurrent
-                                  ? 'border-[#0369A1] bg-[#0369A1] text-white'
-                                  : 'border-slate-300 bg-slate-100 text-slate-500'
-                              }`}
-                          >
-                            {isCompleted ? (
-                              <Check className="h-4 w-4" aria-hidden="true" />
-                            ) : (
-                              <StepIcon className="h-4 w-4" aria-hidden="true" />
-                            )}
-                          </span>
-
-                          <div className="min-w-0">
-                            <p
-                              className={`text-xs font-bold sm:text-[13px] ${isCurrent || isCompleted ? 'text-[#172338]' : 'text-slate-500'
-                                }`}
-                            >
-                              {step.label}
-                            </p>
-                            <p
-                              className={`mt-0.5 text-[11px] font-semibold ${isCompleted
-                                  ? 'text-[#007B16]'
-                                  : isCurrent
-                                    ? 'text-[#0369A1]'
-                                    : 'text-slate-500'
-                                }`}
-                            >
-                              {statusText}
-                            </p>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                )}
-              </section>
-
-              {/* Order Summary */}
-              <section aria-label="Order summary" className="mt-6">
-                <h2 className="font-display text-sm font-bold uppercase tracking-wider text-slate-500">
-                  Order Summary
-                </h2>
-                <dl className="mt-2.5 divide-y divide-slate-200/80 rounded-2xl border border-slate-200 bg-slate-50/70 px-4 sm:px-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 py-3.5 text-sm">
-                    <dt className="text-slate-600">Order Reference</dt>
-                    <dd className="font-mono font-bold text-[#172338]">{order.orderNumber}</dd>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 py-3.5 text-sm">
-                    <dt className="text-slate-600">Payment Method</dt>
-                    <dd className="font-semibold text-[#007B16]">
-                      {formatPaymentMethod(order.paymentMethod)}
-                    </dd>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 py-3.5 text-sm">
-                    <dt className="text-slate-600">Payment Status</dt>
-                    <dd>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="font-display text-sm font-bold text-[#0B1F33] sm:text-base">
+                        Order Progress
+                      </h2>
                       <span
-                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getPaymentStatusBadgeClass(
-                          order.paymentStatus,
-                          order.paymentMethod
-                        )}`}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-semibold ${isCancelled
+                            ? 'border-[#DC2626]/25 bg-red-50 text-[#991B1B]'
+                            : normalizedOrderStatus === 'delivered'
+                              ? 'border-[#059669]/25 bg-[#ECFDF5] text-[#047857]'
+                              : 'border-[#0878D1]/20 bg-white text-[#0878D1]'
+                          }`}
                       >
-                        {formatPaymentStatus(order.paymentStatus, order.paymentMethod)}
+                        {isCancelled ? (
+                          <>
+                            <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Status: Cancelled</span>
+                          </>
+                        ) : (
+                          <>
+                            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>
+                              Current status:{' '}
+                              {PROGRESS_STEPS[currentStepIndex]?.label || 'Order placed'}
+                            </span>
+                          </>
+                        )}
                       </span>
-                    </dd>
-                  </div>
-
-                  {order.razorpayPaymentId && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 py-3.5 text-sm">
-                      <dt className="text-slate-600">Razorpay Payment ID</dt>
-                      <dd className="font-mono text-xs font-semibold text-[#172338]">
-                        {order.razorpayPaymentId}
-                      </dd>
                     </div>
-                  )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 py-3.5 text-sm">
-                    <dt className="text-slate-600">Order Total</dt>
-                    <dd className="font-display text-base font-bold text-[#172338]">
-                      {order.subtotalAmount != null
-                        ? formatInr(order.subtotalAmount)
-                        : 'Confirmed on dispatch'}
-                    </dd>
+                    {isCancelled ? (
+                      <div
+                        role="status"
+                        className="mt-4 flex items-center gap-2.5 rounded-xl border border-[#DC2626]/25 bg-white px-4 py-3 text-xs font-medium text-[#991B1B]"
+                      >
+                        <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>
+                          This order is currently marked as cancelled. Please contact support if you
+                          need assistance.
+                        </span>
+                      </div>
+                    ) : (
+                      <ol className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-4 sm:gap-3">
+                        {PROGRESS_STEPS.map((step, idx) => {
+                          const StepIcon = step.icon;
+                          const isCompleted =
+                            normalizedOrderStatus === 'delivered'
+                              ? true
+                              : idx < currentStepIndex;
+                          const isCurrent =
+                            normalizedOrderStatus !== 'delivered' && idx === currentStepIndex;
+
+                          const statusText = isCompleted
+                            ? 'Completed'
+                            : isCurrent
+                              ? 'Current'
+                              : 'Pending';
+
+                          return (
+                            <li
+                              key={step.key}
+                              aria-current={isCurrent ? 'step' : undefined}
+                              className={`relative flex items-center gap-3 rounded-xl border p-3 sm:flex-col sm:items-center sm:p-4 sm:text-center ${isCurrent
+                                  ? 'border-[#0878D1] bg-white shadow-sm ring-1 ring-[#0878D1]/15'
+                                  : isCompleted
+                                    ? 'border-[#059669]/30 bg-[#ECFDF5]/60'
+                                    : 'border-slate-200/80 bg-white/70'
+                                }`}
+                            >
+                              <span
+                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${isCompleted
+                                    ? 'border-[#059669] bg-[#059669] text-white'
+                                    : isCurrent
+                                      ? 'border-[#0878D1] bg-[#0878D1] text-white'
+                                      : 'border-slate-300 bg-slate-100 text-slate-500'
+                                  }`}
+                              >
+                                {isCompleted ? (
+                                  <Check className="h-4 w-4" aria-hidden="true" />
+                                ) : (
+                                  <StepIcon className="h-4 w-4" aria-hidden="true" />
+                                )}
+                              </span>
+
+                              <div className="min-w-0">
+                                <p
+                                  className={`text-xs font-bold sm:text-[13px] ${isCurrent || isCompleted ? 'text-[#0B1F33]' : 'text-slate-500'
+                                    }`}
+                                >
+                                  {step.label}
+                                </p>
+                                <p
+                                  className={`mt-0.5 text-[11px] font-semibold ${isCompleted
+                                      ? 'text-[#047857]'
+                                      : isCurrent
+                                        ? 'text-[#0878D1]'
+                                        : 'text-slate-500'
+                                    }`}
+                                >
+                                  {statusText}
+                                </p>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    )}
+                  </section>
+
+                  {/* Actions */}
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <Link
+                      to="/account"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0878D1] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0663AE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1] focus-visible:ring-offset-2"
+                    >
+                      <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                      <span>View My Orders</span>
+                    </Link>
+
+                    <Link
+                      to="/products"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-[#0B1F33] transition-colors hover:border-[#0878D1] hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1] focus-visible:ring-offset-2"
+                    >
+                      <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+                      <span>Continue Shopping</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+
+                    <Link
+                      to="/enquiry"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-xs font-semibold text-[#0878D1] hover:bg-[#EBF5FF] sm:ml-auto sm:text-sm"
+                    >
+                      <HelpCircle className="h-4 w-4" aria-hidden="true" />
+                      <span>Need help? Contact Support</span>
+                    </Link>
                   </div>
+                </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 py-3.5 text-sm">
-                    <dt className="text-slate-600">Total Quantity</dt>
-                    <dd className="font-semibold text-[#172338]">{order.itemCount}</dd>
+                {/* Right Column: Order Summary */}
+                <section aria-label="Order summary" className="lg:col-span-5">
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+                    <h2 className="font-display text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Order Summary
+                    </h2>
+                    <dl className="mt-3 divide-y divide-slate-200/80">
+                      <div className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                        <dt className="text-slate-600">Order Reference</dt>
+                        <dd className="font-mono font-bold text-[#0B1F33]">{order.orderNumber}</dd>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                        <dt className="text-slate-600">Payment Method</dt>
+                        <dd className="font-semibold text-[#047857]">
+                          {formatPaymentMethod(order.paymentMethod)}
+                        </dd>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                        <dt className="text-slate-600">Payment Status</dt>
+                        <dd>
+                          <span
+                            className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getPaymentStatusBadgeClass(
+                              order.paymentStatus,
+                              order.paymentMethod
+                            )}`}
+                          >
+                            {formatPaymentStatus(order.paymentStatus, order.paymentMethod)}
+                          </span>
+                        </dd>
+                      </div>
+
+                      {order.razorpayPaymentId && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                          <dt className="text-slate-600">Razorpay Payment ID</dt>
+                          <dd className="font-mono text-xs font-semibold text-[#0B1F33]">
+                            {order.razorpayPaymentId}
+                          </dd>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                        <dt className="text-slate-600">Order Total</dt>
+                        <dd className="font-display text-base font-bold text-[#0B1F33]">
+                          {order.subtotalAmount != null
+                            ? formatInr(order.subtotalAmount)
+                            : 'Confirmed on dispatch'}
+                        </dd>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                        <dt className="text-slate-600">Total Quantity</dt>
+                        <dd className="font-semibold text-[#0B1F33]">{order.itemCount}</dd>
+                      </div>
+                    </dl>
                   </div>
-                </dl>
-              </section>
-
-              {/* Actions */}
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
-                <Link
-                  to="/account"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0369A1] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2"
-                >
-                  <ClipboardList className="h-4 w-4" aria-hidden="true" />
-                  <span>View My Orders</span>
-                </Link>
-
-                <Link
-                  to="/products"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-[#172338] transition-colors hover:border-[#0369A1] hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2"
-                >
-                  <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-                  <span>Continue Shopping</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
+                </section>
               </div>
-
-              <p className="mt-5 text-center text-xs text-slate-600">
-                Need help with your order?{' '}
-                <Link
-                  to="/enquiry"
-                  className="font-semibold text-[#0369A1] underline underline-offset-2 hover:text-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
-                >
-                  Contact Support
-                </Link>
-              </p>
             </div>
           </div>
         )}

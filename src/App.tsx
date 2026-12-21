@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Providers } from './components/Providers';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
@@ -18,8 +18,10 @@ import { OrderDetailPage } from './pages/OrderDetailPage';
 import { AdminPage } from './pages/AdminPage';
 import { AdminProductDetailPage } from './pages/AdminProductDetailPage';
 import { AdminProductEditPage } from './pages/AdminProductEditPage';
-import { AdminInventoryPage } from './pages/AdminInventoryPage';
+import { AdminAnalyticsPage } from './pages/AdminAnalyticsPage';
 import { AdminSettingsPage } from './pages/AdminSettingsPage';
+import { AdminBannersPage } from './pages/AdminBannersPage';
+import { AdminBannerEditPage } from './pages/AdminBannerEditPage';
 import { AdminEnquiryDetailPage } from './pages/AdminEnquiryDetailPage';
 import { AdminOrderDetailPage } from './pages/AdminOrderDetailPage';
 import { AdminCustomerDetailPage } from './pages/AdminCustomerDetailPage';
@@ -69,7 +71,12 @@ function AppLayout() {
           <Route path="/account" element={<AccountPage />} />
           <Route path="/account/orders/:orderNumber" element={<OrderDetailPage />} />
           <Route path="/admin" element={<AdminPage />} />
-          <Route path="/admin/inventory" element={<AdminInventoryPage />} />
+          <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
+          <Route path="/admin/reports" element={<Navigate to="/admin/analytics" replace />} />
+          <Route path="/admin/inventory" element={<Navigate to="/admin/analytics" replace />} />
+          <Route path="/admin/banners" element={<AdminBannersPage />} />
+          <Route path="/admin/banners/new" element={<AdminBannerEditPage />} />
+          <Route path="/admin/banners/:bannerId/edit" element={<AdminBannerEditPage />} />
           <Route path="/admin/settings" element={<AdminSettingsPage />} />
           <Route path="/admin/products/new" element={<AdminProductEditPage />} />
           <Route path="/admin/products/:productId/edit" element={<AdminProductEditPage />} />
