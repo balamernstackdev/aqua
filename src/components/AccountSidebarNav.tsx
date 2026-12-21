@@ -35,76 +35,84 @@ export function AccountSidebarNav({
   const navItems: Array<{
     id: AccountSection;
     label: string;
+    mobileLabel: string;
     icon: React.ComponentType<{ className?: string }>;
     badge?: number;
     highlightBadge?: boolean;
   }> = [
-    { id: 'overview', label: 'Overview', icon: Home },
-    { id: 'orders', label: 'My Orders', icon: Package, badge: counts.ordersCount },
+    { id: 'overview', label: 'Overview', mobileLabel: 'Overview', icon: Home },
+    { id: 'orders', label: 'My Orders', mobileLabel: 'Orders', icon: Package, badge: counts.ordersCount },
     {
       id: 'notifications',
       label: 'Notifications',
+      mobileLabel: 'Notifications',
       icon: Bell,
       badge: counts.notificationsUnreadCount && counts.notificationsUnreadCount > 0
         ? counts.notificationsUnreadCount
         : undefined,
       highlightBadge: Boolean(counts.notificationsUnreadCount && counts.notificationsUnreadCount > 0),
     },
-    { id: 'addresses', label: 'Saved Addresses', icon: MapPin, badge: counts.addressesCount },
-    { id: 'wishlist', label: 'Wishlist', icon: Heart, badge: counts.wishlistCount },
-    { id: 'security', label: 'Account Security', icon: ShieldCheck },
+    { id: 'addresses', label: 'Saved Addresses', mobileLabel: 'Addresses', icon: MapPin, badge: counts.addressesCount },
+    { id: 'wishlist', label: 'Wishlist', mobileLabel: 'Wishlist', icon: Heart, badge: counts.wishlistCount },
+    { id: 'security', label: 'Account Security', mobileLabel: 'Security', icon: ShieldCheck },
   ];
 
   if (variant === 'mobile') {
     return (
       <nav
         aria-label="Account sections"
-        className="no-scrollbar -mx-4 mb-5 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:hidden"
+        className="mb-5 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs lg:hidden"
       >
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const active =
-            activeSection === item.id ||
-            (item.id === 'overview' && activeSection === 'profile');
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onSelectSection(item.id)}
-              aria-current={active ? 'page' : undefined}
-              className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] ${
-                active
-                  ? 'border-[#0369A1] bg-[#E0F2FE] text-[#0369A1]'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-[#172338]'
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{item.label}</span>
-              {typeof item.badge === 'number' && (
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                    item.highlightBadge
-                      ? 'bg-[#FF4208] text-white'
-                      : active
-                        ? 'bg-white text-[#0369A1]'
-                        : 'bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  {item.badge}
+        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active =
+              activeSection === item.id ||
+              (item.id === 'overview' && activeSection === 'profile');
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelectSection(item.id)}
+                aria-current={active ? 'page' : undefined}
+                className={`relative flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-center text-[11px] font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] ${
+                  active
+                    ? 'border-[#0369A1]/40 bg-[#E0F2FE] text-[#0369A1]'
+                    : 'border-transparent bg-slate-50/70 text-slate-600 hover:bg-slate-100 hover:text-[#172338]'
+                }`}
+              >
+                <span className="relative inline-flex">
+                  <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                  {typeof item.badge === 'number' && (
+                    <span
+                      className={`absolute -right-2.5 -top-1.5 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[9px] font-bold leading-none ${
+                        item.highlightBadge
+                          ? 'bg-[#FF4208] text-white'
+                          : active
+                            ? 'bg-[#0369A1] text-white'
+                            : 'bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {item.badge > 99 ? '99+' : item.badge}
+                    </span>
+                  )}
                 </span>
-              )}
-            </button>
-          );
-        })}
+                <span className="max-w-full truncate">{item.mobileLabel}</span>
+              </button>
+            );
+          })}
+        </div>
 
-        <button
-          type="button"
-          onClick={onSignOut}
-          className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-orange-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#C93000] hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4208]"
-        >
-          <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Sign Out</span>
-        </button>
+        <div className="mt-2 flex justify-end border-t border-slate-100 pt-2">
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-[#C93000] transition-colors hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4208]"
+          >
+            <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Sign Out</span>
+          </button>
+        </div>
       </nav>
     );
   }

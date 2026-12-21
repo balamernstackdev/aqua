@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch, clearSessionToken } from '@/lib/api';
 
 export type UserRole = 'customer' | 'admin';
@@ -119,10 +119,11 @@ interface AuthContextValue {
   notifications: CustomerNotification[];
   unreadNotificationsCount: number;
   notificationsLoading: boolean;
+  notificationsLoaded: boolean;
   loading: boolean;
   error: string | null;
   refreshAuth: () => Promise<void>;
-  refreshNotifications: () => Promise<void>;
+  refreshNotifications: (options?: { silent?: boolean }) => Promise<void>;
   markNotificationRead: (id: number) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
   setUserDirect: (user: AuthUser | null) => void;
@@ -172,6 +173,32 @@ function writeAuthSnapshot(snapshot: AuthSnapshot | null) {
   }
 }
 
+function areNotificationsEqual(
+  prev: CustomerNotification[],
+  next: CustomerNotification[]
+): boolean {
+  if (prev === next) return true;
+  if (prev.length !== next.length) return false;
+  for (let i = 0; i < prev.length; i += 1) {
+    const a = prev[i];
+    const b = next[i];
+    if (
+      a.id !== b.id ||
+      a.orderId !== b.orderId ||
+      a.orderNumber !== b.orderNumber ||
+      a.eventType !== b.eventType ||
+      a.title !== b.title ||
+      a.message !== b.message ||
+      a.isRead !== b.isRead ||
+      a.readAt !== b.readAt ||
+      a.createdAt !== b.createdAt
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -190,6 +217,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     initialSnapshot?.unreadNotificationsCount ?? 0
   );
   const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notificationsLoaded, setNotificationsLoaded] = useState(false);
+  const notificationsInFlightRef = useRef<Promise<void> | null>(null);
   const [loading, setLoading] = useState(() => initialSnapshot === null);
   const [error, setError] = useState<string | null>(null);
 
@@ -202,6 +231,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setEnquiries([]);
       setNotifications([]);
       setUnreadNotificationsCount(0);
+      setNotificationsLoaded(false);
       writeAuthSnapshot(null);
       return;
     }
@@ -216,24 +246,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const refreshNotifications = useCallback(async () => {
-    setNotificationsLoading(true);
-    try {
-      const res = await apiFetch('/api/auth/notifications', { cache: 'no-store' });
-      if (!res.ok) return;
-      const data = await res.json();
-      setNotifications(Array.isArray(data.items) ? data.items : []);
-      const count = Number(data.unreadCount || 0);
-      setUnreadNotificationsCount(count);
-      const existing = readAuthSnapshot();
-      if (existing && existing.user) {
-        writeAuthSnapshot({ ...existing, unreadNotificationsCount: count });
-      }
-    } catch {
-      // keep existing notifications on transient network error
-    } finally {
-      setNotificationsLoading(false);
+  const refreshNotifications = useCallback(async (options?: { silent?: boolean }) => {
+    if (notificationsInFlightRef.current) {
+      return notificationsInFlightRef.current;
     }
+    const silent = Boolean(options?.silent);
+    if (!silent) {
+      setNotificationsLoading(true);
+    }
+    const promise = (async () => {
+      try {
+        const res = await apiFetch('/api/auth/notifications', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const nextItems: CustomerNotification[] = Array.isArray(data.items) ? data.items : [];
+        setNotifications((prev) => (areNotificationsEqual(prev, nextItems) ? prev : nextItems));
+        const count = Number(data.unreadCount || 0);
+        setUnreadNotificationsCount((prev) => (prev === count ? prev : count));
+        const existing = readAuthSnapshot();
+        if (existing && existing.user && existing.unreadNotificationsCount !== count) {
+          writeAuthSnapshot({ ...existing, unreadNotificationsCount: count });
+        }
+      } catch {
+        // keep existing notifications on transient network error
+      } finally {
+        setNotificationsLoaded((prev) => (prev ? prev : true));
+        if (!silent) {
+          setNotificationsLoading(false);
+        }
+        notificationsInFlightRef.current = null;
+      }
+    })();
+    notificationsInFlightRef.current = promise;
+    return promise;
   }, []);
 
   const markNotificationRead = useCallback(async (id: number) => {
@@ -289,6 +334,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setEnquiries([]);
           setNotifications([]);
           setUnreadNotificationsCount(0);
+          setNotificationsLoaded(false);
           writeAuthSnapshot(null);
         }
         return;
@@ -304,6 +350,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
       if (!data?.user) {
         clearSessionToken();
+        setNotifications([]);
+        setNotificationsLoaded(false);
       }
       setUser(nextSnapshot.user);
       setAddresses(nextSnapshot.addresses);
@@ -322,6 +370,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setEnquiries([]);
         setNotifications([]);
         setUnreadNotificationsCount(0);
+        setNotificationsLoaded(false);
       }
     } finally {
       setLoading(false);
@@ -332,16 +381,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void refreshAuth();
   }, [refreshAuth]);
 
+  const userId = user?.id ?? null;
+
   // Lightweight background polling for signed-in users so admin status/tracking updates appear
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
-        void refreshNotifications();
+        void refreshNotifications({ silent: true });
       }
     }, 60000);
     return () => window.clearInterval(interval);
-  }, [user, refreshNotifications]);
+  }, [userId, refreshNotifications]);
 
   const signOut = useCallback(async () => {
     try {
@@ -354,6 +405,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setEnquiries([]);
       setNotifications([]);
       setUnreadNotificationsCount(0);
+      setNotificationsLoaded(false);
       clearSessionToken();
       writeAuthSnapshot(null);
       try {
@@ -370,31 +422,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isAdmin: user?.role === 'admin',
-        addresses,
-        orders,
-        b2bRequests,
-        enquiries,
-        notifications,
-        unreadNotificationsCount,
-        notificationsLoading,
-        loading,
-        error,
-        refreshAuth,
-        refreshNotifications,
-        markNotificationRead,
-        markAllNotificationsRead,
-        setUserDirect,
-        signOut,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const contextValue = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      isAdmin: user?.role === 'admin',
+      addresses,
+      orders,
+      b2bRequests,
+      enquiries,
+      notifications,
+      unreadNotificationsCount,
+      notificationsLoading,
+      notificationsLoaded,
+      loading,
+      error,
+      refreshAuth,
+      refreshNotifications,
+      markNotificationRead,
+      markAllNotificationsRead,
+      setUserDirect,
+      signOut,
+    }),
+    [
+      user,
+      addresses,
+      orders,
+      b2bRequests,
+      enquiries,
+      notifications,
+      unreadNotificationsCount,
+      notificationsLoading,
+      notificationsLoaded,
+      loading,
+      error,
+      refreshAuth,
+      refreshNotifications,
+      markNotificationRead,
+      markAllNotificationsRead,
+      setUserDirect,
+      signOut,
+    ]
   );
+
+  return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

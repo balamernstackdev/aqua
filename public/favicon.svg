@@ -1,5 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="16" fill="#0369A1"/>
-  <path d="M32 10C32 10 16 29.2 16 40.5C16 49.61 23.16 57 32 57C40.84 57 48 49.61 48 40.5C48 29.2 32 10 32 10Z" fill="#FFFFFF"/>
-  <path d="M24.5 41.5C24.5 45.64 27.86 49 32 49" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 84" fill="none">
+  <!-- Top-left: Blue square with diamond cutout -->
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M0 0H38.5V38.5H0V0ZM19.25 0L38.5 19.25L19.25 38.5L0 19.25L19.25 0Z" fill="#0061FE"/>
+  <!-- Top-right: 4 yellow circles -->
+  <circle cx="53.5" cy="7.5" r="7.5" fill="#FFD101"/>
+  <circle cx="76.5" cy="7.5" r="7.5" fill="#FFD101"/>
+  <circle cx="53.5" cy="30.5" r="7.5" fill="#FFD101"/>
+  <circle cx="76.5" cy="30.5" r="7.5" fill="#FFD101"/>
+  <!-- Bottom-left: 2 orange quarter-circle arcs -->
+  <path d="M0.5 45.5A38 38 0 0 0 38.5 83.5V74A28.5 28.5 0 0 1 10 45.5H0.5Z" fill="#FF4208"/>
+  <path d="M19.5 45.5A19 19 0 0 0 38.5 64.5V55A9.5 9.5 0 0 1 29 45.5H19.5Z" fill="#FF4208"/>
+  <!-- Bottom-right: Green quarter-circle wedge -->
+  <path d="M45.5 45.5H83.5A38 38 0 0 1 45.5 83.5V45.5Z" fill="#009B1C"/>
 </svg>

@@ -301,7 +301,7 @@ export function AdminSummaryCard({
   const style = SUMMARY_ACCENT_STYLES[accent];
   const displayValue =
     typeof value === 'number' ? value.toLocaleString('en-IN') : value;
-  const classes = `admin-card flex items-center gap-3 overflow-hidden border-t-[3px] ${style.topBar} px-3.5 py-2.5 text-left transition-all ${
+  const classes = `admin-card flex items-center gap-2.5 sm:gap-3 overflow-hidden border-t-[3px] ${style.topBar} px-2.5 sm:px-3.5 py-2.5 text-left transition-all ${
     onClick || href
       ? 'cursor-pointer hover:shadow-[var(--admin-shadow-card-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]'
       : ''
@@ -315,7 +315,7 @@ export function AdminSummaryCard({
         <Icon className="h-4 w-4" aria-hidden="true" />
       </span>
       <div className="min-w-0">
-        <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+        <p className="text-[10px] font-semibold uppercase leading-tight tracking-wider text-slate-500 sm:truncate sm:text-[11px]">
           {label}
         </p>
         {loading ? (

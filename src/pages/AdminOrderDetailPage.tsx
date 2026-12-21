@@ -368,9 +368,14 @@ export function AdminOrderDetailPage() {
                   })()}
                   {(() => {
                     const pb = getPaymentStatusBadge(order.paymentStatus);
+                    const methodUpper = order.paymentMethod.toUpperCase();
+                    const payLabel =
+                      methodUpper === pb.label.toUpperCase()
+                        ? pb.label
+                        : `${methodUpper} · ${pb.label}`;
                     return (
                       <AdminStatusBadge
-                        label={`${order.paymentMethod.toUpperCase()} · ${pb.label}`}
+                        label={payLabel}
                         tone={pb.tone}
                         showDot
                       />
@@ -456,11 +461,13 @@ export function AdminOrderDetailPage() {
                                   )}
                                 </div>
 
-                                <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-slate-500">
+                                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-500">
                                   <span>
                                     Qty: <strong className="text-slate-800">{it.quantity}</strong>
                                   </span>
-                                  <span>•</span>
+                                  <span aria-hidden="true" className="text-slate-300">
+                                    |
+                                  </span>
                                   <span>
                                     Price:{' '}
                                     <strong className="text-slate-800">
@@ -471,7 +478,9 @@ export function AdminOrderDetailPage() {
                                   </span>
                                   {it.sku && (
                                     <>
-                                      <span>•</span>
+                                      <span aria-hidden="true" className="hidden text-slate-300 sm:inline">
+                                        |
+                                      </span>
                                       <span className="font-mono">SKU: {it.sku}</span>
                                     </>
                                   )}

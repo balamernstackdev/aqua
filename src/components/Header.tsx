@@ -86,6 +86,7 @@ export function Header() {
     notifications,
     unreadNotificationsCount,
     notificationsLoading,
+    notificationsLoaded,
     refreshNotifications,
     markNotificationRead,
     markAllNotificationsRead,
@@ -356,7 +357,7 @@ export function Header() {
                     const next = !notifMenuOpen;
                     setNotifMenuOpen(next);
                     setAccountMenuOpen(false);
-                    if (next) void refreshNotifications();
+                    if (next) void refreshNotifications({ silent: notificationsLoaded });
                   }}
                   aria-label={`Notifications${unreadNotificationsCount > 0 ? ` (${unreadNotificationsCount} unread)` : ''}`}
                   aria-expanded={notifMenuOpen}
@@ -403,7 +404,7 @@ export function Header() {
                       </div>
 
                       <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
-                        {notificationsLoading && notifications.length === 0 ? (
+                        {!notificationsLoaded && notificationsLoading && notifications.length === 0 ? (
                           <p className="px-4 py-6 text-center text-xs text-slate-500">
                             Loading updates...
                           </p>

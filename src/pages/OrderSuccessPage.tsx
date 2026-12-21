@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { BrandLoader } from '@/components/BrandLoader';
 import { useAuth } from '@/context/AuthContext';
+import { useCart } from '@/context/CartContext';
 import { apiFetch } from '@/lib/api';
 import { formatInr } from '@/lib/currency';
 import { usePageMeta } from '@/lib/usePageMeta';
@@ -152,11 +153,14 @@ export function OrderSuccessPage() {
 
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, refreshAuth } = useAuth();
+  const { clearCart } = useCart();
+  const handledPaidRedirectRef = useRef<string | null>(null);
 
   const stateOrder = (location.state as OrderSuccessLocationState | null)?.order || null;
   const queryOrderNumber = (searchParams.get('order') || '').trim();
   const queryToken = (searchParams.get('token') || '').trim();
+  const queryPaid = searchParams.get('paid') === '1';
   const targetOrderNumber = stateOrder?.orderNumber || queryOrderNumber;
 
   const [order, setOrder] = useState<OrderConfirmationData | null>(() => {
@@ -244,6 +248,15 @@ export function OrderSuccessPage() {
         };
         cacheOrderConfirmation(nextOrder);
         setOrder(nextOrder);
+        if (
+          queryPaid &&
+          nextOrder.paymentStatus === 'paid' &&
+          handledPaidRedirectRef.current !== nextOrder.orderNumber
+        ) {
+          handledPaidRedirectRef.current = nextOrder.orderNumber;
+          clearCart();
+          if (user) void refreshAuth();
+        }
       } catch {
         if (active && !cached) {
           setLoadError('Unable to reach the server to load your order summary.');
@@ -257,7 +270,7 @@ export function OrderSuccessPage() {
     return () => {
       active = false;
     };
-  }, [stateOrder, targetOrderNumber, queryToken, user, authLoading]);
+  }, [stateOrder, targetOrderNumber, queryToken, queryPaid, user, authLoading, clearCart, refreshAuth]);
 
   const normalizedOrderStatus = (order?.orderStatus || 'placed').toLowerCase();
   const isCancelled = normalizedOrderStatus === 'cancelled';

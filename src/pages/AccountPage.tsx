@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -78,6 +78,7 @@ export function AccountPage() {
     notifications,
     unreadNotificationsCount,
     notificationsLoading,
+    notificationsLoaded,
     loading,
     error: authError,
     signOut,
@@ -128,12 +129,16 @@ export function AccountPage() {
     setGstNumber(user.gstNumber || '');
   }, [user]);
 
+  const userId = user?.id ?? null;
+  const notificationsLoadedRef = useRef(notificationsLoaded);
+  notificationsLoadedRef.current = notificationsLoaded;
+
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     if (activeSection === 'notifications' || activeSection === 'overview') {
-      void refreshNotifications();
+      void refreshNotifications({ silent: notificationsLoadedRef.current });
     }
-  }, [user, activeSection, refreshNotifications]);
+  }, [userId, activeSection, refreshNotifications]);
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -534,23 +539,28 @@ export function AccountPage() {
                 {/* Profile Summary Card */}
                 <section
                   aria-label="Customer profile summary"
-                  className="flex flex-col justify-between gap-4 rounded-2xl border border-[#CBE7F5] bg-gradient-to-r from-white via-[#F5FBFF] to-[#DFF3FA] p-5 shadow-xs sm:flex-row sm:items-center sm:p-6"
+                  className="flex flex-col justify-between gap-4 rounded-2xl border border-[#CBE7F5] bg-gradient-to-r from-white via-[#F5FBFF] to-[#DFF3FA] p-4 shadow-xs sm:flex-row sm:items-center sm:p-6"
                 >
-                  <div className="flex min-w-0 items-center gap-4">
-                    <div
-                      aria-hidden="true"
-                      className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#0369A1] font-display text-xl font-bold text-white shadow-sm sm:h-20 sm:w-20 sm:text-2xl"
-                    >
-                      {initials}
-                    </div>
-                    <div className="min-w-0">
-                      <h2 className="truncate font-display text-xl font-bold text-[#172338] sm:text-2xl">
+                  <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+                    <div className="flex min-w-0 items-center gap-3.5 sm:contents">
+                      <div
+                        aria-hidden="true"
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#0369A1] font-display text-lg font-bold text-white shadow-sm sm:h-20 sm:w-20 sm:text-2xl"
+                      >
+                        {initials}
+                      </div>
+                      <h2 className="truncate font-display text-lg font-bold text-[#172338] sm:hidden">
                         {user.fullName}
                       </h2>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 sm:text-sm">
-                        <span className="inline-flex min-w-0 items-center gap-1.5 break-all">
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h2 className="hidden truncate font-display text-2xl font-bold text-[#172338] sm:block">
+                        {user.fullName}
+                      </h2>
+                      <div className="flex flex-col gap-1.5 text-xs text-slate-600 sm:mt-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-1 sm:text-sm">
+                        <span className="inline-flex min-w-0 items-center gap-1.5">
                           <Mail className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
-                          <span>{user.email}</span>
+                          <span className="min-w-0 break-words [overflow-wrap:anywhere]">{user.email}</span>
                         </span>
                         <span className="inline-flex items-center gap-1.5">
                           <Phone className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
@@ -563,7 +573,7 @@ export function AccountPage() {
                   <button
                     type="button"
                     onClick={() => setActiveSection('profile')}
-                    className="inline-flex w-fit shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#172338] shadow-xs transition-colors hover:border-[#0369A1] hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] sm:text-sm"
+                    className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-[#172338] shadow-xs transition-colors hover:border-[#0369A1] hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] sm:w-fit sm:py-2 sm:text-sm"
                   >
                     <Edit3 className="h-3.5 w-3.5 text-[#0369A1]" aria-hidden="true" />
                     <span>Edit Profile</span>
@@ -709,14 +719,14 @@ export function AccountPage() {
                       ].map((row) => (
                         <div
                           key={row.label}
-                          className="grid grid-cols-12 items-center gap-2 py-3 text-xs sm:text-sm"
+                          className="flex flex-col gap-0.5 py-3 text-xs sm:grid sm:grid-cols-12 sm:items-center sm:gap-2 sm:text-sm"
                         >
-                          <dt className="col-span-5 font-medium text-slate-500">{row.label}</dt>
-                          <dd className="col-span-7 flex items-center gap-2 break-words font-semibold text-[#172338]">
-                            <span aria-hidden="true" className="text-slate-400">
+                          <dt className="font-medium text-slate-500 sm:col-span-5">{row.label}</dt>
+                          <dd className="flex items-center gap-2 break-words font-semibold text-[#172338] sm:col-span-7">
+                            <span aria-hidden="true" className="hidden text-slate-400 sm:inline">
                               :
                             </span>
-                            <span className="min-w-0 break-all sm:break-words">{row.value}</span>
+                            <span className="min-w-0 break-words [overflow-wrap:anywhere]">{row.value}</span>
                           </dd>
                         </div>
                       ))}
@@ -812,9 +822,9 @@ export function AccountPage() {
                       type="button"
                       onClick={() => {
                         void refreshNotifications();
-                        void refreshAuth();
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#0369A1] hover:text-[#0369A1]"
+                      disabled={notificationsLoading}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#0369A1] hover:text-[#0369A1] disabled:cursor-not-allowed disabled:opacity-70"
                     >
                       <RefreshCw
                         className={`h-3.5 w-3.5 ${notificationsLoading ? 'animate-spin' : ''}`}
@@ -834,7 +844,7 @@ export function AccountPage() {
                   </div>
                 </div>
 
-                {notificationsLoading && notifications.length === 0 ? (
+                {!notificationsLoaded && notificationsLoading && notifications.length === 0 ? (
                   <p className="py-10 text-center text-sm text-slate-500">Loading notifications...</p>
                 ) : notifications.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-5 py-10 text-center">

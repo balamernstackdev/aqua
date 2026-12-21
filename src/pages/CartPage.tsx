@@ -386,13 +386,6 @@ export function CartPage() {
                 </div>
               </dl>
 
-              <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-[#009B1C]/20 bg-[#ECFDF0] px-3.5 py-2.5 text-xs text-[#007B16]">
-                <Banknote className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  <strong className="font-bold">Cash on Delivery</strong> available at checkout
-                </span>
-              </div>
-
               <Link
                 to="/checkout"
                 className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0369A1] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2"

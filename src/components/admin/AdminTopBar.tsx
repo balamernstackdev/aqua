@@ -159,7 +159,7 @@ export const AdminTopBar = memo(function AdminTopBar({
         {/* Right: Global Search, Notification Bell, Admin Profile Menu */}
         <div className="flex flex-1 items-center justify-end gap-2.5 sm:gap-3.5">
           {/* Global Search Input */}
-          <div ref={searchRef} className="relative w-full max-w-xs sm:max-w-sm">
+          <div ref={searchRef} className="relative min-w-0 flex-1 max-w-xs sm:max-w-sm">
             <form role="search" aria-label="Global admin search" onSubmit={handleSearchSubmit}>
               <label htmlFor="admin-global-search" className="sr-only">
                 Search products, categories, brands
@@ -177,7 +177,7 @@ export const AdminTopBar = memo(function AdminTopBar({
                   onGlobalSearchChange(e.target.value);
                   setSearchFocused(true);
                 }}
-                placeholder="Search products, categories, brands..."
+                placeholder="Search catalogue..."
                 className="w-full rounded-xl border border-slate-200 bg-[#F5F8FC] py-2 pl-9 pr-3 text-sm text-[#0B1F33] placeholder:text-slate-400 transition-colors focus:border-[#0878D1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0878D1]/20"
               />
             </form>
