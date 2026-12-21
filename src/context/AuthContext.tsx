@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, clearSessionToken } from '@/lib/api';
 
 export type UserRole = 'customer' | 'admin';
 
@@ -302,6 +302,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         enquiries: Array.isArray(data.enquiries) ? data.enquiries : [],
         unreadNotificationsCount: Number(data.unreadNotificationsCount || 0),
       };
+      if (!data?.user) {
+        clearSessionToken();
+      }
       setUser(nextSnapshot.user);
       setAddresses(nextSnapshot.addresses);
       setOrders(nextSnapshot.orders);
@@ -351,6 +354,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setEnquiries([]);
       setNotifications([]);
       setUnreadNotificationsCount(0);
+      clearSessionToken();
       writeAuthSnapshot(null);
       try {
         window.localStorage.removeItem('auro_water_saved_addresses_v1');

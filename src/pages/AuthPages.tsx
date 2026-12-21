@@ -16,7 +16,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, setSessionToken } from '@/lib/api';
 import { usePageMeta } from '@/lib/usePageMeta';
 export { AccountPage } from '@/pages/AccountPage';
 
@@ -64,6 +64,9 @@ export function SignInPage() {
       if (!res.ok) {
         setError(data.error || 'Sign in failed. Please check your credentials.');
         return;
+      }
+      if (data.token) {
+        setSessionToken(data.token, rememberMe);
       }
       setUserDirect(data.user);
       setSuccessMsg('Signed in successfully. Redirecting...');
@@ -384,6 +387,9 @@ export function SignUpPage() {
         }
         setError(data.error || 'Could not create your account.');
         return;
+      }
+      if (data.token) {
+        setSessionToken(data.token, true);
       }
       setUserDirect(data.user);
       setSuccessMsg('Account created successfully. Redirecting to your account...');
