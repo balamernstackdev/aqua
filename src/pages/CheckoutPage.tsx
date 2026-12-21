@@ -36,6 +36,9 @@ const RZP_IN_FLIGHT_KEY = 'auro_rzp_in_flight_order_v1';
 
 interface PaymentConfig {
   razorpayEnabled: boolean;
+  codEnabled?: boolean;
+  b2bInvoiceEnabled?: boolean;
+  codInstructions?: string | null;
   mode: 'test' | 'live' | 'unconfigured';
 }
 
@@ -189,11 +192,18 @@ export function CheckoutPage() {
     };
   }, [items]);
 
+  const razorpayUnavailable =
+    paymentConfig !== null && !paymentConfig.razorpayEnabled;
+  const codUnavailable =
+    paymentConfig !== null && paymentConfig.codEnabled === false;
+
   useEffect(() => {
-    if (!allItemsHavePrice && paymentMethod === 'razorpay') {
+    if ((!allItemsHavePrice || razorpayUnavailable) && paymentMethod === 'razorpay' && !codUnavailable) {
       setPaymentMethod('cod');
+    } else if (codUnavailable && !razorpayUnavailable && allItemsHavePrice && paymentMethod === 'cod') {
+      setPaymentMethod('razorpay');
     }
-  }, [allItemsHavePrice, paymentMethod]);
+  }, [allItemsHavePrice, razorpayUnavailable, codUnavailable, paymentMethod]);
 
   useEffect(() => {
     let active = true;
@@ -1084,15 +1094,18 @@ export function CheckoutPage() {
               <h2 className="font-display text-lg font-bold text-slate-900">2. Payment Option</h2>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label
-                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
-                    paymentMethod === 'cod'
-                      ? 'border-[#0369A1] bg-[#E0F2FE]/60 ring-1 ring-[#0369A1]'
-                      : 'border-slate-200 hover:border-slate-300'
+                  className={`flex items-start gap-3 rounded-xl border p-4 transition-colors ${
+                    codUnavailable
+                      ? 'cursor-not-allowed border-slate-200 bg-slate-50 opacity-65'
+                      : paymentMethod === 'cod'
+                        ? 'cursor-pointer border-[#0369A1] bg-[#E0F2FE]/60 ring-1 ring-[#0369A1]'
+                        : 'cursor-pointer border-slate-200 hover:border-slate-300'
                   }`}
                 >
                   <input
                     type="radio"
                     name="paymentMethod"
+                    disabled={codUnavailable}
                     checked={paymentMethod === 'cod'}
                     onChange={() => setPaymentMethod('cod')}
                     className="mt-1 h-4 w-4 text-[#0369A1]"
@@ -1103,14 +1116,17 @@ export function CheckoutPage() {
                       <span>Cash on Delivery (COD)</span>
                     </div>
                     <p className="mt-1 text-xs text-slate-600">
-                      Pay in cash upon delivery at your doorstep or site.
+                      {codUnavailable
+                        ? 'Cash on Delivery is currently unavailable.'
+                        : paymentConfig?.codInstructions ||
+                          'Pay in cash upon delivery at your doorstep or site.'}
                     </p>
                   </div>
                 </label>
 
                 <label
                   className={`flex items-start gap-3 rounded-xl border p-4 transition-colors ${
-                    !allItemsHavePrice
+                    !allItemsHavePrice || razorpayUnavailable
                       ? 'cursor-not-allowed border-slate-200 bg-slate-50 opacity-65'
                       : paymentMethod === 'razorpay'
                         ? 'cursor-pointer border-[#0369A1] bg-[#E0F2FE]/60 ring-1 ring-[#0369A1]'
@@ -1120,7 +1136,7 @@ export function CheckoutPage() {
                   <input
                     type="radio"
                     name="paymentMethod"
-                    disabled={!allItemsHavePrice}
+                    disabled={!allItemsHavePrice || razorpayUnavailable}
                     checked={paymentMethod === 'razorpay'}
                     onChange={() => setPaymentMethod('razorpay')}
                     className="mt-1 h-4 w-4 text-[#0369A1]"
@@ -1134,11 +1150,18 @@ export function CheckoutPage() {
                           Test Mode
                         </span>
                       )}
+                      {razorpayUnavailable && (
+                        <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-600">
+                          Unavailable
+                        </span>
+                      )}
                     </div>
                     <p className="mt-1 text-xs text-slate-600">
-                      {allItemsHavePrice
-                        ? 'UPI, Debit/Credit Cards, NetBanking & Wallets secured by Razorpay.'
-                        : 'Available when all cart items have verified pricing. Use COD for enquiry-priced items.'}
+                      {razorpayUnavailable
+                        ? 'Online payment is currently unavailable. Please use Cash on Delivery (COD).'
+                        : allItemsHavePrice
+                          ? 'UPI, Debit/Credit Cards, NetBanking & Wallets secured by Razorpay.'
+                          : 'Available when all cart items have verified pricing. Use COD for enquiry-priced items.'}
                     </p>
                   </div>
                 </label>
