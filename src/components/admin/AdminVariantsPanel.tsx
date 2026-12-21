@@ -363,16 +363,15 @@ export function AdminVariantsPanel({
                             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>View</span>
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(v)}
+                          <Link
+                            to={`/admin/variants/${v.id}/edit`}
                             title="Edit variant"
                             aria-label={`Edit variant ${v.variantName || v.sku || v.id}`}
                             className="admin-btn-secondary min-h-[34px] px-2.5 py-1.5 text-xs"
                           >
                             <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Edit</span>
-                          </button>
+                          </Link>
                           <button
                             type="button"
                             onClick={() => void onDeleteVariant(v)}
@@ -508,18 +507,14 @@ export function AdminVariantsPanel({
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const current = selectedVariant;
-                    setSelectedVariant(null);
-                    openEditModal(current);
-                  }}
+                <Link
+                  to={`/admin/variants/${selectedVariant.id}/edit`}
+                  onClick={() => setSelectedVariant(null)}
                   className="admin-btn-primary px-4 py-2 text-xs"
                 >
                   <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Edit Variant</span>
-                </button>
+                </Link>
                 <button
                   type="button"
                   onClick={() => setSelectedVariant(null)}

@@ -75,6 +75,7 @@ export interface AdminCategoryRow {
   shortDescription: string | null;
   description: string | null;
   imageUrl: string | null;
+  imageAlt?: string | null;
   displayOrder: number;
   productCount: number;
 }

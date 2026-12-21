@@ -50,8 +50,6 @@ import type { CustomerUpdatePayload } from '@/components/admin/AdminCustomerEdit
 import {
   AdminBrandsPanel,
   AdminCategoriesPanel,
-  type BrandFormDraft,
-  type CategoryFormDraft,
 } from '@/components/admin/AdminTaxonomyPanel';
 import {
   AdminAccessDenied,
@@ -155,10 +153,6 @@ export function AdminPage() {
   const [variantTotalPages, setVariantTotalPages] = useState(1);
   const [variantTotal, setVariantTotal] = useState(0);
   const [variantLoading, setVariantLoading] = useState(false);
-
-  // Category & Brand modals
-  const [catForm, setCatForm] = useState<CategoryFormDraft | null>(null);
-  const [brandForm, setBrandForm] = useState<BrandFormDraft | null>(null);
 
   // Orders, Enquiries, Users
   const [orders, setOrders] = useState<AdminOrderRow[]>([]);
@@ -553,46 +547,6 @@ export function AdminPage() {
     [products, prodTotal, markCatalogueChanged, notify]
   );
 
-  async function saveCategory(e: React.FormEvent) {
-    e.preventDefault();
-    if (!catForm) return;
-    const url = catForm.id ? `/api/admin/categories/${catForm.id}` : '/api/admin/categories';
-    const method = catForm.id ? 'PATCH' : 'POST';
-    const res = await apiFetch(url, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(catForm),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      notify('err', data.error || 'Could not save category.');
-      return;
-    }
-    const saved = catForm;
-    setCatForm(null);
-    notify('ok', 'Category saved.');
-    if (saved.id) {
-      setCategories((prev) =>
-        prev.map((c) =>
-          c.id === saved.id
-            ? {
-              ...c,
-              name: saved.name,
-              slug: data.slug || saved.slug || c.slug,
-              shortDescription: saved.shortDescription || null,
-              description: saved.description || null,
-              imageUrl: saved.imageUrl || null,
-              displayOrder: saved.displayOrder,
-            }
-            : c
-        )
-      );
-    } else {
-      void loadCategoriesAndBrands({ force: true });
-    }
-    markCatalogueChanged();
-  }
-
   async function deleteCategory(id: number, name: string) {
     if (!window.confirm(`Delete category "${name}"?`)) return;
     const prevCategories = categories;
@@ -605,45 +559,6 @@ export function AdminPage() {
       return;
     }
     notify('ok', 'Category deleted.');
-    markCatalogueChanged();
-  }
-
-  async function saveBrand(e: React.FormEvent) {
-    e.preventDefault();
-    if (!brandForm) return;
-    const url = brandForm.id ? `/api/admin/brands/${brandForm.id}` : '/api/admin/brands';
-    const method = brandForm.id ? 'PATCH' : 'POST';
-    const res = await apiFetch(url, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(brandForm),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      notify('err', data.error || 'Could not save brand.');
-      return;
-    }
-    const saved = brandForm;
-    setBrandForm(null);
-    notify('ok', 'Brand saved.');
-    if (saved.id) {
-      setBrands((prev) =>
-        prev.map((b) =>
-          b.id === saved.id
-            ? {
-              ...b,
-              name: saved.name,
-              slug: data.slug || saved.slug || b.slug,
-              description: saved.description || null,
-              logoUrl: saved.logoUrl || null,
-              websiteUrl: saved.websiteUrl || null,
-            }
-            : b
-        )
-      );
-    } else {
-      void loadCategoriesAndBrands({ force: true });
-    }
     markCatalogueChanged();
   }
 
@@ -1321,9 +1236,6 @@ export function AdminPage() {
             <AdminCategoriesPanel
               categories={categories}
               loading={taxonomyLoading}
-              catForm={catForm}
-              setCatForm={setCatForm}
-              onSaveCategory={saveCategory}
               onDeleteCategory={deleteCategory}
             />
           )}
@@ -1333,9 +1245,6 @@ export function AdminPage() {
             <AdminBrandsPanel
               brands={brands}
               loading={taxonomyLoading}
-              brandForm={brandForm}
-              setBrandForm={setBrandForm}
-              onSaveBrand={saveBrand}
               onDeleteBrand={deleteBrand}
             />
           )}

@@ -22,6 +22,9 @@ import { AdminAnalyticsPage } from './pages/AdminAnalyticsPage';
 import { AdminSettingsPage } from './pages/AdminSettingsPage';
 import { AdminBannersPage } from './pages/AdminBannersPage';
 import { AdminBannerEditPage } from './pages/AdminBannerEditPage';
+import { AdminCategoryEditPage } from './pages/AdminCategoryEditPage';
+import { AdminBrandEditPage } from './pages/AdminBrandEditPage';
+import { AdminAddVariantPage } from './pages/AdminAddVariantPage';
 import { AdminEnquiryDetailPage } from './pages/AdminEnquiryDetailPage';
 import { AdminOrderDetailPage } from './pages/AdminOrderDetailPage';
 import { AdminCustomerDetailPage } from './pages/AdminCustomerDetailPage';
@@ -77,6 +80,12 @@ function AppLayout() {
           <Route path="/admin/banners" element={<AdminBannersPage />} />
           <Route path="/admin/banners/new" element={<AdminBannerEditPage />} />
           <Route path="/admin/banners/:bannerId/edit" element={<AdminBannerEditPage />} />
+          <Route path="/admin/categories/new" element={<AdminCategoryEditPage />} />
+          <Route path="/admin/categories/:categoryId/edit" element={<AdminCategoryEditPage />} />
+          <Route path="/admin/brands/new" element={<AdminBrandEditPage />} />
+          <Route path="/admin/brands/:brandId/edit" element={<AdminBrandEditPage />} />
+          <Route path="/admin/variants/new" element={<AdminAddVariantPage />} />
+          <Route path="/admin/variants/:variantId/edit" element={<AdminAddVariantPage />} />
           <Route path="/admin/settings" element={<AdminSettingsPage />} />
           <Route path="/admin/products/new" element={<AdminProductEditPage />} />
           <Route path="/admin/products/:productId/edit" element={<AdminProductEditPage />} />

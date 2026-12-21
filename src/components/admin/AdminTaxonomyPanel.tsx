@@ -22,40 +22,15 @@ import type { AdminBrandRow, AdminCategoryRow } from './types';
 
 const TAXONOMY_PAGE_SIZE = 15;
 
-export interface CategoryFormDraft {
-  id?: number;
-  name: string;
-  slug: string;
-  shortDescription: string;
-  description: string;
-  imageUrl: string;
-  displayOrder: number;
-}
-
-export interface BrandFormDraft {
-  id?: number;
-  name: string;
-  slug: string;
-  description: string;
-  logoUrl: string;
-  websiteUrl: string;
-}
-
 interface AdminCategoriesPanelProps {
   categories: AdminCategoryRow[];
   loading?: boolean;
-  catForm: CategoryFormDraft | null;
-  setCatForm: React.Dispatch<React.SetStateAction<CategoryFormDraft | null>>;
-  onSaveCategory: (e: React.FormEvent) => Promise<void>;
   onDeleteCategory: (id: number, name: string) => Promise<void>;
 }
 
 export function AdminCategoriesPanel({
   categories,
   loading = false,
-  catForm,
-  setCatForm,
-  onSaveCategory,
   onDeleteCategory,
 }: AdminCategoriesPanelProps) {
   const [search, setSearch] = useState('');
@@ -139,111 +114,17 @@ export function AdminCategoriesPanel({
         </div>
         <div className="flex items-center gap-3">
           <span className="text-xs font-semibold text-slate-500">
-            {catStatsLoading ? 'Loading...' : `${filtered.length} categories`}
+            {catStatsLoading ? 'Loading...' : `${filtered.length} ${filtered.length === 1 ? 'category' : 'categories'}`}
           </span>
-          <button
-            type="button"
-            onClick={() =>
-              setCatForm({
-                name: '',
-                slug: '',
-                shortDescription: '',
-                description: '',
-                imageUrl: '/images/cat-domestic.webp',
-                displayOrder: categories.length + 1,
-              })
-            }
+          <Link
+            to="/admin/categories/new"
             className="admin-btn-primary min-h-[38px] px-4 py-2 text-xs sm:text-sm"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Add Category</span>
-          </button>
+          </Link>
         </div>
       </div>
-
-      {catForm && (
-        <form
-          onSubmit={onSaveCategory}
-          className="admin-card space-y-4 border-[#0878D1]/30 bg-[#F5F8FC] p-5"
-        >
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-[#0B1F33]">
-              {catForm.id ? `Edit Category: ${catForm.name}` : 'New Category'}
-            </h3>
-            <button
-              type="button"
-              onClick={() => setCatForm(null)}
-              aria-label="Close category form"
-              className="rounded-lg p-1 text-slate-500 hover:bg-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <input
-              type="text"
-              required
-              aria-label="Category Name"
-              placeholder="Category Name"
-              value={catForm.name}
-              onChange={(e) => setCatForm({ ...catForm, name: e.target.value })}
-              className="admin-input px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              aria-label="Category Slug"
-              placeholder="Slug (auto if blank)"
-              value={catForm.slug}
-              onChange={(e) => setCatForm({ ...catForm, slug: e.target.value })}
-              className="admin-input px-3 py-2 text-sm"
-            />
-            <input
-              type="number"
-              aria-label="Display Order"
-              placeholder="Display Order"
-              value={catForm.displayOrder}
-              onChange={(e) => setCatForm({ ...catForm, displayOrder: Number(e.target.value) })}
-              className="admin-input px-3 py-2 text-sm"
-            />
-          </div>
-          <input
-            type="text"
-            aria-label="Image URL"
-            placeholder="Image URL (e.g. /images/cat-domestic.webp)"
-            value={catForm.imageUrl}
-            onChange={(e) => setCatForm({ ...catForm, imageUrl: e.target.value })}
-            className="admin-input w-full px-3 py-2 text-sm"
-          />
-          <input
-            type="text"
-            aria-label="Short description"
-            placeholder="Short description"
-            value={catForm.shortDescription}
-            onChange={(e) => setCatForm({ ...catForm, shortDescription: e.target.value })}
-            className="admin-input w-full px-3 py-2 text-sm"
-          />
-          <textarea
-            rows={2}
-            aria-label="Full description"
-            placeholder="Full description"
-            value={catForm.description}
-            onChange={(e) => setCatForm({ ...catForm, description: e.target.value })}
-            className="admin-input w-full px-3 py-2 text-sm"
-          />
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setCatForm(null)}
-              className="admin-btn-secondary px-4 py-2 text-xs"
-            >
-              Cancel
-            </button>
-            <button type="submit" className="admin-btn-primary px-4 py-2 text-xs">
-              Save Category
-            </button>
-          </div>
-        </form>
-      )}
 
       <div className="admin-card overflow-hidden">
         <div className="overflow-x-auto">
@@ -306,24 +187,13 @@ export function AdminCategoriesPanel({
                           <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>View</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setCatForm({
-                              id: c.id,
-                              name: c.name,
-                              slug: c.slug,
-                              shortDescription: c.shortDescription || '',
-                              description: c.description || '',
-                              imageUrl: c.imageUrl || '',
-                              displayOrder: c.displayOrder,
-                            })
-                          }
+                        <Link
+                          to={`/admin/categories/${c.id}/edit`}
                           className="admin-btn-secondary min-h-[34px] px-2.5 py-1.5 text-xs"
                         >
                           <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Edit</span>
-                        </button>
+                        </Link>
                         <button
                           type="button"
                           onClick={() => void onDeleteCategory(c.id, c.name)}
@@ -438,26 +308,14 @@ export function AdminCategoriesPanel({
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const c = viewedCategory;
-                    setViewedCategory(null);
-                    setCatForm({
-                      id: c.id,
-                      name: c.name,
-                      slug: c.slug,
-                      shortDescription: c.shortDescription || '',
-                      description: c.description || '',
-                      imageUrl: c.imageUrl || '',
-                      displayOrder: c.displayOrder,
-                    });
-                  }}
+                <Link
+                  to={`/admin/categories/${viewedCategory.id}/edit`}
+                  onClick={() => setViewedCategory(null)}
                   className="admin-btn-primary px-4 py-2 text-xs"
                 >
                   <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Edit Category</span>
-                </button>
+                </Link>
                 <button
                   type="button"
                   onClick={() => setViewedCategory(null)}
@@ -477,18 +335,12 @@ export function AdminCategoriesPanel({
 interface AdminBrandsPanelProps {
   brands: AdminBrandRow[];
   loading?: boolean;
-  brandForm: BrandFormDraft | null;
-  setBrandForm: React.Dispatch<React.SetStateAction<BrandFormDraft | null>>;
-  onSaveBrand: (e: React.FormEvent) => Promise<void>;
   onDeleteBrand: (id: number, name: string) => Promise<void>;
 }
 
 export function AdminBrandsPanel({
   brands,
   loading = false,
-  brandForm,
-  setBrandForm,
-  onSaveBrand,
   onDeleteBrand,
 }: AdminBrandsPanelProps) {
   const [search, setSearch] = useState('');
@@ -572,96 +424,17 @@ export function AdminBrandsPanel({
         </div>
         <div className="flex items-center gap-3">
           <span className="text-xs font-semibold text-slate-500">
-            {brandStatsLoading ? 'Loading...' : `${filtered.length} brands`}
+            {brandStatsLoading ? 'Loading...' : `${filtered.length} ${filtered.length === 1 ? 'brand' : 'brands'}`}
           </span>
-          <button
-            type="button"
-            onClick={() =>
-              setBrandForm({ name: '', slug: '', description: '', logoUrl: '', websiteUrl: '' })
-            }
+          <Link
+            to="/admin/brands/new"
             className="admin-btn-primary min-h-[38px] px-4 py-2 text-xs sm:text-sm"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Add Brand</span>
-          </button>
+          </Link>
         </div>
       </div>
-
-      {brandForm && (
-        <form
-          onSubmit={onSaveBrand}
-          className="admin-card space-y-4 border-[#0878D1]/30 bg-[#F5F8FC] p-5"
-        >
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-[#0B1F33]">
-              {brandForm.id ? `Edit Brand: ${brandForm.name}` : 'New Brand'}
-            </h3>
-            <button
-              type="button"
-              onClick={() => setBrandForm(null)}
-              aria-label="Close brand form"
-              className="rounded-lg p-1 text-slate-500 hover:bg-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <input
-              type="text"
-              required
-              aria-label="Brand Name"
-              placeholder="Brand Name"
-              value={brandForm.name}
-              onChange={(e) => setBrandForm({ ...brandForm, name: e.target.value })}
-              className="admin-input px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              aria-label="Brand Slug"
-              placeholder="Slug (auto if blank)"
-              value={brandForm.slug}
-              onChange={(e) => setBrandForm({ ...brandForm, slug: e.target.value })}
-              className="admin-input px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              aria-label="Logo URL"
-              placeholder="Logo URL (e.g. /images/brands/misty.webp)"
-              value={brandForm.logoUrl}
-              onChange={(e) => setBrandForm({ ...brandForm, logoUrl: e.target.value })}
-              className="admin-input px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              aria-label="Website URL"
-              placeholder="Website URL (optional)"
-              value={brandForm.websiteUrl}
-              onChange={(e) => setBrandForm({ ...brandForm, websiteUrl: e.target.value })}
-              className="admin-input px-3 py-2 text-sm"
-            />
-          </div>
-          <textarea
-            rows={2}
-            aria-label="Brand description"
-            placeholder="Brand description"
-            value={brandForm.description}
-            onChange={(e) => setBrandForm({ ...brandForm, description: e.target.value })}
-            className="admin-input w-full px-3 py-2 text-sm"
-          />
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setBrandForm(null)}
-              className="admin-btn-secondary px-4 py-2 text-xs"
-            >
-              Cancel
-            </button>
-            <button type="submit" className="admin-btn-primary px-4 py-2 text-xs">
-              Save Brand
-            </button>
-          </div>
-        </form>
-      )}
 
       <div className="admin-card overflow-hidden">
         <div className="overflow-x-auto">
@@ -726,23 +499,13 @@ export function AdminBrandsPanel({
                           <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>View</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setBrandForm({
-                              id: b.id,
-                              name: b.name,
-                              slug: b.slug,
-                              description: b.description || '',
-                              logoUrl: b.logoUrl || '',
-                              websiteUrl: b.websiteUrl || '',
-                            })
-                          }
+                        <Link
+                          to={`/admin/brands/${b.id}/edit`}
                           className="admin-btn-secondary min-h-[34px] px-2.5 py-1.5 text-xs"
                         >
                           <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Edit</span>
-                        </button>
+                        </Link>
                         <button
                           type="button"
                           onClick={() => void onDeleteBrand(b.id, b.name)}
@@ -864,25 +627,14 @@ export function AdminBrandsPanel({
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const b = viewedBrand;
-                    setViewedBrand(null);
-                    setBrandForm({
-                      id: b.id,
-                      name: b.name,
-                      slug: b.slug,
-                      description: b.description || '',
-                      logoUrl: b.logoUrl || '',
-                      websiteUrl: b.websiteUrl || '',
-                    });
-                  }}
+                <Link
+                  to={`/admin/brands/${viewedBrand.id}/edit`}
+                  onClick={() => setViewedBrand(null)}
                   className="admin-btn-primary px-4 py-2 text-xs"
                 >
                   <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Edit Brand</span>
-                </button>
+                </Link>
                 <button
                   type="button"
                   onClick={() => setViewedBrand(null)}
