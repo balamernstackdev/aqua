@@ -7,19 +7,18 @@ interface JumpTarget {
 }
 
 const JUMP_TARGETS: JumpTarget[] = [
+  { id: 'customer-paths', label: 'Home vs Commercial' },
+  { id: 'product-finder', label: 'Guidance Finder' },
   { id: 'categories-section', label: 'Categories' },
-  // { id: 'shop-by-need', label: 'By TDS & Capacity' },
-  // { id: 'brands-strip', label: 'Brands' },
-  { id: 'featured-products', label: 'Popular' },
-  { id: 'domestic-ro-carousel', label: 'Domestic RO' },
-  { id: 'spares-carousel', label: 'Spares' },
-  { id: 'commercial-carousel', label: 'Commercial & Dispensers' },
+  { id: 'popular-products', label: 'Popular Products' },
+  { id: 'brands-strip', label: 'Brands' },
+  { id: 'service-support', label: 'Service & Support' },
   { id: 'buying-guide', label: 'Buying Guide' },
-  { id: 'faq', label: 'FAQ' },
+  { id: 'faq', label: 'FAQs' },
 ];
 
 export function HomeSectionJumpBar() {
-  const [activeId, setActiveId] = useState<string>('categories-section');
+  const [activeId, setActiveId] = useState<string>('customer-paths');
 
   function scrollToSection(id: string) {
     setActiveId(id);

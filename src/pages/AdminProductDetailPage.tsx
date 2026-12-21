@@ -16,7 +16,6 @@ import {
   Layers,
   Package,
   RefreshCw,
-  ShieldAlert,
   Sparkles,
   Star,
   Tag,
@@ -27,6 +26,10 @@ import {
 import { BrandLoader } from '@/components/BrandLoader';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { AdminTopBar } from '@/components/admin/AdminTopBar';
+import {
+  AdminAccessDenied,
+  AdminBreadcrumb,
+} from '@/components/admin/AdminUi';
 import {
   ADMIN_NAV_ITEMS,
   type AdminTab,
@@ -504,31 +507,10 @@ export function AdminProductDetailPage() {
 
   if (!user || !isAdmin) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-          <ShieldAlert className="mx-auto h-10 w-10 text-[#FF4208]" aria-hidden="true" />
-          <h1 className="mt-4 font-display text-xl font-bold text-[#0B1F33]">
-            Admin access required
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Please sign in with an administrator account to view product details.
-          </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Link
-              to={`/auth/signin?redirect=${encodeURIComponent(`/admin/products/${productId || ''}`)}`}
-              className="rounded-xl bg-[#0878D1] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0663AE]"
-            >
-              Sign In
-            </Link>
-            <Link
-              to="/"
-              className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-[#0878D1]"
-            >
-              Back Home
-            </Link>
-          </div>
-        </div>
-      </div>
+      <AdminAccessDenied
+        redirectPath={`/admin/products/${productId || ''}`}
+        description="Please sign in with an administrator account to view product details."
+      />
     );
   }
 
@@ -580,33 +562,19 @@ export function AdminProductDetailPage() {
           id="admin-main-content"
           className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8"
         >
-          {/* Breadcrumb + Back Link */}
-          <nav
-            aria-label="Product breadcrumb"
-            className="flex flex-wrap items-center gap-2 text-xs text-slate-500 sm:text-sm"
-          >
-            <Link
-              to="/admin"
-              className="font-medium text-slate-500 transition-colors hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
-            >
-              Admin
-            </Link>
-            <span className="text-slate-300" aria-hidden="true">
-              /
-            </span>
-            <Link
-              to="/admin/products"
-              className="font-medium text-slate-500 transition-colors hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
-            >
-              Products
-            </Link>
-            <span className="text-slate-300" aria-hidden="true">
-              /
-            </span>
-            <span className="truncate font-semibold text-[#0B1F33]">
-              {product ? product.name : loading ? 'Loading...' : `Product #${productId || ''}`}
-            </span>
-          </nav>
+          <AdminBreadcrumb
+            items={[
+              { label: 'Admin', to: '/admin' },
+              { label: 'Products', to: '/admin/products' },
+              {
+                label: product
+                  ? product.name
+                  : loading
+                    ? 'Loading...'
+                    : `Product #${productId || ''}`,
+              },
+            ]}
+          />
 
           <div className="mt-2">
             <Link
@@ -623,7 +591,7 @@ export function AdminProductDetailPage() {
               <BrandLoader label="Loading product details..." />
             </div>
           ) : notFound || error || !product ? (
-            <section className="mt-6 rounded-2xl border border-slate-200/90 bg-white p-8 text-center shadow-sm sm:p-12">
+            <section className="admin-card mt-6 p-8 text-center sm:p-12">
               {notFound ? (
                 <Package className="mx-auto h-11 w-11 text-slate-300" aria-hidden="true" />
               ) : (
@@ -667,7 +635,7 @@ export function AdminProductDetailPage() {
                   <button
                     type="button"
                     onClick={() => openEditorForSection('basic')}
-                    className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#0878D1] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#0663AE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1] focus-visible:ring-offset-2 sm:text-sm"
+                    className="admin-btn-primary min-h-[40px]"
                   >
                     <Edit3 className="h-4 w-4" aria-hidden="true" />
                     <span>Edit Product</span>
@@ -680,7 +648,7 @@ export function AdminProductDetailPage() {
                       aria-haspopup="menu"
                       aria-expanded={actionsOpen}
                       onClick={() => setActionsOpen((prev) => !prev)}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0B1F33] shadow-sm transition-colors hover:border-[#0878D1]/50 hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1] disabled:opacity-60 sm:text-sm"
+                      className="admin-btn-secondary min-h-[40px]"
                     >
                       <span>Actions</span>
                       <ChevronDown className="h-4 w-4 text-slate-500" aria-hidden="true" />

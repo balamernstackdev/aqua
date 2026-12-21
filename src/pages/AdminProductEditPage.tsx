@@ -12,13 +12,13 @@ import {
   Plus,
   RefreshCw,
   Save,
-  ShieldAlert,
   Sparkles,
   Trash2,
 } from 'lucide-react';
 import { BrandLoader } from '@/components/BrandLoader';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { AdminTopBar } from '@/components/admin/AdminTopBar';
+import { AdminAccessDenied, AdminBreadcrumb } from '@/components/admin/AdminUi';
 import {
   ADMIN_NAV_ITEMS,
   type AdminBrandRow,
@@ -567,33 +567,10 @@ export function AdminProductEditPage() {
 
   if (!user || !isAdmin) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-          <ShieldAlert className="mx-auto h-10 w-10 text-[#FF4208]" aria-hidden="true" />
-          <h1 className="mt-4 font-display text-xl font-bold text-[#0B1F33]">
-            Admin access required
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Please sign in with an administrator account to edit products.
-          </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Link
-              to={`/auth/signin?redirect=${encodeURIComponent(
-                isNewMode ? '/admin/products/new' : `/admin/products/${productId}/edit`
-              )}`}
-              className="rounded-xl bg-[#0878D1] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0663AE]"
-            >
-              Sign In
-            </Link>
-            <Link
-              to="/"
-              className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-[#0878D1]"
-            >
-              Back Home
-            </Link>
-          </div>
-        </div>
-      </div>
+      <AdminAccessDenied
+        redirectPath={isNewMode ? '/admin/products/new' : `/admin/products/${productId}/edit`}
+        description="Please sign in with an administrator account to edit products."
+      />
     );
   }
 
@@ -646,35 +623,13 @@ export function AdminProductEditPage() {
           id="admin-main-content"
           className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-5 pb-24 sm:px-6 sm:pb-12 lg:px-8"
         >
-          {/* Breadcrumb Navigation */}
-          <nav
-            aria-label="Admin breadcrumb"
-            className="flex flex-wrap items-center gap-2 text-xs text-slate-500 sm:text-sm"
-          >
-            <button
-              type="button"
-              onClick={() => safeNavigate('/admin')}
-              className="font-medium text-slate-500 transition-colors hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
-            >
-              Admin
-            </button>
-            <span className="text-slate-300" aria-hidden="true">
-              /
-            </span>
-            <button
-              type="button"
-              onClick={() => safeNavigate('/admin/products')}
-              className="font-medium text-slate-500 transition-colors hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
-            >
-              Products
-            </button>
-            <span className="text-slate-300" aria-hidden="true">
-              /
-            </span>
-            <span className="font-semibold text-[#0B1F33]">
-              {isNewMode ? 'Create Product' : 'Edit Product'}
-            </span>
-          </nav>
+          <AdminBreadcrumb
+            items={[
+              { label: 'Admin', onClick: () => safeNavigate('/admin') },
+              { label: 'Products', onClick: () => safeNavigate('/admin/products') },
+              { label: isNewMode ? 'Create Product' : 'Edit Product' },
+            ]}
+          />
 
           {/* Back link */}
           <div className="mt-2">

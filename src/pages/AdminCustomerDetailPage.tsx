@@ -12,7 +12,6 @@ import {
   MapPin,
   Phone,
   RefreshCw,
-  ShieldAlert,
   ShoppingBag,
   ShoppingCart,
   User,
@@ -24,6 +23,11 @@ import {
 } from '@/components/admin/AdminCustomerEditModal';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { AdminTopBar } from '@/components/admin/AdminTopBar';
+import {
+  AdminAccessDenied,
+  AdminBreadcrumb,
+  AdminStatusBadge,
+} from '@/components/admin/AdminUi';
 import {
   ADMIN_NAV_ITEMS,
   type AdminCustomerDetail,
@@ -423,31 +427,10 @@ export function AdminCustomerDetailPage() {
 
   if (!user || !isAdmin) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-          <ShieldAlert className="mx-auto h-10 w-10 text-[#FF4208]" aria-hidden="true" />
-          <h1 className="mt-4 font-display text-xl font-bold text-[#0B1F33]">
-            Admin access required
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Please sign in with an administrator account to view customer details.
-          </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Link
-              to={`/auth/signin?redirect=${encodeURIComponent(`/admin/customers/${customerId || ''}`)}`}
-              className="rounded-xl bg-[#0878D1] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0663AE]"
-            >
-              Sign In
-            </Link>
-            <Link
-              to="/"
-              className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-[#0878D1]"
-            >
-              Back Home
-            </Link>
-          </div>
-        </div>
-      </div>
+      <AdminAccessDenied
+        redirectPath={`/admin/customers/${customerId || ''}`}
+        description="Please sign in with an administrator account to view customer details."
+      />
     );
   }
 
@@ -488,33 +471,19 @@ export function AdminCustomerDetailPage() {
           id="admin-main-content"
           className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8"
         >
-          {/* Breadcrumb */}
-          <nav
-            aria-label="Customer breadcrumb"
-            className="flex flex-wrap items-center gap-2 text-xs text-slate-500 sm:text-sm"
-          >
-            <Link
-              to="/admin"
-              className="font-medium text-slate-500 transition-colors hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
-            >
-              Admin
-            </Link>
-            <span className="text-slate-300" aria-hidden="true">
-              /
-            </span>
-            <Link
-              to="/admin/customers"
-              className="font-medium text-slate-500 transition-colors hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
-            >
-              Customers
-            </Link>
-            <span className="text-slate-300" aria-hidden="true">
-              /
-            </span>
-            <span className="truncate font-semibold text-[#0B1F33]">
-              {customer ? customer.fullName : loading ? 'Loading...' : `Customer #${customerId || ''}`}
-            </span>
-          </nav>
+          <AdminBreadcrumb
+            items={[
+              { label: 'Admin', to: '/admin' },
+              { label: 'Customers', to: '/admin/customers' },
+              {
+                label: customer
+                  ? customer.fullName
+                  : loading
+                    ? 'Loading...'
+                    : `Customer #${customerId || ''}`,
+              },
+            ]}
+          />
 
           {/* Back Link */}
           <div className="mt-2">
@@ -532,7 +501,7 @@ export function AdminCustomerDetailPage() {
               <BrandLoader label="Loading customer profile..." />
             </div>
           ) : notFound || error || !customer ? (
-            <section className="mt-6 rounded-2xl border border-slate-200/90 bg-white p-8 text-center shadow-sm sm:p-12">
+            <section className="admin-card mt-6 p-8 text-center sm:p-12">
               {notFound ? (
                 <User className="mx-auto h-11 w-11 text-slate-300" aria-hidden="true" />
               ) : (
@@ -575,7 +544,7 @@ export function AdminCustomerDetailPage() {
                 <button
                   type="button"
                   onClick={() => setEditOpen(true)}
-                  className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#0878D1] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#0663AE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1] focus-visible:ring-offset-2 sm:text-sm"
+                  className="admin-btn-primary min-h-[40px]"
                 >
                   <Edit3 className="h-4 w-4" aria-hidden="true" />
                   <span>Edit Customer</span>
@@ -585,7 +554,7 @@ export function AdminCustomerDetailPage() {
               {/* Customer Summary Card */}
               <section
                 aria-label="Customer summary"
-                className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+                className="admin-card p-5"
               >
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-4">
@@ -609,41 +578,21 @@ export function AdminCustomerDetailPage() {
 
                   {/* Read-only Role, Account Type, and Status badges */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`inline-flex items-center rounded-lg px-3 py-1 text-xs font-bold ${
-                        customer.role === 'admin'
-                          ? 'bg-[#0B1F33] text-[#FFD101]'
-                          : 'bg-slate-100 text-slate-700'
-                      }`}
-                    >
-                      {customer.role === 'admin' ? 'Admin' : 'Customer'}
-                    </span>
+                    <AdminStatusBadge
+                      label={customer.role === 'admin' ? 'Admin' : 'Customer'}
+                      tone={customer.role === 'admin' ? 'navy' : 'slate'}
+                    />
 
-                    <span
-                      className={`inline-flex items-center rounded-lg px-3 py-1 text-xs font-semibold ${
-                        customer.accountType === 'b2b'
-                          ? 'bg-[#EBF5FF] text-[#0878D1]'
-                          : 'bg-slate-100 text-slate-700'
-                      }`}
-                    >
-                      {customer.accountType === 'b2b' ? 'B2B / Business' : 'Individual'}
-                    </span>
+                    <AdminStatusBadge
+                      label={customer.accountType === 'b2b' ? 'B2B / Business' : 'Individual'}
+                      tone={customer.accountType === 'b2b' ? 'blue' : 'slate'}
+                    />
 
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-                        customer.isActive
-                          ? 'bg-[#ECFDF5] text-[#047857]'
-                          : 'bg-orange-100 text-[#C93000]'
-                      }`}
-                    >
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          customer.isActive ? 'bg-[#059669]' : 'bg-[#C93000]'
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span>{customer.isActive ? 'Active' : 'Deactivated'}</span>
-                    </span>
+                    <AdminStatusBadge
+                      label={customer.isActive ? 'Active' : 'Deactivated'}
+                      tone={customer.isActive ? 'green' : 'red'}
+                      showDot
+                    />
                   </div>
                 </div>
               </section>

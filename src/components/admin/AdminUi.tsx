@@ -126,6 +126,7 @@ export function getAvailabilityStatusBadge(status: string): { label: string; ton
 export interface AdminBreadcrumbItem {
   label: string;
   to?: string;
+  onClick?: () => void;
 }
 
 export function AdminBreadcrumb({ items }: { items: AdminBreadcrumbItem[] }) {
@@ -143,7 +144,15 @@ export function AdminBreadcrumb({ items }: { items: AdminBreadcrumbItem[] }) {
                 /
               </span>
             )}
-            {item.to && !isLast ? (
+            {item.onClick && !isLast ? (
+              <button
+                type="button"
+                onClick={item.onClick}
+                className="font-medium text-slate-500 transition-colors hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
+              >
+                {item.label}
+              </button>
+            ) : item.to && !isLast ? (
               <Link
                 to={item.to}
                 className="font-medium text-slate-500 transition-colors hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
@@ -167,6 +176,7 @@ export function AdminPagination({
   itemLabel = 'items',
   disabled = false,
   onPageChange,
+  className = '',
 }: {
   page: number;
   totalPages: number;
@@ -174,10 +184,11 @@ export function AdminPagination({
   itemLabel?: string;
   disabled?: boolean;
   onPageChange: (nextPage: number) => void;
+  className?: string;
 }) {
   if (totalPages <= 1) return null;
   return (
-    <div className="admin-card flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-slate-600">
+    <div className={`admin-card flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-slate-600 ${className}`.trim()}>
       <span>
         Page <strong className="text-[#0B1F33]">{page}</strong> of{' '}
         <strong className="text-[#0B1F33]">{totalPages}</strong> ({total} {itemLabel})

@@ -20,13 +20,13 @@ import {
   Save,
   Send,
   Settings,
-  ShieldAlert,
   ShieldCheck,
   Truck,
 } from 'lucide-react';
 import { BrandLoader } from '@/components/BrandLoader';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { AdminTopBar } from '@/components/admin/AdminTopBar';
+import { AdminAccessDenied, AdminBreadcrumb } from '@/components/admin/AdminUi';
 import { ADMIN_NAV_ITEMS, type AdminTab } from '@/components/admin/types';
 import { useAuth } from '@/context/AuthContext';
 import { useCatalogue } from '@/context/CatalogueContext';
@@ -655,31 +655,10 @@ export function AdminSettingsPage() {
 
   if (!user || !isAdmin) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-          <ShieldAlert className="mx-auto h-10 w-10 text-[#FF4208]" aria-hidden="true" />
-          <h1 className="mt-4 font-display text-xl font-bold text-[#0B1F33]">
-            Admin access required
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Please sign in with an administrator account to manage settings.
-          </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Link
-              to="/auth/signin?redirect=/admin/settings"
-              className="rounded-xl bg-[#0878D1] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0663AE]"
-            >
-              Sign In
-            </Link>
-            <Link
-              to="/"
-              className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-[#0878D1]"
-            >
-              Back Home
-            </Link>
-          </div>
-        </div>
-      </div>
+      <AdminAccessDenied
+        redirectPath="/admin/settings"
+        description="Please sign in with an administrator account to manage settings."
+      />
     );
   }
 
@@ -722,8 +701,15 @@ export function AdminSettingsPage() {
           id="admin-main-content"
           className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-6 pb-24 sm:px-6 sm:pb-12 lg:px-8"
         >
+          <AdminBreadcrumb
+            items={[
+              { label: 'Admin', to: '/admin' },
+              { label: 'Settings' },
+            ]}
+          />
+
           {/* Page Header — no unrelated "+ Add Product" button */}
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+          <div className="mt-2 flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="flex items-center gap-2 font-display text-2xl font-bold tracking-tight text-[#0B1F33] sm:text-3xl">
@@ -747,7 +733,7 @@ export function AdminSettingsPage() {
                   type="button"
                   disabled={!isCurrentTabDirty || saving}
                   onClick={handleDiscard}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#0B1F33] shadow-xs transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50 sm:text-sm"
+                  className="admin-btn-secondary min-h-[40px]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Discard</span>
@@ -756,7 +742,7 @@ export function AdminSettingsPage() {
                   type="button"
                   disabled={!isCurrentTabDirty || saving}
                   onClick={() => void handleSaveSection()}
-                  className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#0878D1] px-5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#0663AE] disabled:opacity-50 sm:text-sm"
+                  className="admin-btn-primary min-h-[40px]"
                 >
                   {saving ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

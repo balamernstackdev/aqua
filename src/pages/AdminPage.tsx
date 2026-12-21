@@ -2,12 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
-  ArrowLeft,
   Boxes,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Edit3,
   ExternalLink,
   FileText,
   Layers,
@@ -16,15 +12,10 @@ import {
   RefreshCw,
   Search,
   Settings,
-  ShieldAlert,
-  ShieldCheck,
   ShoppingCart,
   Sparkles,
   Tag,
-  Trash2,
-  Truck,
   X,
-  ZoomIn,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCatalogue } from '@/context/CatalogueContext';
@@ -55,6 +46,11 @@ import {
   type CategoryFormDraft,
 } from '@/components/admin/AdminTaxonomyPanel';
 import {
+  AdminAccessDenied,
+  AdminBreadcrumb,
+  AdminPagination,
+} from '@/components/admin/AdminUi';
+import {
   ADMIN_NAV_ITEMS,
   resolveAdminTabFromSection,
   type ActivityPoint,
@@ -62,7 +58,6 @@ import {
   type AdminBrandRow,
   type AdminCategoryRow,
   type AdminEnquiryRow,
-  type AdminOrderDetail,
   type AdminOrderRow,
   type AdminTab,
   type AdminUserRow,
@@ -74,37 +69,19 @@ import {
 
 type AdminProductRowData = AdminProductRowItem;
 
-interface AdminProductViewDetail {
-  id: number;
-  name: string;
-  slug: string;
-  sku: string | null;
-  modelNumber: string | null;
-  categoryId: number;
-  brandId: number;
-  shortDescription: string | null;
-  description: string | null;
-  useCases?: string[];
-  availabilityStatus: string;
-  unitPrice: number | null;
-  warrantyDetails: string | null;
-  serviceDetails: string | null;
-  isFeatured: boolean;
-  isActive: boolean;
-  images?: Array<{ url: string; alt: string; isPrimary: boolean }>;
-  specifications?: Array<{ group: string; key: string; value: string }>;
-  variants?: Array<{
-    id: number;
-    sku: string | null;
-    variantName: string | null;
-    attributes: Record<string, string>;
-    unitPrice: number | null;
-    availabilityStatus: string;
-    stockQuantity: number | null;
-    isDefault: boolean;
-    isActive: boolean;
-  }>;
-}
+const ADMIN_TAB_SUBTITLES: Record<AdminTab, string> = {
+  overview: 'Manage your catalogue and store activity.',
+  products: 'Manage catalogue products, pricing, categories, brands, and availability.',
+  variants: 'Manage sellable product variants, SKUs, and attribute combinations.',
+  inventory: 'Track stock levels and warehouse movements.',
+  categories: 'Manage water treatment categories, slugs, and hierarchy.',
+  brands: 'Manage manufacturer brands and storefront logos.',
+  orders: 'Track customer orders, payment status, and dispatch fulfillment.',
+  enquiries: 'Review customer product enquiries and B2B bulk quotation requests.',
+  users: 'Manage customer accounts, business profiles, and admin roles.',
+  seo: 'Optimize SEO meta tags, AEO FAQ answers, and GEO AI summaries.',
+  settings: 'Storefront configuration and security settings.',
+};
 
 export function AdminPage() {
   usePageMeta('Admin Dashboard', 'Manage Auro Water products, categories, brands, orders, and enquiries.', '/admin', {
@@ -174,22 +151,6 @@ export function AdminPage() {
   const [debouncedOrderSearch, setDebouncedOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('');
   const [orderPaymentFilter, setOrderPaymentFilter] = useState('');
-  const [selectedOrder, setSelectedOrder] = useState<AdminOrderDetail | null>(null);
-  const [dispatchForm, setDispatchForm] = useState({
-    orderStatus: 'placed',
-    paymentStatus: 'pending',
-    courierName: '',
-    trackingNumber: '',
-    dispatchNotes: '',
-  });
-  const [dispatchSaving, setDispatchSaving] = useState(false);
-  const [previewOrderImage, setPreviewOrderImage] = useState<{
-    url: string;
-    alt: string;
-    name: string;
-    slug?: string;
-    unitPrice?: number | null;
-  } | null>(null);
   const [enquiries, setEnquiries] = useState<AdminEnquiryRow[]>([]);
   const [b2bRequests, setB2bRequests] = useState<AdminB2bRow[]>([]);
   const [usersList, setUsersList] = useState<AdminUserRow[]>([]);
@@ -519,47 +480,6 @@ export function AdminPage() {
     }
   }, [isAdmin, searchParams, navigate]);
 
-  const quickPatchProduct = useCallback(
-    async (id: number, patch: Record<string, unknown>) => {
-      let prevSnapshot: AdminProductRowData | undefined;
-      setProducts((prev) =>
-        prev.map((row) => {
-          if (row.id !== id) return row;
-          prevSnapshot = row;
-          return { ...row, ...patch };
-        })
-      );
-      if (typeof patch.isActive === 'boolean') {
-        setRecentProducts((prev) =>
-          prev.map((r) => (r.id === id ? { ...r, isActive: Boolean(patch.isActive) } : r))
-        );
-      }
-
-      try {
-        const res = await apiFetch(`/api/admin/products/${id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(patch),
-        });
-        if (res.ok) {
-          markCatalogueChanged(id);
-        } else {
-          if (prevSnapshot) {
-            setProducts((prev) => prev.map((row) => (row.id === id ? prevSnapshot! : row)));
-          }
-          const d = await res.json().catch(() => null);
-          notify('err', d?.error || 'Update failed.');
-        }
-      } catch {
-        if (prevSnapshot) {
-          setProducts((prev) => prev.map((row) => (row.id === id ? prevSnapshot! : row)));
-        }
-        notify('err', 'Network error while updating product.');
-      }
-    },
-    [markCatalogueChanged, notify]
-  );
-
   const deleteProduct = useCallback(
     async (id: number, name: string, hard = false) => {
       const msg = hard
@@ -707,27 +627,6 @@ export function AdminPage() {
     markCatalogueChanged();
   }
 
-  async function toggleVariantActive(variant: AdminVariantRow) {
-    const nextActive = !variant.isActive;
-    setVariantsList((prev) =>
-      prev.map((v) => (v.id === variant.id ? { ...v, isActive: nextActive } : v))
-    );
-    const res = await apiFetch(`/api/admin/variants/${variant.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ isActive: nextActive }),
-    });
-    if (!res.ok) {
-      setVariantsList((prev) =>
-        prev.map((v) => (v.id === variant.id ? { ...v, isActive: variant.isActive } : v))
-      );
-      notify('err', 'Failed to update variant status.');
-      return;
-    }
-    notify('ok', 'Variant status updated.');
-    markCatalogueChanged(variant.productId);
-  }
-
   async function deleteVariantRow(variant: AdminVariantRow) {
     const label = variant.variantName || variant.sku || `#${variant.id}`;
     if (!window.confirm(`Delete variant "${label}" from "${variant.productName}"?`)) return;
@@ -800,25 +699,6 @@ export function AdminPage() {
     markOverviewActivityChanged();
   }
 
-  useEffect(() => {
-    if (!selectedOrder) return;
-    setDispatchForm({
-      orderStatus: selectedOrder.orderStatus || 'placed',
-      paymentStatus: selectedOrder.paymentStatus || 'pending',
-      courierName: selectedOrder.courierName || '',
-      trackingNumber: selectedOrder.trackingNumber || '',
-      dispatchNotes: selectedOrder.dispatchNotes || '',
-    });
-  }, [selectedOrder]);
-
-  async function openOrderModal(orderId: number) {
-    const res = await apiFetch(`/api/admin/orders/${orderId}`, { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
-      setSelectedOrder(data.order);
-    }
-  }
-
   async function updateOrderStatus(
     orderId: number,
     patch: {
@@ -830,11 +710,7 @@ export function AdminPage() {
     }
   ): Promise<boolean> {
     const prevOrders = orders;
-    const prevSelected = selectedOrder;
     setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, ...patch } : o)));
-    if (selectedOrder && selectedOrder.id === orderId) {
-      setSelectedOrder({ ...selectedOrder, ...patch });
-    }
     try {
       const res = await apiFetch(`/api/admin/orders/${orderId}`, {
         method: 'PATCH',
@@ -844,56 +720,19 @@ export function AdminPage() {
       if (!res.ok) {
         const errJson = await res.json().catch(() => null);
         setOrders(prevOrders);
-        if (prevSelected) setSelectedOrder(prevSelected);
         notify('err', errJson?.error || 'Failed to update order status.');
         return false;
       }
       const data = await res.json().catch(() => null);
       const updatedFields = data?.order ?? patch;
       setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, ...updatedFields } : o)));
-      if (selectedOrder && selectedOrder.id === orderId) {
-        setSelectedOrder({ ...selectedOrder, ...updatedFields });
-      }
       notify('ok', 'Order dispatch & status updated.');
       markOverviewActivityChanged();
       return true;
     } catch {
       setOrders(prevOrders);
-      if (prevSelected) setSelectedOrder(prevSelected);
       notify('err', 'Network error while updating order status.');
       return false;
-    }
-  }
-
-  async function saveOrderDispatchModal(overrideStatus?: string, overridePaymentStatus?: string) {
-    if (!selectedOrder) return;
-    setDispatchSaving(true);
-    const nextOrderStatus = overrideStatus ?? dispatchForm.orderStatus;
-    const nextPaymentStatus = overridePaymentStatus ?? dispatchForm.paymentStatus;
-    await updateOrderStatus(selectedOrder.id, {
-      orderStatus: nextOrderStatus,
-      paymentStatus: nextPaymentStatus,
-      courierName: dispatchForm.courierName.trim() || null,
-      trackingNumber: dispatchForm.trackingNumber.trim() || null,
-      dispatchNotes: dispatchForm.dispatchNotes.trim() || null,
-    });
-    setDispatchSaving(false);
-  }
-
-  async function updateEnquiryStatus(id: number, status: string) {
-    const prevEnquiries = enquiries;
-    setEnquiries((prev) => prev.map((en) => (en.id === id ? { ...en, status } : en)));
-    const res = await apiFetch(`/api/admin/enquiries/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status }),
-    });
-    if (res.ok) {
-      notify('ok', 'Enquiry status updated.');
-      markOverviewActivityChanged();
-    } else {
-      setEnquiries(prevEnquiries);
-      notify('err', 'Failed to update enquiry status.');
     }
   }
 
@@ -969,61 +808,20 @@ export function AdminPage() {
     );
   }
 
-  if (!user) {
+  if (!user || !isAdmin) {
     return (
-      <div className="mx-auto max-w-md px-4 py-16 text-center">
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-card">
-          <ShieldCheck className="mx-auto h-10 w-10 text-[#0878D1]" />
-          <h1 className="mt-4 font-display text-2xl font-bold text-slate-950">Admin Sign In Required</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Sign in with an administrator account to manage products, variants, orders, enquiries, and user roles.
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link
-              to="/auth/signin?redirect=/admin"
-              className="rounded-lg bg-[#0878D1] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0663AE]"
-            >
-              Sign In to Continue
-            </Link>
-            <Link
-              to="/"
-              className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-[#0878D1]"
-            >
-              Back to Storefront
-            </Link>
-          </div>
-        </div>
-      </div>
+      <AdminAccessDenied
+        redirectPath="/admin"
+        description={
+          !user
+            ? 'Sign in with an administrator account to manage products, variants, orders, enquiries, and user roles.'
+            : `Your account (${user.email}) has the Customer role. Administrator privileges are required to access the Admin Console.`
+        }
+      />
     );
   }
 
-  if (!isAdmin) {
-    return (
-      <div className="mx-auto max-w-md px-4 py-16 text-center">
-        <div className="rounded-2xl border border-orange-200 bg-white p-8 shadow-card">
-          <ShieldAlert className="mx-auto h-10 w-10 text-[#FF4208]" />
-          <h1 className="mt-4 font-display text-2xl font-bold text-slate-950">Access Denied</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Your account (<strong>{user.email}</strong>) has the <strong>Customer</strong> role. Administrator privileges are required to access the Admin Console.
-          </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Link
-              to="/account"
-              className="rounded-lg bg-[#0878D1] px-4 py-2 text-sm font-semibold text-white"
-            >
-              Go to My Account
-            </Link>
-            <Link
-              to="/products"
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700"
-            >
-              Browse Catalogue
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const activeNavLabel = ADMIN_NAV_ITEMS.find((i) => i.id === tab)?.label || 'Admin';
 
   return (
     <div className="admin-shell flex min-h-screen bg-[#F5F8FC] text-[#0B1F33]">
@@ -1054,15 +852,23 @@ export function AdminPage() {
         />
 
         <main id="admin-main-content" className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <AdminBreadcrumb
+            items={
+              tab === 'overview'
+                ? [{ label: 'Admin', to: '/admin' }, { label: 'Overview' }]
+                : [{ label: 'Admin', to: '/admin' }, { label: activeNavLabel }]
+            }
+          />
+
           {/* Page Heading + Action Buttons */}
           {tab === 'overview' ? (
-            <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h1 className="font-display text-2xl font-bold tracking-tight text-[#0B1F33] sm:text-3xl">
                   Overview
                 </h1>
                 <p className="mt-1 text-sm text-slate-600">
-                  Manage your catalogue and store activity.
+                  {ADMIN_TAB_SUBTITLES.overview}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
@@ -1073,7 +879,7 @@ export function AdminPage() {
                     void loadCategoriesAndBrands();
                     notify('ok', 'Overview refreshed from PostgreSQL.');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-[#0878D1]/50 hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
+                  className="admin-btn-secondary"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Refresh</span>
@@ -1081,7 +887,7 @@ export function AdminPage() {
                 <button
                   type="button"
                   onClick={openCreateProduct}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0878D1] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#0663AE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
+                  className="admin-btn-primary"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   <span>Add Product</span>
@@ -1089,13 +895,13 @@ export function AdminPage() {
               </div>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 pb-5">
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 pb-5">
               <div>
                 <h1 className="font-display text-2xl font-bold tracking-tight text-[#0B1F33] sm:text-3xl">
-                  {ADMIN_NAV_ITEMS.find((i) => i.id === tab)?.label || 'Admin'}
+                  {activeNavLabel}
                 </h1>
                 <p className="mt-1 text-sm text-slate-600">
-                  Manage Auro Water catalogue records and customer workflows stored in PostgreSQL.
+                  {ADMIN_TAB_SUBTITLES[tab]}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
@@ -1111,7 +917,7 @@ export function AdminPage() {
                     if (tab === 'users') void loadUsers();
                     notify('ok', 'Data refreshed.');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-[#0878D1]"
+                  className="admin-btn-secondary"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Refresh</span>
@@ -1119,7 +925,7 @@ export function AdminPage() {
                 <button
                   type="button"
                   onClick={openCreateProduct}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0878D1] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#0663AE]"
+                  className="admin-btn-primary"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   <span>Add Product</span>
@@ -1173,10 +979,10 @@ export function AdminPage() {
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <AdminMetricCard
                   title="Products"
-                  value={stats ? stats.totalProducts : 'â€”'}
+                  value={stats ? stats.totalProducts : '—'}
                   subtitle={
                     stats
-                      ? `${stats.activeProducts} active Â· ${stats.totalVariants} variants`
+                      ? `${stats.activeProducts} active · ${stats.totalVariants} variants`
                       : undefined
                   }
                   icon={Boxes}
@@ -1186,7 +992,7 @@ export function AdminPage() {
                 />
                 <AdminMetricCard
                   title="Categories"
-                  value={stats ? stats.totalCategories : 'â€”'}
+                  value={stats ? stats.totalCategories : '—'}
                   icon={Layers}
                   accent="green"
                   loading={overviewLoading && !stats}
@@ -1194,7 +1000,7 @@ export function AdminPage() {
                 />
                 <AdminMetricCard
                   title="Brands"
-                  value={stats ? stats.totalBrands : 'â€”'}
+                  value={stats ? stats.totalBrands : '—'}
                   icon={Tag}
                   accent="amber"
                   loading={overviewLoading && !stats}
@@ -1202,7 +1008,7 @@ export function AdminPage() {
                 />
                 <AdminMetricCard
                   title="Orders"
-                  value={stats && stats.totalOrders > 0 ? stats.totalOrders : 'â€”'}
+                  value={stats && stats.totalOrders > 0 ? stats.totalOrders : '—'}
                   subtitle={
                     stats && stats.totalOrders > 0
                       ? `${stats.pendingOrders} awaiting fulfillment`
@@ -1249,7 +1055,7 @@ export function AdminPage() {
           {/* TAB 2: PRODUCTS */}
           {tab === 'products' && (
             <div className="mt-6 space-y-5">
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="admin-card p-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="relative w-full min-w-0 flex-1 sm:min-w-[240px]">
                     <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -1261,17 +1067,18 @@ export function AdminPage() {
                         setProdPage(1);
                       }}
                       placeholder="Search by product name, slug, SKU, or model..."
-                      className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-[#0878D1] focus:outline-none"
+                      className="admin-input w-full py-2 pl-9 pr-3 text-sm"
                     />
                   </div>
 
                   <select
+                    aria-label="Filter products by category"
                     value={prodCatFilter}
                     onChange={(e) => {
                       setProdCatFilter(Number(e.target.value));
                       setProdPage(1);
                     }}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 sm:w-auto"
+                    className="admin-input w-full px-3 py-2 text-sm text-[#0B1F33] sm:w-auto"
                   >
                     <option value={0}>All Categories</option>
                     {categories.map((c) => (
@@ -1280,12 +1087,13 @@ export function AdminPage() {
                   </select>
 
                   <select
+                    aria-label="Filter products by brand"
                     value={prodBrandFilter}
                     onChange={(e) => {
                       setProdBrandFilter(Number(e.target.value));
                       setProdPage(1);
                     }}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 sm:w-auto"
+                    className="admin-input w-full px-3 py-2 text-sm text-[#0B1F33] sm:w-auto"
                   >
                     <option value={0}>All Brands</option>
                     {brands.map((b) => (
@@ -1293,7 +1101,7 @@ export function AdminPage() {
                     ))}
                   </select>
 
-                  <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+                  <div className="inline-flex rounded-xl border border-slate-200 bg-[#F5F8FC] p-1">
                     {(
                       [
                         ['all', 'All'],
@@ -1308,10 +1116,10 @@ export function AdminPage() {
                           setProdStatusFilter(val);
                           setProdPage(1);
                         }}
-                        className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                        className={`rounded-lg px-3 py-1 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1] ${
                           prodStatusFilter === val
-                            ? 'bg-[#0B1F33] text-white shadow-sm'
-                            : 'text-slate-600 hover:text-slate-900'
+                            ? 'bg-[#0878D1] text-white shadow-sm'
+                            : 'text-slate-600 hover:text-[#0B1F33]'
                         }`}
                       >
                         {label}
@@ -1329,21 +1137,21 @@ export function AdminPage() {
                         setProdStatusFilter('all');
                         setProdPage(1);
                       }}
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 hover:border-slate-300 hover:text-slate-900"
+                      className="admin-btn-secondary py-2 text-xs"
                     >
                       Clear filters
                     </button>
                   )}
 
-                  <span className="ml-auto rounded-full bg-[#F1F5F9] px-3 py-1 text-xs font-semibold text-slate-700">
+                  <span className="ml-auto rounded-full bg-[#F5F8FC] px-3 py-1 text-xs font-semibold text-[#0B1F33] ring-1 ring-slate-200">
                     {prodTotal} products
                   </span>
                 </div>
               </div>
 
-              <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="admin-card overflow-x-auto">
                 <table className="min-w-full divide-y divide-slate-200 text-sm">
-                  <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <thead className="bg-[#F5F8FC] text-left text-xs font-bold uppercase tracking-wider text-slate-500">
                     <tr>
                       <th className="px-4 py-3">Product</th>
                       <th className="px-4 py-3">Category / Brand</th>
@@ -1380,34 +1188,14 @@ export function AdminPage() {
                 </table>
               </div>
 
-              {prodTotalPages > 1 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600 shadow-sm">
-                  <span>
-                    Page <strong className="text-slate-900">{prodPage}</strong> of{' '}
-                    <strong className="text-slate-900">{prodTotalPages}</strong> ({prodTotal} total)
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={prodPage <= 1}
-                      onClick={() => setProdPage((p) => p - 1)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:border-[#0878D1] hover:text-[#0878D1] disabled:opacity-40"
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Previous</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={prodPage >= prodTotalPages}
-                      onClick={() => setProdPage((p) => p + 1)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:border-[#0878D1] hover:text-[#0878D1] disabled:opacity-40"
-                    >
-                      <span>Next</span>
-                      <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              )}
+              <AdminPagination
+                page={prodPage}
+                totalPages={prodTotalPages}
+                total={prodTotal}
+                itemLabel="products"
+                disabled={prodLoading}
+                onPageChange={setProdPage}
+              />
             </div>
           )}
 
@@ -1520,7 +1308,7 @@ export function AdminPage() {
           {tab === 'seo' && (
             <div className="mt-6 space-y-6">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                <div className="admin-card p-5">
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                     SEO / AEO / GEO Configured
                   </p>
@@ -1531,7 +1319,7 @@ export function AdminPage() {
                     Products with custom meta tags, FAQs, or GEO summaries.
                   </p>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                <div className="admin-card p-5">
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                     Sample Catalogue Records
                   </p>
@@ -1542,7 +1330,7 @@ export function AdminPage() {
                     Flagged with `is_sample = TRUE` in PostgreSQL.
                   </p>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                <div className="admin-card p-5">
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                     Dynamic XML Sitemap
                   </p>
@@ -1559,8 +1347,8 @@ export function AdminPage() {
                     Live XML index of active products, categories, and brands.
                   </p>
                 </div>
-                <div className="rounded-2xl border border-[#059669]/25 bg-[#F4FBF6] p-5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#047857]">
+                <div className="rounded-2xl border border-[#16B8A6]/30 bg-[#E6FAF7]/70 p-5 shadow-[0_1px_3px_rgba(11,31,51,0.06)]">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#0F766E]">
                     GEO AI Discovery (LLMs)
                   </p>
                   <div className="mt-2 flex flex-wrap gap-3">
@@ -1568,7 +1356,7 @@ export function AdminPage() {
                       href={apiUrl('/llms.txt')}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-display text-base font-bold text-[#047857] hover:underline"
+                      className="inline-flex items-center gap-1 font-display text-base font-bold text-[#0F766E] hover:underline"
                     >
                       <span>llms.txt</span>
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1589,7 +1377,7 @@ export function AdminPage() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <div className="admin-card p-5">
                 <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 lg:flex-row lg:items-center lg:justify-between">
                   <div>
                     <h2 className="font-display text-lg font-bold text-[#0B1F33]">
@@ -1604,7 +1392,7 @@ export function AdminPage() {
                       type="button"
                       disabled={seoGenerating}
                       onClick={() => void handleGenerateSeoMetadata(false)}
-                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0878D1] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#025684] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="admin-btn-primary py-1.5 text-xs"
                     >
                       {seoGenerating ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -1620,7 +1408,7 @@ export function AdminPage() {
                         value={seoSearch}
                         onChange={(e) => setSeoSearch(e.target.value)}
                         placeholder="Filter products..."
-                        className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs focus:border-[#0878D1] focus:outline-none"
+                        className="admin-input w-full py-1.5 pl-8 pr-3 text-xs"
                       />
                     </div>
                     <button
@@ -1635,7 +1423,7 @@ export function AdminPage() {
 
                 <div className="mt-4 overflow-x-auto">
                   <table className="min-w-full divide-y divide-slate-100 text-sm">
-                    <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <thead className="bg-[#F5F8FC] text-left text-xs font-bold uppercase tracking-wider text-slate-500">
                       <tr>
                         <th scope="col" className="px-4 py-3">Product</th>
                         <th scope="col" className="px-4 py-3">Category / Brand</th>
@@ -1656,13 +1444,13 @@ export function AdminPage() {
                         })
                         .slice(0, 15)
                         .map((p) => (
-                          <tr key={p.id} className="transition-colors hover:bg-slate-50/70">
-                            <td className="px-4 py-3 align-middle font-semibold text-slate-900">
+                          <tr key={p.id} className="transition-colors hover:bg-[#F5F8FC]/60">
+                            <td className="px-4 py-3 align-middle font-semibold text-[#0B1F33]">
                               <span className="line-clamp-2 max-w-[260px]">{p.name}</span>
                             </td>
                             <td className="px-4 py-3 align-middle text-xs text-slate-600">
                               <span className="whitespace-nowrap">
-                                {[p.category?.name, p.brand?.name].filter(Boolean).join(' • ') || '—'}
+                                {[p.category?.name, p.brand?.name].filter(Boolean).join(' · ') || '—'}
                               </span>
                             </td>
                             <td
@@ -1677,7 +1465,7 @@ export function AdminPage() {
                                   to={`/products/${p.slug}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0878D1] hover:text-[#0878D1]"
+                                  className="admin-btn-secondary px-2.5 py-1.5 text-xs"
                                 >
                                   <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                   <span>View</span>
@@ -1685,7 +1473,7 @@ export function AdminPage() {
                                 <button
                                   type="button"
                                   onClick={() => void openEditProduct(p.id, 'seo')}
-                                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0878D1] transition-colors hover:border-[#0878D1] hover:bg-[#EBF5FF]"
+                                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0878D1] transition-colors hover:border-[#0878D1] hover:bg-[#EBF5FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
                                 >
                                   <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                   <span>Edit SEO / AEO / GEO</span>
@@ -1704,7 +1492,7 @@ export function AdminPage() {
           {/* TAB 9: SETTINGS */}
           {tab === 'settings' && (
             <div className="mt-6 grid gap-6 lg:grid-cols-2">
-              <section className="rounded-2xl border border-slate-200 bg-white p-6">
+              <section className="admin-card p-6">
                 <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#0B1F33]">
                   <Settings className="h-5 w-5 text-[#0878D1]" aria-hidden="true" />
                   <span>Storefront &amp; Contact Configuration</span>
@@ -1715,24 +1503,24 @@ export function AdminPage() {
                 <dl className="mt-4 divide-y divide-slate-100 text-sm">
                   <div className="flex items-center justify-between py-2.5">
                     <dt className="text-slate-500">Public Site URL</dt>
-                    <dd className="font-mono text-xs font-semibold text-slate-900">{siteConfig.siteUrl}</dd>
+                    <dd className="font-mono text-xs font-semibold text-[#0B1F33]">{siteConfig.siteUrl}</dd>
                   </div>
                   <div className="flex items-center justify-between py-2.5">
                     <dt className="text-slate-500">Support Phone (`VITE_CONTACT_PHONE`)</dt>
-                    <dd className="text-xs font-semibold text-slate-900">{siteConfig.contactPhone || 'Not configured'}</dd>
+                    <dd className="text-xs font-semibold text-[#0B1F33]">{siteConfig.contactPhone || 'Not configured'}</dd>
                   </div>
                   <div className="flex items-center justify-between py-2.5">
                     <dt className="text-slate-500">Support Email (`VITE_CONTACT_EMAIL`)</dt>
-                    <dd className="text-xs font-semibold text-slate-900">{siteConfig.contactEmail || 'Not configured'}</dd>
+                    <dd className="text-xs font-semibold text-[#0B1F33]">{siteConfig.contactEmail || 'Not configured'}</dd>
                   </div>
                   <div className="flex items-center justify-between py-2.5">
                     <dt className="text-slate-500">WhatsApp (`VITE_WHATSAPP_NUMBER`)</dt>
-                    <dd className="text-xs font-semibold text-slate-900">{siteConfig.whatsappNumber || 'Not configured'}</dd>
+                    <dd className="text-xs font-semibold text-[#0B1F33]">{siteConfig.whatsappNumber || 'Not configured'}</dd>
                   </div>
                 </dl>
               </section>
 
-              <section className="rounded-2xl border border-slate-200 bg-white p-6">
+              <section className="admin-card p-6">
                 <h2 className="font-display text-lg font-bold text-[#0B1F33]">
                   Admin Account &amp; Future Extensions
                 </h2>
@@ -1742,482 +1530,24 @@ export function AdminPage() {
                 <div className="mt-4 flex flex-wrap gap-2.5">
                   <Link
                     to="/account"
-                    className="inline-flex items-center rounded-xl bg-[#0878D1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0663AE]"
+                    className="admin-btn-primary py-2 text-xs"
                   >
                     Open Account &amp; Security
                   </Link>
                   <Link
                     to="/"
-                    className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:border-[#0878D1]"
+                    className="admin-btn-secondary py-2 text-xs"
                   >
                     Open Storefront
                   </Link>
                 </div>
-                <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600">
-                  <p className="font-semibold text-slate-800">Note on Persistent Settings</p>
+                <div className="mt-5 rounded-xl border border-slate-200 bg-[#F5F8FC] p-3.5 text-xs text-slate-600">
+                  <p className="font-semibold text-[#0B1F33]">Note on Persistent Settings</p>
                   <p className="mt-1">
                     To edit contact details, homepage banners, or global FAQ entries directly from this Settings tab without redeploying environment variables, add a `site_settings` PostgreSQL table and `GET/PUT /api/admin/settings` endpoint.
                   </p>
                 </div>
               </section>
-            </div>
-          )}
-
-          {/* ORDER DETAIL MODAL */}
-          {selectedOrder && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
-              <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-                <div className="flex items-start justify-between border-b border-slate-200 pb-4">
-                  <div>
-                    <p className="font-mono text-lg font-bold text-slate-950">{selectedOrder.orderNumber}</p>
-                    <p className="text-xs text-slate-500">
-                      {selectedOrder.customerName} â€¢ {selectedOrder.mobileNumber}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedOrder(null)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#0B1F33] hover:border-[#0878D1] hover:text-[#0878D1]"
-                    >
-                      <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Back to Orders</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedOrder(null)}
-                      aria-label="Close order details"
-                      className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
-                    >
-                      <X className="h-5 w-5" />
-                    </button>
-                  </div>
-                </div>
-                <div className="mt-4 space-y-3 text-sm">
-                  <p className="text-xs text-slate-600">
-                    <strong>Shipping Address:</strong> {selectedOrder.shippingAddress}, {selectedOrder.cityArea} ({selectedOrder.pincode})
-                  </p>
-                  {selectedOrder.notes && (
-                    <p className="text-xs text-slate-600">
-                      <strong>Notes:</strong> {selectedOrder.notes}
-                    </p>
-                  )}
-                  {(selectedOrder.razorpayOrderId || selectedOrder.razorpayPaymentId) && (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-                      {selectedOrder.razorpayOrderId && (
-                        <p>
-                          <strong>Razorpay Order ID:</strong>{' '}
-                          <span className="font-mono">{selectedOrder.razorpayOrderId}</span>
-                        </p>
-                      )}
-                      {selectedOrder.razorpayPaymentId && (
-                        <p className="mt-1">
-                          <strong>Razorpay Payment ID:</strong>{' '}
-                          <span className="font-mono text-[#047857]">{selectedOrder.razorpayPaymentId}</span>
-                        </p>
-                      )}
-                      {selectedOrder.paidAt && (
-                        <p className="mt-1 text-slate-500">
-                          Paid on {new Date(selectedOrder.paidAt).toLocaleString('en-IN')}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                  <div className="border-t border-slate-200 pt-2">
-                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                      Ordered Products ({selectedOrder.items.reduce((sum, x) => sum + x.quantity, 0)})
-                    </p>
-                    <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
-                      {selectedOrder.items.map((it) => {
-                        const imgSrc = it.productImageUrl || '/images/cat-domestic.webp';
-                        const imgAlt = it.productImageAlt || it.productName;
-                        return (
-                          <li key={it.id} className="flex items-center justify-between gap-3 p-3 text-xs">
-                            <div className="flex min-w-0 items-center gap-3">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setPreviewOrderImage({
-                                    url: imgSrc,
-                                    alt: imgAlt,
-                                    name: it.productName,
-                                    slug: it.productSlug,
-                                    unitPrice: it.unitPrice,
-                                  })
-                                }
-                                aria-label={`View image of ${it.productName}`}
-                                title="Click to view product image"
-                                className="group relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-1 transition hover:border-[#0878D1]"
-                              >
-                                <img src={imgSrc} alt={imgAlt} className="h-full w-full object-contain" />
-                                <span className="absolute inset-0 flex items-center justify-center bg-[#0B1F33]/40 opacity-0 transition group-hover:opacity-100">
-                                  <ZoomIn className="h-4 w-4 text-white" aria-hidden="true" />
-                                </span>
-                              </button>
-
-                              <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  {it.productSlug ? (
-                                    <Link
-                                      to={`/products/${it.productSlug}`}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 font-semibold text-[#0878D1] hover:underline"
-                                    >
-                                      <span className="truncate">{it.productName}</span>
-                                      <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
-                                    </Link>
-                                  ) : (
-                                    <p className="font-semibold text-slate-900">{it.productName}</p>
-                                  )}
-                                  {it.variantLabel && (
-                                    <span className="inline-block rounded bg-[#EBF5FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#0878D1]">
-                                      {it.variantLabel}
-                                    </span>
-                                  )}
-                                </div>
-
-                                <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-slate-500">
-                                  <span>
-                                    Qty: <strong className="text-slate-800">{it.quantity}</strong>
-                                  </span>
-                                  <span>â€¢</span>
-                                  <span>
-                                    Price:{' '}
-                                    <strong className="text-slate-800">
-                                      {it.unitPrice != null
-                                        ? `â‚¹${it.unitPrice.toLocaleString('en-IN')}`
-                                        : 'On Enquiry'}
-                                    </strong>
-                                  </span>
-                                  {it.sku && (
-                                    <>
-                                      <span>â€¢</span>
-                                      <span>SKU: {it.sku}</span>
-                                    </>
-                                  )}
-                                </div>
-
-                                <div className="mt-1.5 flex flex-wrap items-center gap-3">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setPreviewOrderImage({
-                                        url: imgSrc,
-                                        alt: imgAlt,
-                                        name: it.productName,
-                                        slug: it.productSlug,
-                                        unitPrice: it.unitPrice,
-                                      })
-                                    }
-                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-[#0878D1]"
-                                  >
-                                    <ZoomIn className="h-3 w-3" aria-hidden="true" />
-                                    View Image
-                                  </button>
-                                  {it.productSlug && (
-                                    <Link
-                                      to={`/products/${it.productSlug}`}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0878D1] hover:underline"
-                                    >
-                                      <span>Open Product</span>
-                                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                                    </Link>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="shrink-0 text-right">
-                              <p className="text-sm font-bold text-[#0B1F33]">
-                                {it.lineTotal != null
-                                  ? `â‚¹${it.lineTotal.toLocaleString('en-IN')}`
-                                  : it.unitPrice != null
-                                    ? `â‚¹${(it.unitPrice * it.quantity).toLocaleString('en-IN')}`
-                                    : 'Confirm'}
-                              </p>
-                              {it.unitPrice != null && (
-                                <p className="text-[11px] text-slate-400">
-                                  â‚¹{it.unitPrice.toLocaleString('en-IN')} Ã— {it.quantity}
-                                </p>
-                              )}
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
-                      <div className="flex items-center gap-2">
-                        <Truck className="h-4 w-4 text-[#0878D1]" aria-hidden="true" />
-                        <p className="text-xs font-bold uppercase tracking-wider text-[#0B1F33]">
-                          Dispatch &amp; Status Management
-                        </p>
-                      </div>
-
-                      {/* Quick workflow stage actions */}
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {selectedOrder.orderStatus !== 'confirmed' &&
-                          selectedOrder.orderStatus !== 'dispatched' &&
-                          selectedOrder.orderStatus !== 'delivered' &&
-                          selectedOrder.orderStatus !== 'cancelled' && (
-                            <button
-                              type="button"
-                              disabled={dispatchSaving}
-                              onClick={() => void saveOrderDispatchModal('confirmed')}
-                              className="rounded-lg bg-[#EBF5FF] px-2.5 py-1 text-[11px] font-semibold text-[#0878D1] hover:bg-[#BAE6FD] disabled:opacity-60"
-                            >
-                              Confirm Order
-                            </button>
-                          )}
-                        {selectedOrder.orderStatus !== 'dispatched' &&
-                          selectedOrder.orderStatus !== 'delivered' &&
-                          selectedOrder.orderStatus !== 'cancelled' && (
-                            <button
-                              type="button"
-                              disabled={dispatchSaving}
-                              onClick={() => void saveOrderDispatchModal('dispatched')}
-                              className="rounded-lg bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-200 disabled:opacity-60"
-                            >
-                              Mark Dispatched
-                            </button>
-                          )}
-                        {selectedOrder.orderStatus !== 'delivered' &&
-                          selectedOrder.orderStatus !== 'cancelled' && (
-                            <button
-                              type="button"
-                              disabled={dispatchSaving}
-                              onClick={() => void saveOrderDispatchModal('delivered')}
-                              className="rounded-lg bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#047857] ring-1 ring-[#059669]/30 hover:bg-emerald-100 disabled:opacity-60"
-                            >
-                              Mark Delivered
-                            </button>
-                          )}
-                        {selectedOrder.paymentStatus !== 'paid' &&
-                          selectedOrder.orderStatus !== 'cancelled' && (
-                            <button
-                              type="button"
-                              disabled={dispatchSaving}
-                              onClick={() => void saveOrderDispatchModal(undefined, 'paid')}
-                              className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0B1F33] ring-1 ring-slate-200 hover:border-[#059669] hover:text-[#047857] disabled:opacity-60"
-                            >
-                              Mark Paid
-                            </button>
-                          )}
-                      </div>
-                    </div>
-
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                      <div>
-                        <label htmlFor="admin-disp-status" className="block text-[11px] font-semibold text-slate-700">
-                          Order Status
-                        </label>
-                        <select
-                          id="admin-disp-status"
-                          value={dispatchForm.orderStatus}
-                          onChange={(e) =>
-                            setDispatchForm((prev) => ({ ...prev, orderStatus: e.target.value }))
-                          }
-                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0B1F33] focus:border-[#0878D1] focus:outline-none"
-                        >
-                          <option value="placed">Placed</option>
-                          <option value="confirmed">Confirmed</option>
-                          <option value="dispatched">Dispatched</option>
-                          <option value="delivered">Delivered</option>
-                          <option value="cancelled">Cancelled</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label htmlFor="admin-disp-pay-status" className="block text-[11px] font-semibold text-slate-700">
-                          Payment Status
-                        </label>
-                        <select
-                          id="admin-disp-pay-status"
-                          value={dispatchForm.paymentStatus}
-                          onChange={(e) =>
-                            setDispatchForm((prev) => ({ ...prev, paymentStatus: e.target.value }))
-                          }
-                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0B1F33] focus:border-[#0878D1] focus:outline-none"
-                        >
-                          <option value="pending">Pending</option>
-                          <option value="cod_due">COD</option>
-                          <option value="paid">Paid</option>
-                          <option value="failed">Failed</option>
-                          <option value="cancelled">Cancelled</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label htmlFor="admin-disp-courier" className="block text-[11px] font-semibold text-slate-700">
-                          Courier / Carrier Name
-                        </label>
-                        <input
-                          id="admin-disp-courier"
-                          type="text"
-                          value={dispatchForm.courierName}
-                          onChange={(e) =>
-                            setDispatchForm((prev) => ({ ...prev, courierName: e.target.value }))
-                          }
-                          placeholder="e.g., BlueDart, DTDC, Self Delivery"
-                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-[#0B1F33] focus:border-[#0878D1] focus:outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label htmlFor="admin-disp-tracking" className="block text-[11px] font-semibold text-slate-700">
-                          Tracking / AWB Number
-                        </label>
-                        <input
-                          id="admin-disp-tracking"
-                          type="text"
-                          value={dispatchForm.trackingNumber}
-                          onChange={(e) =>
-                            setDispatchForm((prev) => ({ ...prev, trackingNumber: e.target.value }))
-                          }
-                          placeholder="e.g., AWB123456789"
-                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-[#0B1F33] focus:border-[#0878D1] focus:outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="mt-3">
-                      <label htmlFor="admin-disp-notes" className="block text-[11px] font-semibold text-slate-700">
-                        Dispatch / Delivery Notes (shown on customer Order Details when set)
-                      </label>
-                      <textarea
-                        id="admin-disp-notes"
-                        rows={2}
-                        value={dispatchForm.dispatchNotes}
-                        onChange={(e) =>
-                          setDispatchForm((prev) => ({ ...prev, dispatchNotes: e.target.value }))
-                        }
-                        placeholder="Optional courier branch, vehicle contact, or delivery instructions..."
-                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-[#0B1F33] focus:border-[#0878D1] focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap gap-2 text-[11px] text-slate-500">
-                        <span>Placed: {new Date(selectedOrder.createdAt).toLocaleDateString('en-IN')}</span>
-                        {selectedOrder.confirmedAt && (
-                          <span>â€¢ Confirmed: {new Date(selectedOrder.confirmedAt).toLocaleDateString('en-IN')}</span>
-                        )}
-                        {selectedOrder.dispatchedAt && (
-                          <span>â€¢ Dispatched: {new Date(selectedOrder.dispatchedAt).toLocaleDateString('en-IN')}</span>
-                        )}
-                        {selectedOrder.deliveredAt && (
-                          <span>â€¢ Delivered: {new Date(selectedOrder.deliveredAt).toLocaleDateString('en-IN')}</span>
-                        )}
-                        {selectedOrder.cancelledAt && (
-                          <span className="text-rose-600">
-                            â€¢ Cancelled: {new Date(selectedOrder.cancelledAt).toLocaleDateString('en-IN')}
-                          </span>
-                        )}
-                      </div>
-
-                      <button
-                        type="button"
-                        disabled={dispatchSaving}
-                        onClick={() => void saveOrderDispatchModal()}
-                        className="rounded-lg bg-[#0878D1] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0663AE] disabled:opacity-60"
-                      >
-                        {dispatchSaving ? 'Saving...' : 'Save Dispatch & Status'}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                      <span className="rounded-md bg-white px-2 py-0.5 font-semibold uppercase text-slate-700 ring-1 ring-slate-200">
-                        {selectedOrder.paymentMethod}
-                      </span>
-                      <span className="rounded-md bg-white px-2 py-0.5 font-semibold capitalize text-slate-700 ring-1 ring-slate-200">
-                        Payment: {selectedOrder.paymentStatus.replace('_', ' ')}
-                      </span>
-                      <span className="rounded-md bg-white px-2 py-0.5 font-semibold capitalize text-slate-700 ring-1 ring-slate-200">
-                        Order: {selectedOrder.orderStatus}
-                      </span>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-xs font-medium text-slate-500">Order Total: </span>
-                      <span className="font-display text-base font-bold text-[#0B1F33]">
-                        {(() => {
-                          const computed = selectedOrder.items.reduce(
-                            (sum, x) =>
-                              sum + (x.lineTotal != null ? x.lineTotal : x.unitPrice != null ? x.unitPrice * x.quantity : 0),
-                            0
-                          );
-                          const total = selectedOrder.subtotalAmount ?? (computed > 0 ? computed : null);
-                          return total != null ? `â‚¹${total.toLocaleString('en-IN')}` : 'Confirm';
-                        })()}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ORDER ITEM IMAGE PREVIEW LIGHTBOX */}
-          {previewOrderImage && (
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label={previewOrderImage.name}
-              onClick={() => setPreviewOrderImage(null)}
-              className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
-            >
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
-              >
-                <div className="mb-3 flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-display text-sm font-bold text-[#0B1F33]">
-                      {previewOrderImage.name}
-                    </p>
-                    {previewOrderImage.unitPrice != null && (
-                      <p className="mt-0.5 text-xs font-semibold text-[#0878D1]">
-                        Unit Price: â‚¹{previewOrderImage.unitPrice.toLocaleString('en-IN')}
-                      </p>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewOrderImage(null)}
-                    aria-label="Close product image preview"
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                    Close
-                  </button>
-                </div>
-                <div className="flex aspect-[4/3] items-center justify-center rounded-xl bg-slate-50 p-4">
-                  <img
-                    src={previewOrderImage.url}
-                    alt={previewOrderImage.alt}
-                    className="max-h-full max-w-full object-contain"
-                  />
-                </div>
-                {previewOrderImage.slug && (
-                  <div className="mt-3 flex justify-end">
-                    <Link
-                      to={`/products/${previewOrderImage.slug}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0878D1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0663AE]"
-                    >
-                      <span>Open Product Page</span>
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-                  </div>
-                )}
-              </div>
             </div>
           )}
         </main>

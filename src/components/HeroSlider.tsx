@@ -3,60 +3,55 @@ import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface HeroSlide {
+  id: string;
+  label: string;
   image: string;
   imageAlt: string;
-  href: string;
-  label: string;
+  to: string;
 }
 
 const SLIDES: HeroSlide[] = [
   {
+    id: 'complete-range',
+    label: 'Domestic RO Systems',
     image: '/images/hero-banner-1.webp',
-    imageAlt: 'Auro Water modern digital countertop and RO water purifiers',
-    href: '/categories/domestic-ro-systems',
-    label: 'Explore Countertop and Domestic RO Water Purifiers',
+    imageAlt: 'Auro Water domestic RO purifiers and water treatment systems',
+    to: '/categories/domestic-ro-systems',
   },
   {
+    id: 'commercial-ro',
+    label: 'Commercial & Industrial RO Plants',
     image: '/images/hero-banner-2.webp',
     imageAlt: 'Auro Water commercial skid-mounted and stainless steel RO purification plants',
-    href: '/categories/commercial-industrial-ro',
-    label: 'Explore Commercial RO Systems and Skid Plants',
+    to: '/categories/commercial-industrial-ro',
   },
   {
-    image: '/images/hero-banner-3.webp',
-    imageAlt: 'Auro Water translucent cabinet and wall-mounted domestic RO purifiers',
-    href: '/categories/domestic-ro-systems',
-    label: 'Browse Domestic RO Purifier Models',
-  },
-  {
+    id: 'spares-filters',
+    label: 'Standard Filtration Cartridges, Membranes, Pumps & RO Spares',
     image: '/images/hero-banner-4.webp',
-    imageAlt: 'Auro Water filtration cartridges, booster pumps, alkaline mineral balls, and RO spares',
-    href: '/categories/domestic-spares-filters',
-    label: 'Shop Domestic Spares and Filtration Cartridges',
+    imageAlt: 'Auro Water filtration cartridges, booster pumps, and RO replacement spares',
+    to: '/categories/domestic-spares-filters',
   },
   {
-    image: '/images/hero-banner-5.webp',
-    imageAlt: 'Auro Water industrial MS and SS multi-membrane RO water treatment plants',
-    href: '/categories/commercial-industrial-ro',
-    label: 'Explore Industrial Multi-Membrane RO Plants',
-  },
-  {
+    id: 'water-dispensers',
+    label: 'Stainless Steel Water Dispensers & Coolers',
     image: '/images/hero-banner-6.webp',
     imageAlt: 'Auro Water stainless steel drinking water coolers and commercial water dispensers',
-    href: '/categories/water-dispensers',
-    label: 'Explore Stainless Steel Water Dispensers and Coolers',
+    to: '/categories/water-dispensers',
   },
   {
-    image: '/images/hero-banner-7.webp',
-    imageAlt: 'Auro Water copper and translucent wall-mounted domestic RO water purifiers',
-    href: '/categories/domestic-ro-systems',
-    label: 'Explore Wall-Mounted Copper and RO Water Purifiers',
+    id: 'housings-cartridges',
+    label: 'Filter Housings, Pleated Cartridges & Spanner Wrenches',
+    image: '/images/hero-banner-9.jpg',
+    imageAlt: 'Auro Water pleated sediment cartridges, filter cartridges, housing spanner wrench, and blue filter housing',
+    to: '/categories/domestic-spares-filters',
   },
   {
-    image: '/images/hero-banner-8.webp',
-    imageAlt: 'Auro Water RO electrical spares including SMPS power supplies, UV lamps, and booster motors',
-    href: '/categories/domestic-spares-filters',
-    label: 'Shop RO Electrical Spares, Pumps, and UV Lamps',
+    id: 'connectors-fittings',
+    label: 'Quick-Connect Brass & Metal RO Fittings, Elbows & Fasteners',
+    image: '/images/hero-banner-10.jpg',
+    imageAlt: 'Auro Water metal and brass quick-connect RO connectors, elbow fittings, bolts, and washers',
+    to: '/categories/industrial-spares-membranes',
   },
 ];
 
@@ -67,9 +62,14 @@ export function HeroSlider() {
 
   useEffect(() => {
     if (paused) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
     const timer = setInterval(() => {
       setActive((prev) => (prev + 1) % SLIDES.length);
-    }, 5000);
+    }, 6500);
     return () => clearInterval(timer);
   }, [paused]);
 
@@ -103,91 +103,88 @@ export function HeroSlider() {
   return (
     <section
       aria-roledescription="carousel"
-      aria-label="Auro Water featured banner"
+      aria-label="Auro Water featured products"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
       className="bg-white"
     >
       <h1 className="sr-only">
-        Auro Water — Domestic, Commercial and Industrial Water Purification Catalogue
+        Auro Water Domestic Purifiers, Commercial RO Plants, Dispensers and Genuine Spares
       </h1>
 
-      <div className="mx-auto max-w-[1440px] px-4 pt-2 sm:px-6 sm:pt-2.5 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-4 pt-3 sm:px-6 sm:pt-4 lg:px-8">
         <div
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
-          className="perspective-stage group relative aspect-[3/1] max-h-[600px] w-full overflow-hidden rounded-xl shadow-[0_18px_40px_-18px_rgba(23,35,56,0.28)] sm:aspect-[16/5] sm:rounded-2xl"
+          className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-[#0B1F33] shadow-[0_16px_40px_-20px_rgba(11,31,51,0.35)]"
         >
-          {SLIDES.map((slide, idx) => {
-            const isActive = idx === active;
-            const isPrev = idx === (active - 1 + SLIDES.length) % SLIDES.length;
-            return (
-              <Link
-                key={slide.image}
-                to={slide.href}
-                aria-label={slide.label}
-                aria-hidden={!isActive}
-                tabIndex={isActive ? 0 : -1}
-                style={{
-                  transform: isActive
-                    ? 'perspective(1400px) rotateY(0deg) scale3d(1, 1, 1)'
-                    : isPrev
-                      ? 'perspective(1400px) rotateY(-8deg) scale3d(0.96, 0.96, 1)'
-                      : 'perspective(1400px) rotateY(8deg) scale3d(0.96, 0.96, 1)',
-                }}
-                className={`absolute inset-0 block h-full w-full transition-all duration-700 ease-out ${
-                  isActive ? 'z-10 opacity-100' : 'pointer-events-none z-0 opacity-0'
-                }`}
-              >
-                <img
-                  src={slide.image}
-                  alt={slide.imageAlt}
-                  className={`h-full w-full object-cover object-center transition-transform duration-[5000ms] ease-out ${
-                    isActive ? 'scale-[1.02]' : 'scale-100'
+          {/* Clean Banner Image Layer (no overlay text or CTA buttons) */}
+          <div className="relative min-h-[220px] sm:min-h-[380px] lg:min-h-[430px]">
+            {SLIDES.map((slide, idx) => {
+              const isActive = idx === active;
+              return (
+                <Link
+                  key={slide.id}
+                  to={slide.to}
+                  tabIndex={isActive ? 0 : -1}
+                  aria-hidden={!isActive}
+                  aria-label={slide.label}
+                  className={`absolute inset-0 block h-full w-full transition-opacity duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white ${
+                    isActive ? 'opacity-100' : 'pointer-events-none opacity-0'
                   }`}
-                />
-              </Link>
-            );
-          })}
+                >
+                  <img
+                    src={slide.image}
+                    alt={slide.imageAlt}
+                    loading={idx === 0 ? 'eager' : 'lazy'}
+                    className="h-full w-full object-cover object-center"
+                  />
+                </Link>
+              );
+            })}
 
-          {/* Left / Right Floating Arrows */}
-          <button
-            type="button"
-            onClick={goPrev}
-            aria-label="Previous slide"
-            className="absolute left-2 top-1/2 z-20 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-slate-800 shadow-md backdrop-blur-sm transition-all hover:scale-110 hover:bg-white hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] sm:left-4 sm:h-10 sm:w-10 lg:left-5 lg:h-11 lg:w-11"
-          >
-            <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
-          </button>
+            {/* Bottom Controls: Slide Tabs + Prev/Next */}
+            <div className="absolute bottom-3 right-4 z-20 flex items-center gap-2 sm:bottom-5 sm:right-6">
+              <div
+                role="tablist"
+                aria-label="Banner slides"
+                className="flex items-center gap-1.5 rounded-full bg-[#0B1F33]/65 px-2.5 py-1.5 backdrop-blur-sm"
+              >
+                {SLIDES.map((slide, idx) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === active}
+                    aria-label={`Slide ${idx + 1}: ${slide.label}`}
+                    onClick={() => setActive(idx)}
+                    className={`h-2 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                      idx === active ? 'w-6 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'
+                    }`}
+                  />
+                ))}
+              </div>
 
-          <button
-            type="button"
-            onClick={goNext}
-            aria-label="Next slide"
-            className="absolute right-2 top-1/2 z-20 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-slate-800 shadow-md backdrop-blur-sm transition-all hover:scale-110 hover:bg-white hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] sm:right-4 sm:h-10 sm:w-10 lg:right-5 lg:h-11 lg:w-11"
-          >
-            <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
-          </button>
-
-          {/* Bottom Pill Indicators */}
-          <div
-            role="tablist"
-            aria-label="Banner slides"
-            className="absolute bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-slate-950/40 px-2 py-1 backdrop-blur-md sm:bottom-4 sm:gap-2 sm:px-3 sm:py-1.5"
-          >
-            {SLIDES.map((slide, idx) => (
               <button
-                key={slide.image}
                 type="button"
-                role="tab"
-                aria-selected={idx === active}
-                aria-label={`Slide ${idx + 1}: ${slide.label}`}
-                onClick={() => setActive(idx)}
-                className={`h-1.5 rounded-full transition-all duration-300 sm:h-2 ${
-                  idx === active ? 'w-5 bg-white sm:w-7' : 'w-1.5 bg-white/55 hover:bg-white/85 sm:w-2'
-                }`}
-              />
-            ))}
+                onClick={goPrev}
+                aria-label="Previous slide"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-[#0B1F33]/70 text-white backdrop-blur-sm transition-colors hover:bg-white hover:text-[#0B1F33] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:h-9 sm:w-9"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={goNext}
+                aria-label="Next slide"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-[#0B1F33]/70 text-white backdrop-blur-sm transition-colors hover:bg-white hover:text-[#0B1F33] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:h-9 sm:w-9"
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
       </div>

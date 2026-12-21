@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -9,11 +9,9 @@ import {
   Globe,
   Mail,
   MapPin,
-  Menu,
   MessageCircle,
   Package,
   Phone,
-  ShieldAlert,
   Tag,
   Trash2,
   User,
@@ -22,25 +20,31 @@ import {
 } from 'lucide-react';
 import { BrandLoader } from '@/components/BrandLoader';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
+import { AdminTopBar } from '@/components/admin/AdminTopBar';
+import {
+  AdminAccessDenied,
+  AdminBreadcrumb,
+  AdminStatusBadge,
+  getEnquiryStatusBadge,
+} from '@/components/admin/AdminUi';
 import { ADMIN_NAV_ITEMS, type AdminEnquiryRow, type AdminTab } from '@/components/admin/types';
 import { useAuth } from '@/context/AuthContext';
+import { useCatalogue } from '@/context/CatalogueContext';
 import { useToast } from '@/context/ToastContext';
 import { apiFetch } from '@/lib/api';
+import {
+  fetchAdminTopBarMetaCached,
+  getCachedAdminTopBarMeta,
+} from '@/lib/adminCache';
 import { getAvailabilityLabel, getWhatsAppHref } from '@/lib/config';
 import { formatInr } from '@/lib/currency';
 import { usePageMeta } from '@/lib/usePageMeta';
 
-const ENQUIRY_STATUS_STYLES: Record<string, string> = {
-  new: 'bg-[#ECFDF5] text-[#047857] border-[#059669]/25',
-  contacted: 'bg-amber-50 text-amber-800 border-amber-200',
-  qualified: 'bg-[#EBF5FF] text-[#0878D1] border-[#0878D1]/25',
-  closed: 'bg-slate-100 text-slate-600 border-slate-200',
-};
-
 export function AdminEnquiryDetailPage() {
   const { enquiryId } = useParams<{ enquiryId: string }>();
   const navigate = useNavigate();
-  const { user, isAdmin, loading: authLoading } = useAuth();
+  const { user, isAdmin, loading: authLoading, signOut } = useAuth();
+  const { categories: catalogueCategories, brands: catalogueBrands } = useCatalogue();
   const { showToast } = useToast();
 
   usePageMeta(
@@ -51,6 +55,16 @@ export function AdminEnquiryDetailPage() {
   );
 
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [topBarMeta, setTopBarMeta] = useState(
+    () =>
+      getCachedAdminTopBarMeta() || {
+        newEnquiriesCount: 0,
+        pendingOrdersCount: 0,
+        recentEnquiries: [],
+        recentOrders: [],
+      }
+  );
   const [enquiry, setEnquiry] = useState<AdminEnquiryRow | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -87,15 +101,43 @@ export function AdminEnquiryDetailPage() {
   useEffect(() => {
     if (!authLoading && isAdmin) {
       void loadEnquiry();
+      void fetchAdminTopBarMetaCached().then((meta) => {
+        if (meta) setTopBarMeta(meta);
+      });
     } else if (!authLoading && !isAdmin) {
       setLoading(false);
     }
   }, [authLoading, isAdmin, loadEnquiry]);
 
-  function handleSelectTab(tab: AdminTab) {
-    const target = ADMIN_NAV_ITEMS.find((item) => item.id === tab);
-    navigate(target ? target.path : '/admin');
-  }
+  const topBarUser = useMemo(
+    () => ({
+      fullName: user?.fullName || 'Admin',
+      email: user?.email || '',
+    }),
+    [user?.email, user?.fullName]
+  );
+
+  const handleOpenMobileSidebar = useCallback(() => setMobileSidebarOpen(true), []);
+
+  const handleSearchProducts = useCallback(
+    (q: string) => {
+      const trimmed = q.trim();
+      navigate(trimmed ? `/admin/products?q=${encodeURIComponent(trimmed)}` : '/admin/products');
+    },
+    [navigate]
+  );
+
+  const handleSignOut = useCallback(() => {
+    void signOut().then(() => navigate('/'));
+  }, [signOut, navigate]);
+
+  const handleSelectTab = useCallback(
+    (tab: AdminTab) => {
+      const target = ADMIN_NAV_ITEMS.find((item) => item.id === tab);
+      navigate(target ? target.path : '/admin');
+    },
+    [navigate]
+  );
 
   async function handleStatusChange(nextStatus: string) {
     if (!enquiry) return;
@@ -167,31 +209,10 @@ export function AdminEnquiryDetailPage() {
 
   if (!user || !isAdmin) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-          <ShieldAlert className="mx-auto h-10 w-10 text-[#FF4208]" aria-hidden="true" />
-          <h1 className="mt-4 font-display text-xl font-bold text-[#0B1F33]">
-            Admin access required
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Please sign in with an administrator account to view enquiry details.
-          </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Link
-              to="/auth/signin?redirect=/admin/enquiries"
-              className="rounded-xl bg-[#0878D1] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0663AE]"
-            >
-              Sign In
-            </Link>
-            <Link
-              to="/"
-              className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-[#0878D1]"
-            >
-              Back Home
-            </Link>
-          </div>
-        </div>
-      </div>
+      <AdminAccessDenied
+        redirectPath="/admin/enquiries"
+        description="Please sign in with an administrator account to view enquiry details."
+      />
     );
   }
 
@@ -215,55 +236,55 @@ export function AdminEnquiryDetailPage() {
         onSelectTab={handleSelectTab}
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
+        badges={{
+          enquiries: topBarMeta.newEnquiriesCount,
+          orders: topBarMeta.pendingOrdersCount,
+        }}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Bar */}
-        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setMobileSidebarOpen(true)}
-                aria-label="Open admin menu"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:border-[#0878D1]/40 hover:text-[#0878D1] lg:hidden"
-              >
-                <Menu className="h-5 w-5" aria-hidden="true" />
-              </button>
+        <AdminTopBar
+          activeTab="enquiries"
+          onSelectTab={handleSelectTab}
+          onOpenMobileSidebar={handleOpenMobileSidebar}
+          globalSearch={globalSearch}
+          onGlobalSearchChange={setGlobalSearch}
+          onSearchProducts={handleSearchProducts}
+          categories={catalogueCategories}
+          brands={catalogueBrands}
+          newEnquiriesCount={topBarMeta.newEnquiriesCount}
+          pendingOrdersCount={topBarMeta.pendingOrdersCount}
+          recentEnquiries={topBarMeta.recentEnquiries}
+          recentOrders={topBarMeta.recentOrders}
+          user={topBarUser}
+          onSignOut={handleSignOut}
+        />
 
-              <nav aria-label="Admin breadcrumb" className="flex flex-wrap items-center gap-2 text-sm">
-                <Link to="/admin" className="font-medium text-slate-500 hover:text-[#0878D1]">
-                  Admin
-                </Link>
-                <span className="text-slate-300">/</span>
-                <Link
-                  to="/admin/enquiries"
-                  className="font-medium text-slate-500 hover:text-[#0878D1]"
-                >
-                  Enquiries
-                </Link>
-                <span className="text-slate-300">/</span>
-                <span className="font-semibold text-[#0B1F33]">
-                  Enquiry #{enquiryId}
-                </span>
-              </nav>
-            </div>
+        <main id="admin-main-content" className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <AdminBreadcrumb
+            items={[
+              { label: 'Admin', to: '/admin' },
+              { label: 'Enquiries', to: '/admin/enquiries' },
+              { label: `Enquiry #${enquiryId || ''}` },
+            ]}
+          />
 
+          <div className="mt-2">
             <Link
               to="/admin/enquiries"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0B1F33] transition-colors hover:border-[#0878D1] hover:text-[#0878D1]"
+              className="inline-flex items-center gap-1.5 rounded-lg py-1 text-xs font-semibold text-[#0878D1] transition-colors hover:text-[#0663AE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1] sm:text-sm"
             >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Back to Enquiries</span>
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span>Enquiries</span>
             </Link>
           </div>
-        </header>
 
-        <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
           {loading ? (
-            <BrandLoader label="Loading enquiry details..." />
+            <div className="mt-6">
+              <BrandLoader label="Loading enquiry details..." />
+            </div>
           ) : error || !enquiry ? (
-            <div className="rounded-2xl border border-[#FF4208]/30 bg-white p-8 text-center shadow-sm">
+            <div className="admin-card mt-6 p-8 text-center">
               <AlertCircle className="mx-auto h-10 w-10 text-[#FF4208]" aria-hidden="true" />
               <h1 className="mt-3 font-display text-lg font-bold text-[#0B1F33]">
                 {error || 'Enquiry not found'}
@@ -271,16 +292,16 @@ export function AdminEnquiryDetailPage() {
               <div className="mt-5 flex justify-center gap-3">
                 <Link
                   to="/admin/enquiries"
-                  className="rounded-xl bg-[#0878D1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0663AE]"
+                  className="admin-btn-primary text-xs"
                 >
                   Return to Enquiries
                 </Link>
               </div>
             </div>
           ) : (
-            <div className="space-y-6">
+            <div className="mt-3 space-y-6">
               {/* Enquiry Header Card */}
-              <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs sm:flex-row sm:items-center sm:p-6">
+              <div className="admin-card flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF5FF] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#0878D1]">
@@ -307,14 +328,16 @@ export function AdminEnquiryDetailPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
+                  {(() => {
+                    const eb = getEnquiryStatusBadge(enquiry.status);
+                    return <AdminStatusBadge label={eb.label} tone={eb.tone} showDot />;
+                  })()}
                   <select
                     value={enquiry.status}
                     disabled={updatingStatus}
                     aria-label={`Status for enquiry #${enquiry.id}`}
                     onChange={(e) => void handleStatusChange(e.target.value)}
-                    className={`rounded-xl border px-3 py-2 text-xs font-semibold focus:outline-none ${
-                      ENQUIRY_STATUS_STYLES[enquiry.status] || 'border-slate-300 bg-white'
-                    }`}
+                    className="admin-input px-3 py-2 text-xs font-semibold text-[#0B1F33]"
                   >
                     <option value="new">New</option>
                     <option value="contacted">Contacted</option>
@@ -326,7 +349,7 @@ export function AdminEnquiryDetailPage() {
                     type="button"
                     disabled={deleting}
                     onClick={() => void handleDelete()}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition-colors hover:border-[#FF4208]/40 hover:bg-orange-50 hover:text-[#FF4208] disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition-colors hover:border-[#FF4208]/40 hover:bg-orange-50 hover:text-[#FF4208] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4208]"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{deleting ? 'Deleting...' : 'Delete'}</span>

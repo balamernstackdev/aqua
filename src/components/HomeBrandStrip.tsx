@@ -33,13 +33,25 @@ export function HomeBrandStrip({ brands }: HomeBrandStripProps) {
     el.scrollBy({ left: direction * step, behavior: 'smooth' });
   }
 
-  if (brands.length === 0) return null;
+  const visibleBrands = React.useMemo(() => {
+    return [...brands]
+      .filter((b) => b.productCount > 0)
+      .sort((a, b) => {
+        const aHasLogo = a.logoUrl ? 1 : 0;
+        const bHasLogo = b.logoUrl ? 1 : 0;
+        if (bHasLogo !== aHasLogo) return bHasLogo - aHasLogo;
+        return b.productCount - a.productCount;
+      })
+      .slice(0, 18);
+  }, [brands]);
+
+  if (visibleBrands.length === 0) return null;
 
   return (
     <section
       id="brands-strip"
       aria-labelledby="home-brands-strip-heading"
-      className="scroll-mt-40 border-y border-[#0369A1]/10 bg-[#F7FAFF]"
+      className="scroll-mt-40 bg-white"
     >
       <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-9 lg:px-8">
         <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
@@ -79,9 +91,9 @@ export function HomeBrandStrip({ brands }: HomeBrandStripProps) {
 
             <Link
               to="/brands"
-              className="inline-flex items-center gap-1.5 rounded-lg text-sm font-semibold text-[#0369A1] transition-colors hover:text-[#075985]"
+              className="inline-flex items-center gap-1.5 rounded-lg text-sm font-semibold text-[#0369A1] transition-colors hover:text-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2"
             >
-              <span>All {brands.length} brands</span>
+              <span>View all brands</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
@@ -92,7 +104,7 @@ export function HomeBrandStrip({ brands }: HomeBrandStripProps) {
           onScroll={updateScrollButtons}
           className="no-scrollbar -mx-1 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-1 pb-2 scroll-smooth"
         >
-          {brands.map((brand) => (
+          {visibleBrands.map((brand) => (
             <Link
               key={brand.slug}
               to={`/brands/${brand.slug}`}

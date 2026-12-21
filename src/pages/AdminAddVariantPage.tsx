@@ -7,12 +7,12 @@ import {
   Info,
   Loader2,
   Plus,
-  ShieldAlert,
   Trash2,
 } from 'lucide-react';
 import { BrandLoader } from '@/components/BrandLoader';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { AdminTopBar } from '@/components/admin/AdminTopBar';
+import { AdminAccessDenied, AdminBreadcrumb } from '@/components/admin/AdminUi';
 import { ADMIN_NAV_ITEMS, type AdminTab } from '@/components/admin/types';
 import { useAuth } from '@/context/AuthContext';
 import { useCatalogue } from '@/context/CatalogueContext';
@@ -354,31 +354,10 @@ export function AdminAddVariantPage() {
 
   if (!user || !isAdmin) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-          <ShieldAlert className="mx-auto h-10 w-10 text-[#FF4208]" aria-hidden="true" />
-          <h1 className="mt-4 font-display text-xl font-bold text-[#0B1F33]">
-            Admin access required
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Please sign in with an administrator account to add product variants.
-          </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Link
-              to="/auth/signin?redirect=%2Fadmin%2Fvariants%2Fnew"
-              className="rounded-xl bg-[#0878D1] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0663AE]"
-            >
-              Sign In
-            </Link>
-            <Link
-              to="/"
-              className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-[#0878D1]"
-            >
-              Back Home
-            </Link>
-          </div>
-        </div>
-      </div>
+      <AdminAccessDenied
+        redirectPath="/admin/variants/new"
+        description="Please sign in with an administrator account to add product variants."
+      />
     );
   }
 
@@ -417,31 +396,13 @@ export function AdminAddVariantPage() {
           id="admin-main-content"
           className="mx-auto w-full max-w-[1160px] flex-1 px-4 py-6 sm:px-6 lg:px-8"
         >
-          {/* Breadcrumb */}
-          <nav
-            aria-label="Variant breadcrumb"
-            className="flex flex-wrap items-center gap-2 text-xs text-slate-500 sm:text-sm"
-          >
-            <Link
-              to="/admin"
-              className="font-medium text-slate-500 transition-colors hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
-            >
-              Admin
-            </Link>
-            <span className="text-slate-300" aria-hidden="true">
-              /
-            </span>
-            <Link
-              to="/admin/variants"
-              className="font-medium text-slate-500 transition-colors hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
-            >
-              Variants
-            </Link>
-            <span className="text-slate-300" aria-hidden="true">
-              /
-            </span>
-            <span className="font-semibold text-[#0B1F33]">Add Variant</span>
-          </nav>
+          <AdminBreadcrumb
+            items={[
+              { label: 'Admin', to: '/admin' },
+              { label: 'Variants', to: '/admin/variants' },
+              { label: 'Add Variant' },
+            ]}
+          />
 
           {/* Back Link */}
           <div className="mt-2">
@@ -468,7 +429,7 @@ export function AdminAddVariantPage() {
             <div className="flex flex-wrap items-center gap-2.5">
               <Link
                 to="/admin/variants"
-                className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-[#0B1F33] shadow-xs transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
+                className="admin-btn-secondary min-h-[42px]"
               >
                 Cancel
               </Link>
@@ -476,7 +437,7 @@ export function AdminAddVariantPage() {
                 type="submit"
                 form="add-variant-form"
                 disabled={submitting || productsLoading || productOptions.length === 0}
-                className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-[#0878D1] px-5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0663AE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                className="admin-btn-primary min-h-[42px]"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 <span>{submitting ? 'Creating Variant...' : 'Create Variant'}</span>
@@ -509,7 +470,7 @@ export function AdminAddVariantPage() {
           )}
 
           {/* Main White Form Card */}
-          <section className="mt-6 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:p-7">
+          <section className="admin-card mt-6 p-5 sm:p-7">
             {productsLoading ? (
               <BrandLoader label="Loading catalogue products..." />
             ) : productsError ? (

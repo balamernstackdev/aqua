@@ -7,8 +7,6 @@ import {
   ArrowUpCircle,
   ArrowUpDown,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Eye,
   History,
   Loader2,
@@ -18,7 +16,6 @@ import {
   Plus,
   RefreshCw,
   Search,
-  ShieldAlert,
   SlidersHorizontal,
   Warehouse,
   X,
@@ -26,6 +23,11 @@ import {
 import { BrandLoader } from '@/components/BrandLoader';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { AdminTopBar } from '@/components/admin/AdminTopBar';
+import {
+  AdminAccessDenied,
+  AdminBreadcrumb,
+  AdminPagination,
+} from '@/components/admin/AdminUi';
 import {
   ADMIN_NAV_ITEMS,
   type AdminCategoryRow,
@@ -470,31 +472,10 @@ export function AdminInventoryPage() {
 
   if (!user || !isAdmin) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-          <ShieldAlert className="mx-auto h-10 w-10 text-[#FF4208]" aria-hidden="true" />
-          <h1 className="mt-4 font-display text-xl font-bold text-[#0B1F33]">
-            Admin access required
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Please sign in with an administrator account to manage inventory.
-          </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Link
-              to="/auth/signin?redirect=/admin/inventory"
-              className="rounded-xl bg-[#0878D1] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0663AE]"
-            >
-              Sign In
-            </Link>
-            <Link
-              to="/"
-              className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-[#0878D1]"
-            >
-              Back Home
-            </Link>
-          </div>
-        </div>
-      </div>
+      <AdminAccessDenied
+        redirectPath="/admin/inventory"
+        description="Please sign in with an administrator account to manage inventory."
+      />
     );
   }
 
@@ -557,8 +538,15 @@ export function AdminInventoryPage() {
           id="admin-main-content"
           className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8"
         >
+          <AdminBreadcrumb
+            items={[
+              { label: 'Admin', to: '/admin' },
+              { label: 'Inventory' },
+            ]}
+          />
+
           {/* Page Header */}
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="mt-2 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
               <h1 className="flex items-center gap-2.5 font-display text-2xl font-bold tracking-tight text-[#0B1F33] sm:text-3xl">
                 <Warehouse className="h-6 w-6 text-[#0878D1]" aria-hidden="true" />
@@ -573,7 +561,7 @@ export function AdminInventoryPage() {
               <button
                 type="button"
                 onClick={() => openHistoryModal(null)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0B1F33] shadow-xs transition-colors hover:border-[#0878D1] hover:text-[#0878D1] sm:text-sm"
+                className="admin-btn-secondary"
               >
                 <History className="h-4 w-4 text-[#0878D1]" aria-hidden="true" />
                 <span>Movement History</span>
@@ -582,7 +570,7 @@ export function AdminInventoryPage() {
               <button
                 type="button"
                 onClick={() => void loadInventory()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0878D1] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0663AE] sm:text-sm"
+                className="admin-btn-primary"
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 <span>Refresh</span>
@@ -1050,34 +1038,15 @@ export function AdminInventoryPage() {
           </section>
 
           {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600 shadow-xs">
-              <span>
-                Page <strong className="text-[#0B1F33]">{page}</strong> of{' '}
-                <strong className="text-[#0B1F33]">{totalPages}</strong> ({totalItems} tracked items)
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:border-[#0878D1] disabled:opacity-50"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Previous</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:border-[#0878D1] disabled:opacity-50"
-                >
-                  <span>Next</span>
-                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          )}
+          <AdminPagination
+            page={page}
+            totalPages={totalPages}
+            total={totalItems}
+            itemLabel="tracked items"
+            disabled={loading}
+            onPageChange={setPage}
+            className="mt-4"
+          />
         </main>
       </div>
 
