@@ -28,9 +28,7 @@ import { usePageMeta } from '@/lib/usePageMeta';
 
 const PRESET_CATEGORY_IMAGES = [
   { label: 'Domestic RO', url: '/images/cat-domestic.webp' },
-  { label: 'Spares & Filters', url: '/images/cat-spares.webp' },
   { label: 'Commercial & Industrial', url: '/images/cat-industrial.webp' },
-  { label: 'Industrial Spares', url: '/images/cat-industrial-spares.jpg' },
   { label: 'Water Dispensers', url: '/images/cat-dispensers.webp' },
 ];
 

@@ -489,13 +489,13 @@ const POLICY_DOCS: Record<PolicyType, PolicyDoc> = {
     eyebrow: 'Dispatch & Delivery',
     path: '/shipping-policy',
     summary:
-      'Information on how Auro Water processes, dispatches, and coordinates pan-India delivery for domestic spares, purifiers, and commercial water treatment equipment.',
+      'Information on how Auro Water processes, dispatches, and coordinates pan-India delivery for domestic purifiers, water dispensers, and commercial water treatment equipment.',
     updatedLabel: 'Last updated: December 2026',
     sections: [
       {
         heading: '1. Dispatch & Delivery Timelines',
         paragraphs: [
-          'Ready-to-ship domestic purifiers, dispensers, and spare parts are generally dispatched through courier or transport partners with typical estimated delivery across serviceable Indian pin codes within 2 to 5 business days after confirmation (timelines vary by destination and carrier schedules).',
+          'Ready-to-ship domestic purifiers and water dispensers are generally dispatched through courier or transport partners with typical estimated delivery across serviceable Indian pin codes within 2 to 5 business days after confirmation (timelines vary by destination and carrier schedules).',
           'Commercial and industrial RO plants or made-to-order systems ship via dedicated surface freight after technical and schedule confirmation.',
         ],
       },

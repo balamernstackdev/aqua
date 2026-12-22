@@ -8,8 +8,6 @@ import {
   Filter,
   GlassWater,
   Home,
-  Layers,
-  Wrench,
 } from 'lucide-react';
 
 interface QuickFilterOption {
@@ -52,22 +50,6 @@ const QUICK_FILTERS: QuickFilterOption[] = [
     subtitle: 'Multi-membrane automated water plants',
     to: '/products?category=commercial-industrial-ro&q=1000',
     icon: Factory,
-    tone: 'green',
-  },
-  {
-    eyebrow: 'Routine Maintenance',
-    title: 'Domestic Filters & Pumps',
-    subtitle: '10" cartridges, inline sets & SMPS',
-    to: '/categories/domestic-spares-filters',
-    icon: Wrench,
-    tone: 'blue',
-  },
-  {
-    eyebrow: 'Plant Consumables',
-    title: '4040 / 8040 Membranes',
-    subtitle: 'FRP vessels, dosing & high-pressure parts',
-    to: '/categories/industrial-spares-membranes',
-    icon: Layers,
     tone: 'green',
   },
   {

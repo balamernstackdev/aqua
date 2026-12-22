@@ -40,8 +40,8 @@ const PHASES: ShowcasePhase[] = [
     eyebrow: 'STAGE 03 // EXPLODED 4-STAGE STACK',
     title: 'Sediment · Carbon · RO · UV Mineral',
     subtitle: 'Four independent purification cartridges extract in 3D alignment while pressurized H₂O flows.',
-    ctaLabel: 'View Spares & Membranes',
-    ctaHref: '/categories/domestic-spares',
+    ctaLabel: 'Browse All Systems',
+    ctaHref: '/products',
     targetProgress: 0.62,
   },
   {

@@ -19,6 +19,7 @@ import { BrandLoader } from '@/components/BrandLoader';
 import { HeroSlider } from '@/components/HeroSlider';
 import { HomeBrandStrip } from '@/components/HomeBrandStrip';
 import { HomeProductFinder } from '@/components/HomeProductFinder';
+import { HomeTestimonialsSection } from '@/components/HomeTestimonialsSection';
 import { BackToTopButton } from '@/components/HomeScrollControls';
 import { JsonLd } from '@/components/JsonLd';
 import { WishlistButton } from '@/components/WishlistButton';
@@ -37,15 +38,13 @@ export function HomePage() {
   const { categories, brands, products, loading, error, reload, prefetchProductDetail } =
     useCatalogue();
 
-  // Balanced, non-repeating popular products across domestic, commercial, dispensers, and spares
+  // Balanced, non-repeating popular products across domestic, commercial, and dispensers
   const popularProducts = useMemo(() => {
     if (products.length === 0) return [];
     const bucketSlugs = [
       'domestic-ro-systems',
       'commercial-industrial-ro',
       'water-dispensers',
-      'domestic-spares-filters',
-      'industrial-spares-membranes',
     ];
 
     const picked: ProductCardItem[] = [];
@@ -69,10 +68,9 @@ export function HomePage() {
       }
     };
 
-    pickFromBucket('domestic-ro-systems', 2);
-    pickFromBucket('commercial-industrial-ro', 2);
+    pickFromBucket('domestic-ro-systems', 3);
+    pickFromBucket('commercial-industrial-ro', 3);
     pickFromBucket('water-dispensers', 2);
-    pickFromBucket('domestic-spares-filters', 2);
 
     if (picked.length < 8) {
       for (const slug of bucketSlugs) {
@@ -500,6 +498,9 @@ export function HomePage() {
 
       {/* 7. BRAND SHOWCASE */}
       {!loading && brands.length > 0 && <HomeBrandStrip brands={brands} />}
+
+      {/* 7B. CUSTOMER TESTIMONIALS */}
+      <HomeTestimonialsSection />
 
       {/* 8. BUYING GUIDE & FAQs */}
       <section

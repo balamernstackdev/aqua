@@ -30,16 +30,13 @@ interface NavItem {
 
 const FALLBACK_CATEGORY_LINKS: NavItem[] = [
   { label: 'Domestic RO Systems', to: '/categories/domestic-ro-systems' },
-  { label: 'Domestic Spares & Filters', to: '/categories/domestic-spares-filters' },
   { label: 'Commercial & Industrial RO', to: '/categories/commercial-industrial-ro' },
   { label: 'Water Dispensers', to: '/categories/water-dispensers' },
 ];
 
 const MOBILE_CHIP_LABELS: Record<string, string> = {
   'Domestic RO Systems': 'Domestic RO',
-  'Domestic Spares & Filters': 'Spares & Filters',
   'Commercial & Industrial RO': 'Commercial RO',
-  'Industrial Spares & Membranes': 'Industrial Spares',
 };
 
 function getMobileChipLabel(label: string): string {
@@ -120,6 +117,7 @@ export function Header() {
       { label: 'All Products', to: '/products', highlighted: true },
       ...categoryItems,
       { label: 'Brands', to: '/brands' },
+      { label: 'Contact Us', to: '/contact' },
     ];
   }, [categories]);
 

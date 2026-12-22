@@ -45,6 +45,8 @@ import { AdminProductRow, type AdminProductRowItem } from '@/components/admin/Ad
 import { AdminVariantsPanel, type VariantSavePayload } from '@/components/admin/AdminVariantsPanel';
 import { AdminOrdersPanel } from '@/components/admin/AdminOrdersPanel';
 import { AdminEnquiriesPanel } from '@/components/admin/AdminEnquiriesPanel';
+import { AdminReviewsPanel } from '@/components/admin/AdminReviewsPanel';
+import { AdminCouponsPanel } from '@/components/admin/AdminCouponsPanel';
 import { AdminCustomersPanel } from '@/components/admin/AdminCustomersPanel';
 import type { CustomerUpdatePayload } from '@/components/admin/AdminCustomerEditModal';
 import {
@@ -86,6 +88,8 @@ const ADMIN_TAB_SUBTITLES: Record<AdminTab, string> = {
   brands: 'Manage manufacturer brands and storefront logos.',
   orders: 'Track customer orders, payment status, and dispatch fulfillment.',
   enquiries: 'Review customer product enquiries and B2B bulk quotation requests.',
+  reviews: 'Moderate customer product reviews and feature homepage testimonials.',
+  coupons: 'Create promo codes, percentage or fixed discounts, usage limits, and expiry rules.',
   users: 'Manage customer accounts, business profiles, and admin roles.',
   seo: 'Optimize SEO meta tags, AEO FAQ answers, and GEO AI summaries.',
   banners: 'Manage homepage hero banner slides.',
@@ -1275,6 +1279,12 @@ export function AdminPage() {
               onDeleteB2b={deleteB2bRecord}
             />
           )}
+
+          {/* TAB 6B: REVIEWS & TESTIMONIALS */}
+          {tab === 'reviews' && <AdminReviewsPanel notify={notify} />}
+
+          {/* TAB 6C: COUPONS & DISCOUNTS */}
+          {tab === 'coupons' && <AdminCouponsPanel notify={notify} />}
 
           {/* TAB 7: CUSTOMERS & ADMINS */}
           {tab === 'users' && (

@@ -10,6 +10,7 @@ import { BrandLoader } from '@/components/BrandLoader';
 import { BrandLogo } from '@/components/BrandLogo';
 import { ProductCard } from '@/components/ProductCard';
 import { ProductImageZoom } from '@/components/ProductImageZoom';
+import { ProductReviewsSection } from '@/components/ProductReviewsSection';
 import { WishlistButton } from '@/components/WishlistButton';
 import { JsonLd } from '@/components/JsonLd';
 
@@ -849,6 +850,8 @@ export function ProductDetailPage() {
             </section>
           </div>
         </div>
+
+        <ProductReviewsSection productSlug={product.slug} productName={product.name} />
 
         {product.relatedProducts.length > 0 && (
           <section className="mt-10 border-t border-slate-200 pt-8 sm:mt-16 sm:pt-12">

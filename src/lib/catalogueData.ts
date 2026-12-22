@@ -38,29 +38,17 @@ const CATEGORY_COPY: Record<string, { short: string; full: string; image: string
     image: '/images/cat-domestic.webp',
     order: 2,
   },
-  'domestic-spares-filters': {
-    short: 'Spun cartridges, inline filters, RO membranes, pumps, SMPS, and housings.',
-    full: 'Replacement domestic filtration consumables and electrical spares including 10-inch sediment cartridges, carbon blocks, membranes, booster pumps, solenoid valves, and pre-filter housings.',
-    image: '/images/cat-spares.webp',
-    order: 3,
-  },
   'commercial-industrial-ro': {
     short: 'Skid-mounted RO water plants from 100 LPH to 8000 LPH for institutions and industry.',
     full: 'Commercial and industrial reverse osmosis water treatment plants engineered for offices, schools, hotels, hospitals, and manufacturing facilities.',
     image: '/images/cat-industrial.webp',
-    order: 4,
-  },
-  'industrial-spares-membranes': {
-    short: '4040/8040 membranes, FRP vessels, high-pressure pumps, dosing kits, and panels.',
-    full: 'Industrial RO plant components including 4040 and 8040 membrane elements, FRP housings, vertical multistage pumps, dosing pumps, control panels, and flow instrumentation.',
-    image: '/images/cat-industrial-spares.jpg',
-    order: 5,
+    order: 3,
   },
   'water-dispensers': {
     short: 'Floor-standing, tabletop, bottleless dispensers, and stainless-steel water coolers.',
     full: 'Hot, normal, and cold drinking water dispensers alongside stainless-steel commercial storage coolers for workplaces, schools, and clinics.',
     image: '/images/cat-dispensers.webp',
-    order: 6,
+    order: 4,
   },
   'water-softeners-treatment': {
     short: 'Whole-house softeners, iron removal filters, sand/carbon vessels, and DM plants.',

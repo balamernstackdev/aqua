@@ -11,7 +11,9 @@ import {
   Plus,
   ShieldCheck,
   ShoppingCart,
+  Tag,
   Trash2,
+  X,
 } from 'lucide-react';
 import {
   ADDRESS_LABELS,
@@ -41,6 +43,31 @@ interface PaymentConfig {
   b2bInvoiceEnabled?: boolean;
   codInstructions?: string | null;
   mode: 'test' | 'live' | 'unconfigured';
+}
+
+interface AvailableCoupon {
+  code: string;
+  description: string | null;
+  discountType: 'percentage' | 'fixed';
+  discountValue: number;
+  minOrderAmount: number;
+  maxDiscountAmount: number | null;
+  categoryId?: number | null;
+  categoryName?: string | null;
+  productId?: number | null;
+  productName?: string | null;
+  expiresAt: string | null;
+}
+
+interface AppliedCoupon {
+  couponId: number;
+  code: string;
+  description: string | null;
+  discountType: 'percentage' | 'fixed';
+  discountValue: number;
+  discountAmount: number;
+  originalSubtotal: number;
+  finalTotal: number;
 }
 
 function submitRazorpayHostedCheckout(fields: Record<string, string>) {
@@ -136,6 +163,12 @@ export function CheckoutPage() {
   const [notes, setNotes] = useState('');
 
   const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
+  const [couponInput, setCouponInput] = useState('');
+  const [availableCoupons, setAvailableCoupons] = useState<AvailableCoupon[]>([]);
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
+  const [couponApplying, setCouponApplying] = useState(false);
+  const [couponError, setCouponError] = useState('');
+  const [couponSuccess, setCouponSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [statusLabel, setStatusLabel] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -201,6 +234,89 @@ export function CheckoutPage() {
       estimatedSubtotal: Math.round(total * 100) / 100,
     };
   }, [items]);
+
+  const payableTotal = useMemo(() => {
+    if (estimatedSubtotal == null) return null;
+    if (!appliedCoupon) return estimatedSubtotal;
+    return Math.max(1, Math.round((estimatedSubtotal - appliedCoupon.discountAmount) * 100) / 100);
+  }, [estimatedSubtotal, appliedCoupon]);
+
+  // Clear applied coupon if cart total changes below the evaluated subtotal
+  useEffect(() => {
+    if (!appliedCoupon) return;
+    if (estimatedSubtotal == null || Math.abs(estimatedSubtotal - appliedCoupon.originalSubtotal) > 0.01) {
+      setAppliedCoupon(null);
+      setCouponSuccess('');
+    }
+  }, [estimatedSubtotal, appliedCoupon]);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch('/api/coupons/available', { cache: 'no-store' })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = await res.json();
+        if (active && Array.isArray(data.items)) setAvailableCoupons(data.items);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function applyCouponCode(codeOverride?: string) {
+    const code = (codeOverride ?? couponInput).trim().toUpperCase();
+    setCouponError('');
+    setCouponSuccess('');
+    if (!code) {
+      setCouponError('Please enter a coupon code.');
+      return;
+    }
+    if (estimatedSubtotal == null || estimatedSubtotal <= 0) {
+      setCouponError('Coupons require verified pricing for all cart items.');
+      return;
+    }
+    setCouponApplying(true);
+    try {
+      const res = await apiFetch('/api/coupons/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code,
+          subtotal: estimatedSubtotal,
+          mobileNumber,
+          items: items.map((it) => ({
+            productSlug: it.slug,
+            variantId: it.variantId ?? null,
+            variantSku: it.variantSku ?? null,
+            quantity: it.quantity,
+          })),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.coupon) {
+        setAppliedCoupon(null);
+        setCouponError(data?.error || 'Coupon could not be applied.');
+        return;
+      }
+      setCouponInput(data.coupon.code);
+      setAppliedCoupon(data.coupon);
+      setCouponSuccess(
+        data.message || `Coupon ${data.coupon.code} applied!`
+      );
+    } catch {
+      setCouponError('Unable to validate coupon right now.');
+    } finally {
+      setCouponApplying(false);
+    }
+  }
+
+  function removeAppliedCoupon() {
+    setAppliedCoupon(null);
+    setCouponInput('');
+    setCouponError('');
+    setCouponSuccess('');
+  }
 
   const razorpayUnavailable =
     paymentConfig !== null && !paymentConfig.razorpayEnabled;
@@ -527,6 +643,7 @@ export function CheckoutPage() {
         companyName,
         gstNumber,
         paymentMethod: 'cod',
+        couponCode: appliedCoupon?.code || '',
         notes,
         items: buildOrderItemsPayload(),
       }),
@@ -585,6 +702,7 @@ export function CheckoutPage() {
         pincode,
         companyName,
         gstNumber,
+        couponCode: appliedCoupon?.code || '',
         notes,
         items: buildOrderItemsPayload(),
       }),
@@ -1191,8 +1309,8 @@ export function CheckoutPage() {
                   <ShieldCheck className="h-4 w-4 shrink-0 text-[#0369A1]" />
                   <span>
                     You will be redirected to complete payment securely on Razorpay Checkout
-                    {estimatedSubtotal != null
-                      ? ` for ${formatInr(estimatedSubtotal)}.`
+                    {payableTotal != null
+                      ? ` for ${formatInr(payableTotal)}.`
                       : '.'}
                   </span>
                 </div>
@@ -1220,8 +1338,8 @@ export function CheckoutPage() {
               {submitting
                 ? statusLabel || 'Processing...'
                 : paymentMethod === 'razorpay'
-                  ? estimatedSubtotal != null
-                    ? `Pay ${formatInr(estimatedSubtotal)} with Razorpay`
+                  ? payableTotal != null
+                    ? `Pay ${formatInr(payableTotal)} with Razorpay`
                     : 'Pay Online with Razorpay'
                   : 'Cash on Delivery'}
             </button>
@@ -1253,11 +1371,129 @@ export function CheckoutPage() {
               </ul>
 
               <div className="mt-4 border-t border-slate-200 pt-4 text-sm">
+                {/* Coupon Code Box */}
+                {allItemsHavePrice && (
+                  <div className="mb-4 space-y-2 border-b border-slate-100 pb-4">
+                    <label
+                      htmlFor="chk-coupon"
+                      className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600"
+                    >
+                      <Tag className="h-3.5 w-3.5 text-[#0369A1]" aria-hidden="true" />
+                      <span>Promo / Coupon Code</span>
+                    </label>
+                    {appliedCoupon ? (
+                      <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs">
+                        <div className="min-w-0">
+                          <p className="font-mono font-bold text-emerald-800">
+                            {appliedCoupon.code}
+                          </p>
+                          <p className="text-[11px] text-emerald-700">
+                            Saved {formatInr(appliedCoupon.discountAmount)}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={removeAppliedCoupon}
+                          aria-label="Remove coupon"
+                          className="rounded-lg p-1 text-emerald-700 hover:bg-emerald-100"
+                        >
+                          <X className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex gap-2">
+                        <input
+                          id="chk-coupon"
+                          type="text"
+                          value={couponInput}
+                          onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                          placeholder="Enter code"
+                          className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs uppercase text-slate-900 focus:border-[#0369A1] focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          disabled={couponApplying || !couponInput.trim()}
+                          onClick={() => void applyCouponCode()}
+                          className="shrink-0 rounded-lg bg-[#0B1F33] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0369A1] disabled:opacity-50"
+                        >
+                          {couponApplying ? '...' : 'Apply'}
+                        </button>
+                      </div>
+                    )}
+
+                    {couponError && (
+                      <p role="alert" className="text-[11px] font-medium text-red-600">
+                        {couponError}
+                      </p>
+                    )}
+                    {couponSuccess && !couponError && (
+                      <p role="status" className="text-[11px] font-medium text-emerald-700">
+                        {couponSuccess}
+                      </p>
+                    )}
+
+                    {!appliedCoupon && availableCoupons.length > 0 && (
+                      <div className="pt-1">
+                        <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                          Available Offers
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {availableCoupons.slice(0, 4).map((c) => (
+                            <button
+                              key={c.code}
+                              type="button"
+                              disabled={couponApplying}
+                              onClick={() => {
+                                setCouponInput(c.code);
+                                void applyCouponCode(c.code);
+                              }}
+                              title={
+                                c.description ||
+                                (c.productName
+                                  ? `Valid on ${c.productName}`
+                                  : c.categoryName
+                                    ? `Valid on ${c.categoryName}`
+                                    : undefined)
+                              }
+                              className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#0369A1]/50 bg-[#F0F9FF] px-2.5 py-1 text-[10px] font-bold text-[#0369A1] hover:bg-[#E0F2FE] disabled:opacity-50"
+                            >
+                              <span className="font-mono">{c.code}</span>
+                              <span className="font-medium text-slate-600">
+                                {c.discountType === 'percentage'
+                                  ? `${c.discountValue}% off`
+                                  : `₹${c.discountValue} off`}
+                                {c.productName
+                                  ? ` · ${c.productName}`
+                                  : c.categoryName
+                                    ? ` · ${c.categoryName}`
+                                    : ''}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {appliedCoupon && estimatedSubtotal != null && (
+                  <div className="mb-2 space-y-1.5 text-xs text-slate-600">
+                    <div className="flex items-center justify-between">
+                      <span>Subtotal</span>
+                      <span>{formatInr(estimatedSubtotal)}</span>
+                    </div>
+                    <div className="flex items-center justify-between font-semibold text-emerald-700">
+                      <span>Coupon ({appliedCoupon.code})</span>
+                      <span>− {formatInr(appliedCoupon.discountAmount)}</span>
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between font-bold text-slate-900">
                   <span>Order Total</span>
                   <span>
-                    {estimatedSubtotal != null
-                      ? formatInr(estimatedSubtotal)
+                    {payableTotal != null
+                      ? formatInr(payableTotal)
                       : 'Confirm on Dispatch'}
                   </span>
                 </div>

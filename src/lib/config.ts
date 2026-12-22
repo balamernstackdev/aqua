@@ -76,9 +76,9 @@ export const HOMEPAGE_FAQS = [
       'Yes. For commercial and industrial systems (100 LPH to 8000 LPH), raw water TDS, hardness, iron, turbidity, and daily operating hours determine pre-treatment vessels, membrane count, and high-pressure pump sizing.',
   },
   {
-    question: 'Can I enquire or order individual spare parts such as membranes, cartridges, or pumps?',
+    question: 'Can I enquire or order water purifiers, commercial RO plants, or dispensers online?',
     answer:
-      'Yes. You can filter the catalogue under Domestic Spares & Filters or Industrial Spares & Membranes, add items to your cart for Cash on Delivery (COD) checkout, or submit a product enquiry.',
+      'Yes. You can browse and filter the catalogue under Domestic RO Systems, Commercial & Industrial RO, or Water Dispensers, add items to your cart for online or Cash on Delivery (COD) checkout, or submit a product enquiry.',
   },
   {
     question: 'How are pricing, warranty, and installation service confirmed?',

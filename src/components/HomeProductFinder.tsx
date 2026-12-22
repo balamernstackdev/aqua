@@ -8,14 +8,13 @@ import {
   Home,
   Info,
   RotateCcw,
-  Wrench,
 } from 'lucide-react';
 import type { CategorySummary, ProductCardItem } from '@/lib/types';
 import { ProductCard } from './ProductCard';
 
-type UseCaseOption = 'home' | 'office' | 'industrial' | 'spares';
+type UseCaseOption = 'home' | 'office' | 'industrial';
 type WaterSourceOption = 'borewell' | 'municipal' | 'mixed';
-type CapacityOption = 'small' | 'medium' | 'large' | 'spares_std';
+type CapacityOption = 'small' | 'medium' | 'large';
 
 interface HomeProductFinderProps {
   products: ProductCardItem[];
@@ -32,7 +31,6 @@ const USE_CASES: Array<{
   { id: 'home', label: 'Home & Family', hint: 'Kitchen drinking water', icon: Home },
   { id: 'office', label: 'Office / School / Clinic', hint: 'Shared drinking water', icon: Building2 },
   { id: 'industrial', label: 'Commercial / Industrial', hint: '100–8000 LPH plants', icon: Gauge },
-  { id: 'spares', label: 'Filters & Spares', hint: 'Cartridges, membranes, pumps', icon: Wrench },
 ];
 
 const WATER_SOURCES: Array<{ id: WaterSourceOption; label: string; hint: string }> = [
@@ -57,10 +55,6 @@ const CAPACITIES_BY_USE: Record<
   industrial: [
     { id: 'medium', label: '250–500 LPH', hint: 'Small plant or process line' },
     { id: 'large', label: '1000–8000 LPH', hint: 'Industrial multi-membrane RO' },
-  ],
-  spares: [
-    { id: 'spares_std', label: 'Domestic 10" Spares & Cartridges', hint: 'Sediment, carbon, 1812 RO' },
-    { id: 'large', label: 'Commercial / Industrial 20" & 4040/8040', hint: 'Vessels, membranes & pumps' },
   ],
 };
 
@@ -115,22 +109,11 @@ export function HomeProductFinder({
       keywords = ['dispenser', 'cooler', '25 lph', '50 lph', '100 lph', '250 lph', 'commercial', 'ro'];
       summary =
         'For offices, clinics, and schools, pair a commercial RO plant with stainless steel water dispensers or coolers based on daily headcount.';
-    } else if (useCase === 'industrial') {
-      targetSlugs = ['commercial-industrial-ro', 'industrial-spares-membranes'];
+    } else {
+      targetSlugs = ['commercial-industrial-ro'];
       keywords = ['500', '1000', '2000', 'lph', 'industrial', 'plant', 'ss', 'ms', 'frp'];
       summary =
         'Commercial and industrial RO plants are configured around feed water TDS, hardness, iron, and operating hours.';
-    } else {
-      targetSlugs =
-        capacity === 'large'
-          ? ['industrial-spares-membranes', 'domestic-spares-filters']
-          : ['domestic-spares-filters', 'industrial-spares-membranes'];
-      keywords =
-        capacity === 'large'
-          ? ['4040', '8040', '20"', 'vessel', 'membrane', 'pump', 'housing']
-          : ['10"', 'sediment', 'carbon', 'membrane', 'filter', 'cartridge', 'pump'];
-      summary =
-        'Match standard cartridge dimensions (10" or 20"), membrane size, and connector fittings to your existing system.';
     }
 
     const inTargetCategories = products.filter((p) => targetSlugs.includes(p.category.slug));

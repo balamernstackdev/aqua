@@ -48,20 +48,6 @@ const DEFAULT_SLIDES: HeroBannerSlide[] = [
     secondaryCtaTo: '/enquiry',
   },
   {
-    id: 'spares-filters',
-    headlineTop: 'Genuine Spares,',
-    headlineAccent: 'Always Ready',
-    description:
-      'Standard 10" and 20" filter cartridges, housings, RO membranes, pumps and fittings.',
-    imageUrl: '/images/hero-banner-9.jpg',
-    imageAlt:
-      'Auro Water pleated sediment cartridges, filter cartridges, housing spanner wrench, and blue filter housing',
-    primaryCtaLabel: 'Shop Spares & Filters',
-    primaryCtaTo: '/categories/domestic-spares-filters',
-    secondaryCtaLabel: 'Industrial Spares',
-    secondaryCtaTo: '/categories/industrial-spares-membranes',
-  },
-  {
     id: 'water-dispensers',
     headlineTop: 'Drinking Water,',
     headlineAccent: 'On Demand',
@@ -73,20 +59,6 @@ const DEFAULT_SLIDES: HeroBannerSlide[] = [
     primaryCtaTo: '/categories/water-dispensers',
     secondaryCtaLabel: 'Get Product Guidance',
     secondaryCtaTo: '/enquiry',
-  },
-  {
-    id: 'connectors-fittings',
-    headlineTop: 'Precision Fittings,',
-    headlineAccent: 'Built to Last',
-    description:
-      'Metal and brass quick-connect RO adapters, elbows and mounting hardware for every build.',
-    imageUrl: '/images/hero-banner-10.jpg',
-    imageAlt:
-      'Auro Water metal and brass quick-connect RO connectors, elbow fittings, bolts, and washers',
-    primaryCtaLabel: 'Shop Industrial Spares',
-    primaryCtaTo: '/categories/industrial-spares-membranes',
-    secondaryCtaLabel: 'Browse All Products',
-    secondaryCtaTo: '/products',
   },
 ];
 

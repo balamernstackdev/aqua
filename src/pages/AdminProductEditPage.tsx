@@ -260,6 +260,54 @@ export function AdminProductEditPage() {
     null
   );
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [categoryProducts, setCategoryProducts] = useState<Array<{ id: number; name: string }>>([]);
+  const [loadingCategoryProducts, setLoadingCategoryProducts] = useState(false);
+
+  const selectedCategoryId = form?.categoryId || 0;
+  const currentEditingId = form?.id || 0;
+
+  useEffect(() => {
+    if (!isAdmin || !selectedCategoryId) {
+      setCategoryProducts([]);
+      setLoadingCategoryProducts(false);
+      return;
+    }
+    let active = true;
+    const controller = new AbortController();
+    setLoadingCategoryProducts(true);
+    apiFetch(
+      `/api/admin/products?categoryId=${encodeURIComponent(String(selectedCategoryId))}&limit=200&status=all`,
+      { cache: 'no-store', signal: controller.signal }
+    )
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!active) return;
+        const seen = new Set<string>();
+        const list: Array<{ id: number; name: string }> = [];
+        for (const row of Array.isArray(data.items) ? data.items : []) {
+          const rowId = Number(row.id);
+          const rowName = String(row.name || '').trim();
+          if (!rowName || (currentEditingId && rowId === currentEditingId)) continue;
+          const key = rowName.toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          list.push({ id: rowId, name: rowName });
+        }
+        list.sort((a, b) => a.name.localeCompare(b.name));
+        setCategoryProducts(list);
+      })
+      .catch(() => {
+        if (active) setCategoryProducts([]);
+      })
+      .finally(() => {
+        if (active) setLoadingCategoryProducts(false);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [isAdmin, selectedCategoryId, currentEditingId]);
 
   usePageMeta(
     isNewMode
@@ -821,62 +869,6 @@ export function AdminProductEditPage() {
                     <div className="grid gap-5 sm:grid-cols-2">
                       <div>
                         <label
-                          htmlFor="pe-name"
-                          className="block text-xs font-bold text-[#0B1F33] sm:text-sm"
-                        >
-                          Product Name <span className="text-[#FF4208]">*</span>
-                        </label>
-                        <input
-                          id="pe-name"
-                          type="text"
-                          required
-                          value={form.name}
-                          onChange={(e) => {
-                            setForm({ ...form, name: e.target.value });
-                            if (fieldErrors.name) {
-                              setFieldErrors((prev) => ({ ...prev, name: '' }));
-                            }
-                          }}
-                          aria-invalid={Boolean(fieldErrors.name)}
-                          className={`mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#0B1F33] transition-colors focus:outline-none focus:ring-2 ${
-                            fieldErrors.name
-                              ? 'border-[#FF4208] focus:border-[#FF4208] focus:ring-[#FF4208]/20'
-                              : 'border-slate-300 focus:border-[#0878D1] focus:ring-[#0878D1]/20'
-                          }`}
-                        />
-                        {fieldErrors.name ? (
-                          <p role="alert" className="mt-1 text-xs font-medium text-[#C93000]">
-                            {fieldErrors.name}
-                          </p>
-                        ) : (
-                          <p className="mt-1 text-xs text-slate-500">
-                            The name shown on the website and catalogue.
-                          </p>
-                        )}
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="pe-slug"
-                          className="block text-xs font-bold text-[#0B1F33] sm:text-sm"
-                        >
-                          URL Slug (auto if blank)
-                        </label>
-                        <input
-                          id="pe-slug"
-                          type="text"
-                          value={form.slug}
-                          onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                          placeholder="e.g. legend-ro-uv-purifier"
-                          className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-sm text-[#0B1F33] focus:border-[#0878D1] focus:outline-none focus:ring-2 focus:ring-[#0878D1]/20"
-                        />
-                        <p className="mt-1 text-xs text-slate-500">
-                          URL-friendly version of the product name (e.g., product-name).
-                        </p>
-                      </div>
-
-                      <div>
-                        <label
                           htmlFor="pe-category"
                           className="block text-xs font-bold text-[#0B1F33] sm:text-sm"
                         >
@@ -924,6 +916,93 @@ export function AdminProductEditPage() {
                         </select>
                         <p className="mt-1 text-xs text-slate-500">
                           Product brand or manufacturer.
+                        </p>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="pe-name-select"
+                          className="block text-xs font-bold text-[#0B1F33] sm:text-sm"
+                        >
+                          Product Name <span className="text-[#FF4208]">*</span>
+                        </label>
+                        <select
+                          id="pe-name-select"
+                          aria-label="Select existing product name from selected category"
+                          value={
+                            categoryProducts.some((p) => p.name === form.name) ? form.name : ''
+                          }
+                          disabled={loadingCategoryProducts || categoryProducts.length === 0}
+                          onChange={(e) => {
+                            const selectedName = e.target.value;
+                            if (!selectedName) return;
+                            setForm({ ...form, name: selectedName });
+                            if (fieldErrors.name) {
+                              setFieldErrors((prev) => ({ ...prev, name: '' }));
+                            }
+                          }}
+                          className="mt-1.5 w-full rounded-xl border border-slate-300 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0B1F33] focus:border-[#0878D1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0878D1]/20 disabled:cursor-not-allowed disabled:text-slate-400"
+                        >
+                          <option value="">
+                            {loadingCategoryProducts
+                              ? 'Loading products for this category...'
+                              : categoryProducts.length === 0
+                                ? 'No existing products in this category'
+                                : `Choose from ${categoryProducts.length} existing ${categoryProducts.length === 1 ? 'product' : 'products'} (optional)`}
+                          </option>
+                          {categoryProducts.map((p) => (
+                            <option key={p.id} value={p.name}>
+                              {p.name}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          id="pe-name"
+                          type="text"
+                          required
+                          value={form.name}
+                          placeholder="Or type a custom product name..."
+                          onChange={(e) => {
+                            setForm({ ...form, name: e.target.value });
+                            if (fieldErrors.name) {
+                              setFieldErrors((prev) => ({ ...prev, name: '' }));
+                            }
+                          }}
+                          aria-invalid={Boolean(fieldErrors.name)}
+                          className={`mt-2 w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#0B1F33] transition-colors focus:outline-none focus:ring-2 ${
+                            fieldErrors.name
+                              ? 'border-[#FF4208] focus:border-[#FF4208] focus:ring-[#FF4208]/20'
+                              : 'border-slate-300 focus:border-[#0878D1] focus:ring-[#0878D1]/20'
+                          }`}
+                        />
+                        {fieldErrors.name ? (
+                          <p role="alert" className="mt-1 text-xs font-medium text-[#C93000]">
+                            {fieldErrors.name}
+                          </p>
+                        ) : (
+                          <p className="mt-1 text-xs text-slate-500">
+                            Pick an existing product from the selected category above, or enter a new name.
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="pe-slug"
+                          className="block text-xs font-bold text-[#0B1F33] sm:text-sm"
+                        >
+                          URL Slug (auto if blank)
+                        </label>
+                        <input
+                          id="pe-slug"
+                          type="text"
+                          value={form.slug}
+                          onChange={(e) => setForm({ ...form, slug: e.target.value })}
+                          placeholder="e.g. legend-ro-uv-purifier"
+                          className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-sm text-[#0B1F33] focus:border-[#0878D1] focus:outline-none focus:ring-2 focus:ring-[#0878D1]/20"
+                        />
+                        <p className="mt-1 text-xs text-slate-500">
+                          URL-friendly version of the product name (e.g., product-name).
                         </p>
                       </div>
 

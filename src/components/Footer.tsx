@@ -12,7 +12,7 @@ interface FooterLinkItem {
 
 const FALLBACK_CATEGORIES = [
   { name: 'Domestic RO Systems', slug: 'domestic-ro-systems', productCount: 0 },
-  { name: 'Domestic Spares & Filters', slug: 'domestic-spares-filters', productCount: 0 },
+  { name: 'Commercial & Industrial RO', slug: 'commercial-industrial-ro', productCount: 0 },
   { name: 'Water Dispensers', slug: 'water-dispensers', productCount: 0 },
 ];
 

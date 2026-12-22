@@ -7,10 +7,12 @@ import {
   Image as ImageIcon,
   Layers,
   Mail,
+  MessageSquareText,
   Package,
   Settings,
   ShoppingCart,
   Tag,
+  TicketPercent,
   Users,
 } from 'lucide-react';
 
@@ -23,6 +25,8 @@ export type AdminTab =
   | 'brands'
   | 'orders'
   | 'enquiries'
+  | 'reviews'
+  | 'coupons'
   | 'users'
   | 'seo'
   | 'banners'
@@ -301,6 +305,46 @@ export interface AdminCustomerDetail {
   b2bRequests: AdminCustomerB2bRequest[];
 }
 
+export interface AdminReviewRow {
+  id: number;
+  productId: number;
+  productName: string;
+  productSlug: string;
+  productImageUrl: string | null;
+  reviewerName: string;
+  reviewerLocation: string | null;
+  rating: number;
+  title: string | null;
+  comment: string;
+  status: 'pending' | 'approved' | 'rejected';
+  isTestimonial: boolean;
+  isVerifiedPurchase: boolean;
+  adminNote: string | null;
+  createdAt: string;
+}
+
+export interface AdminCouponRow {
+  id: number;
+  code: string;
+  description: string | null;
+  discountType: 'percentage' | 'fixed';
+  discountValue: number;
+  minOrderAmount: number;
+  maxDiscountAmount: number | null;
+  usageLimit: number | null;
+  usedCount: number;
+  perUserLimit: number | null;
+  categoryId: number | null;
+  categoryName: string | null;
+  productId: number | null;
+  productName: string | null;
+  startsAt: string | null;
+  expiresAt: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AdminNavItem {
   id: AdminTab;
   label: string;
@@ -317,6 +361,8 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: 'brands', label: 'Brands', path: '/admin/brands', icon: Tag },
   { id: 'orders', label: 'Orders', path: '/admin/orders', icon: ShoppingCart },
   { id: 'enquiries', label: 'Enquiries', path: '/admin/enquiries', icon: Mail },
+  { id: 'reviews', label: 'Reviews', path: '/admin/reviews', icon: MessageSquareText },
+  { id: 'coupons', label: 'Coupons', path: '/admin/coupons', icon: TicketPercent },
   { id: 'users', label: 'Customers', path: '/admin/customers', icon: Users },
   { id: 'seo', label: 'SEO & Content', path: '/admin/seo', icon: FileText },
   { id: 'banners', label: 'Banners', path: '/admin/banners', icon: ImageIcon },
