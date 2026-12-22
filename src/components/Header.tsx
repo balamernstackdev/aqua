@@ -631,7 +631,7 @@ export function Header() {
         className="hidden pb-3 pt-2.5 lg:block"
       >
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#0B1F33] px-3.5 py-2 shadow-sm">
+          <div className="flex flex-wrap items-center justify-start gap-2 rounded-2xl bg-[#0B1F33] px-3.5 py-2 shadow-sm">
             {navItems.map((item) => {
               const isActive =
                 location.pathname === item.to ||
