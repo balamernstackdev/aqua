@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react';
-import { resolveProductImageUrl } from '@/lib/transparentImageMap';
+import { TransparentProductImage } from '@/components/TransparentProductImage';
 
 export interface GalleryImageItem {
   id: number;
@@ -28,12 +28,15 @@ export function ProductImageLightbox({
   onSelectIndex,
 }: ProductImageLightboxProps) {
   const [zoomScale, setZoomScale] = useState(1);
+  const [panOrigin, setPanOrigin] = useState({ x: 50, y: 50 });
+  const stageRef = useRef<HTMLDivElement>(null);
   const pinchStartDistRef = useRef<number | null>(null);
   const pinchStartScaleRef = useRef<number>(1);
   const touchStartXRef = useRef<number | null>(null);
 
   useEffect(() => {
     setZoomScale(1);
+    setPanOrigin({ x: 50, y: 50 });
   }, [activeIndex, isOpen]);
 
   useEffect(() => {
@@ -98,6 +101,43 @@ export function ProductImageLightbox({
     touchStartXRef.current = null;
   };
 
+  const handleStageMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (zoomScale <= 1) return;
+    if (
+      typeof window !== 'undefined' &&
+      (window.matchMedia('(pointer: coarse)').matches ||
+        window.matchMedia('(hover: none)').matches)
+    ) {
+      return;
+    }
+    const el = stageRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const x = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100));
+    const y = Math.min(100, Math.max(0, ((e.clientY - rect.top) / rect.height) * 100));
+    setPanOrigin({ x, y });
+  };
+
+  const toggleZoomAtPoint = (clientX?: number, clientY?: number) => {
+    setZoomScale((s) => {
+      if (s > 1) {
+        setPanOrigin({ x: 50, y: 50 });
+        return 1;
+      }
+      if (typeof clientX === 'number' && typeof clientY === 'number' && stageRef.current) {
+        const rect = stageRef.current.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          setPanOrigin({
+            x: Math.min(100, Math.max(0, ((clientX - rect.left) / rect.width) * 100)),
+            y: Math.min(100, Math.max(0, ((clientY - rect.top) / rect.height) * 100)),
+          });
+        }
+      }
+      return 2;
+    });
+  };
+
   return createPortal(
     <div
       role="dialog"
@@ -111,7 +151,7 @@ export function ProductImageLightbox({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top bar */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#D6E8F5] bg-[#F5F9FC] px-4 py-3 sm:px-6">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#D6E8F5] bg-white px-4 py-3 sm:px-6">
           <div className="min-w-0">
             <p className="truncate font-display text-sm font-bold text-[#0B2038] sm:text-base">
               {productName}
@@ -126,7 +166,7 @@ export function ProductImageLightbox({
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
-              onClick={() => setZoomScale((s) => (s > 1 ? 1 : 2))}
+              onClick={() => toggleZoomAtPoint()}
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#D6E8F5] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B2038] transition-colors hover:border-[#007BFF] hover:text-[#0056D6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF]"
             >
               {zoomScale > 1 ? (
@@ -155,14 +195,12 @@ export function ProductImageLightbox({
 
         {/* Main stage */}
         <div
+          ref={stageRef}
+          onMouseMove={handleStageMouseMove}
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
-          className="relative flex min-h-[320px] flex-1 items-center justify-center overflow-auto p-4 sm:min-h-[460px] sm:p-8"
-          style={{
-            background:
-              'linear-gradient(180deg, #E8F8FF 0%, #D5F2FF 55%, #C4EBFF 100%)',
-          }}
+          className="relative flex min-h-[320px] flex-1 items-center justify-center overflow-hidden bg-white p-4 sm:min-h-[460px] sm:p-8"
         >
           {images.length > 1 && (
             <button
@@ -176,20 +214,30 @@ export function ProductImageLightbox({
           )}
 
           <div
-            onClick={() => setZoomScale((s) => (s > 1 ? 1 : 2))}
-            className={`flex items-center justify-center transition-transform duration-200 ${
+            onClick={(e) => toggleZoomAtPoint(e.clientX, e.clientY)}
+            className={`flex h-full w-full items-center justify-center ${
               zoomScale > 1 ? 'cursor-zoom-out' : 'cursor-zoom-in'
             }`}
           >
-            <img
-              key={activeImg.url}
-              src={resolveProductImageUrl(activeImg.url)}
-              alt={activeImg.alt}
-              style={{ transform: `scale(${zoomScale})` }}
-              className="pdp-image-reveal max-h-[62vh] w-auto max-w-full select-none object-contain transition-transform duration-200"
-              draggable={false}
-            />
+            <div key={activeImg.url} className="pdp-image-reveal flex items-center justify-center">
+              <TransparentProductImage
+                src={activeImg.url}
+                alt={activeImg.alt}
+                style={{
+                  transform: `scale(${zoomScale})`,
+                  transformOrigin: `${panOrigin.x}% ${panOrigin.y}%`,
+                }}
+                className="max-h-[62vh] w-auto max-w-full select-none object-contain will-change-transform transition-transform duration-150 ease-out"
+                draggable={false}
+              />
+            </div>
           </div>
+
+          {zoomScale > 1 && (
+            <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full bg-[#0B2038]/85 px-3 py-1 text-[11px] font-semibold text-white shadow-sm backdrop-blur-sm">
+              {zoomScale.toFixed(1)}x Zoom • Move pointer to pan • Click to reset
+            </div>
+          )}
 
           {images.length > 1 && (
             <button

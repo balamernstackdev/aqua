@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Maximize2, ZoomIn } from 'lucide-react';
 import { WishlistButton } from '@/components/WishlistButton';
 import { ProductShowcase3D } from '@/components/ProductShowcase3D';
-import { resolveProductImageUrl } from '@/lib/transparentImageMap';
+import { TransparentProductImage } from '@/components/TransparentProductImage';
 import type { WishlistItem } from '@/context/WishlistContext';
 
 interface ProductShowcaseProps {
@@ -120,25 +120,23 @@ export function ProductShowcase({
           draggable={false}
         />
 
-        {/* Contained In-Gallery Hover Zoom Preview (desktop fine-pointer only, zero overlap with right column) */}
+        {/* Contained In-Gallery Hover Zoom Preview (desktop fine-pointer only, full-bleed white background) */}
         {isHovering && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-20 hidden overflow-hidden rounded-[16px] border border-[#7DD3FC] bg-white/98 p-4 lg:block"
+            className="pointer-events-none absolute inset-0 z-20 hidden overflow-hidden rounded-[16px] border border-[#7DD3FC] bg-white lg:block"
           >
-            <div className="relative h-full w-full overflow-hidden rounded-[12px] bg-[#F5F9FC]">
-              <img
-                src={resolveProductImageUrl(src)}
-                alt=""
-                style={{
-                  transform: `scale(${zoomScale})`,
-                  transformOrigin: `${originX}% ${originY}%`,
-                }}
-                className="h-full w-full select-none object-contain will-change-transform"
-                draggable={false}
-              />
-            </div>
-            <div className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-[#0B2038]/80 px-2.5 py-1 text-[11px] font-semibold text-white">
+            <TransparentProductImage
+              src={src}
+              alt=""
+              style={{
+                transform: `scale(${zoomScale})`,
+                transformOrigin: `${originX}% ${originY}%`,
+              }}
+              className="h-full w-full select-none object-contain p-4 will-change-transform"
+              draggable={false}
+            />
+            <div className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#0B2038]/85 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm backdrop-blur-sm">
               <ZoomIn className="h-3 w-3" aria-hidden="true" />
               <span>{zoomScale.toFixed(1)}x Zoom • Click for Fullscreen</span>
             </div>
