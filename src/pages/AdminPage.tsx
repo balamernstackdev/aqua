@@ -145,7 +145,7 @@ export function AdminPage() {
   const [prodPage, setProdPage] = useState(1);
   const [prodTotalPages, setProdTotalPages] = useState(1);
   const [prodTotal, setProdTotal] = useState(0);
-  const [prodLoading, setProdLoading] = useState(false);
+  const [prodLoading, setProdLoading] = useState(true);
 
   // Variants state
   const [variantsList, setVariantsList] = useState<AdminVariantRow[]>([]);
@@ -156,7 +156,7 @@ export function AdminPage() {
   const [variantPage, setVariantPage] = useState(1);
   const [variantTotalPages, setVariantTotalPages] = useState(1);
   const [variantTotal, setVariantTotal] = useState(0);
-  const [variantLoading, setVariantLoading] = useState(false);
+  const [variantLoading, setVariantLoading] = useState(true);
 
   // Orders, Enquiries, Users
   const [orders, setOrders] = useState<AdminOrderRow[]>([]);
@@ -452,6 +452,9 @@ export function AdminPage() {
     if (tab === 'overview' && overviewDirtyRef.current) {
       void loadOverview(chartDays, { silent: true });
     }
+    if ((tab === 'categories' || tab === 'brands') && !getCachedAdminTaxonomy()) {
+      void loadCategoriesAndBrands();
+    }
     if (tab === 'products' || tab === 'seo') {
       void loadProducts({ silent: products.length > 0 });
     }
@@ -464,7 +467,7 @@ export function AdminPage() {
     if (tab === 'orders') void loadOrders();
     if (tab === 'enquiries') void loadEnquiries();
     if (tab === 'users') void loadUsers();
-  }, [isAdmin, tab, chartDays, loadOverview, loadProducts, loadVariants, loadOrders, loadEnquiries, loadUsers]);
+  }, [isAdmin, tab, chartDays, loadOverview, loadCategoriesAndBrands, loadProducts, loadVariants, loadOrders, loadEnquiries, loadUsers]);
 
   // Navigate to dedicated Create Product page
   const openCreateProduct = useCallback(() => {
@@ -1115,6 +1118,7 @@ export function AdminPage() {
                       [
                         ['all', 'All'],
                         ['active', 'Active'],
+                        ['featured', 'Featured'],
                         ['inactive', 'Archived'],
                       ] as const
                     ).map(([val, label]) => (

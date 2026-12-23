@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Loader2, ShieldAlert } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ShieldAlert } from 'lucide-react';
+import { BrandLoader } from '@/components/BrandLoader';
 
 export type AdminBadgeTone = 'green' | 'blue' | 'teal' | 'amber' | 'red' | 'slate' | 'navy';
 
@@ -175,6 +176,7 @@ export function AdminPagination({
   total,
   itemLabel = 'items',
   disabled = false,
+  scrollToTop = true,
   onPageChange,
   className = '',
 }: {
@@ -183,10 +185,19 @@ export function AdminPagination({
   total: number;
   itemLabel?: string;
   disabled?: boolean;
+  scrollToTop?: boolean;
   onPageChange: (nextPage: number) => void;
   className?: string;
 }) {
   if (totalPages <= 1) return null;
+
+  function handleChange(nextPage: number) {
+    onPageChange(nextPage);
+    if (scrollToTop && typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
   return (
     <div className={`admin-card flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-slate-600 ${className}`.trim()}>
       <span>
@@ -197,7 +208,7 @@ export function AdminPagination({
         <button
           type="button"
           disabled={disabled || page <= 1}
-          onClick={() => onPageChange(page - 1)}
+          onClick={() => handleChange(page - 1)}
           className="admin-btn-secondary min-h-[36px] px-3 py-1.5 text-xs disabled:opacity-45"
         >
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -206,7 +217,7 @@ export function AdminPagination({
         <button
           type="button"
           disabled={disabled || page >= totalPages}
-          onClick={() => onPageChange(page + 1)}
+          onClick={() => handleChange(page + 1)}
           className="admin-btn-secondary min-h-[36px] px-3 py-1.5 text-xs disabled:opacity-45"
         >
           <span>Next</span>
@@ -269,11 +280,8 @@ export function AdminTableLoadingRow({
 }) {
   return (
     <tr>
-      <td colSpan={colSpan} className="px-4 py-12 text-center">
-        <div className="inline-flex items-center justify-center gap-2 text-sm font-medium text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin text-[#0878D1]" aria-hidden="true" />
-          <span>{label}</span>
-        </div>
+      <td colSpan={colSpan} className="p-0">
+        <BrandLoader label={label} compact bordered={false} className="py-12" />
       </td>
     </tr>
   );

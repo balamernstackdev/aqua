@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Heart } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -8,15 +8,21 @@ import { useWishlist, type WishlistItem } from '@/context/WishlistContext';
 interface WishlistButtonProps {
   product: WishlistItem;
   variant?: 'icon' | 'full';
+  className?: string;
 }
 
-export function WishlistButton({ product, variant = 'icon' }: WishlistButtonProps) {
+export function WishlistButton({
+  product,
+  variant = 'icon',
+  className = '',
+}: WishlistButtonProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { showToast } = useToast();
   const { isWishlisted, toggleWishlist } = useWishlist();
   const saved = isWishlisted(product.slug);
+  const [popping, setPopping] = useState(false);
 
   function handleToggle(e: React.MouseEvent<HTMLButtonElement>) {
     if (variant === 'icon') {
@@ -31,6 +37,10 @@ export function WishlistButton({ product, variant = 'icon' }: WishlistButtonProp
     const wasSaved = saved;
     const ok = toggleWishlist(product);
     if (ok) {
+      if (!wasSaved) {
+        setPopping(true);
+        window.setTimeout(() => setPopping(false), 380);
+      }
       showToast({
         tone: wasSaved ? 'info' : 'wishlist',
         title: wasSaved ? 'Removed from wishlist' : 'Added to wishlist',
@@ -67,9 +77,14 @@ export function WishlistButton({ product, variant = 'icon' }: WishlistButtonProp
           saved
             ? 'border-[#FF4208]/30 bg-white text-[#FF4208] shadow-sm'
             : 'border-slate-200/80 bg-white/90 text-slate-600 hover:border-[#FF4208]/40 hover:text-[#FF4208]'
-        }`}
+        } ${className}`}
       >
-        <Heart className={`h-4 w-4 ${saved ? 'fill-[#FF4208]' : ''}`} aria-hidden="true" />
+        <Heart
+          className={`h-4 w-4 transition-transform duration-200 ${saved ? 'fill-[#FF4208]' : ''} ${
+            popping ? 'popular-heart-pop' : ''
+          }`}
+          aria-hidden="true"
+        />
       </button>
     );
   }

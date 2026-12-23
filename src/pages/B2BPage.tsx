@@ -46,7 +46,7 @@ export function B2BPage() {
 
   return (
     <>
-      <section className="water-mesh-bg border-b border-slate-200">
+      <section className="border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="mb-3 hidden text-xs text-slate-500 md:block">
             <Link to="/" className="hover:text-[#0369A1]">Home</Link>

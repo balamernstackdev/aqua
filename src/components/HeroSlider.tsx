@@ -1,66 +1,33 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Droplets,
+  Gauge,
+  Layers,
+  ShieldCheck,
+  Wrench,
+  Zap,
+} from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { HeroBackground } from './hero/HeroBackground';
+import { HeroShowcase } from './hero/HeroShowcase';
+import {
+  DEFAULT_SLIDES,
+  HERO_BANNERS_CACHE_KEY,
+  enrichSlide,
+  type HeroBannerSlide,
+  type HeroFeatureIconKey,
+} from './hero/heroSlides';
 
-export interface HeroBannerSlide {
-  id: string;
-  headlineTop: string;
-  headlineAccent: string;
-  description: string;
-  imageUrl: string;
-  imageAlt: string;
-  primaryCtaLabel: string;
-  primaryCtaTo: string;
-  secondaryCtaLabel: string;
-  secondaryCtaTo: string;
-  isActive?: boolean;
-  displayOrder?: number;
-}
+export { HERO_BANNERS_CACHE_KEY };
+export type { HeroBannerSlide };
 
-export const HERO_BANNERS_CACHE_KEY = 'auro_water_hero_banners_v1';
-
-const DEFAULT_SLIDES: HeroBannerSlide[] = [
-  {
-    id: 'better-water',
-    headlineTop: 'Better Water,',
-    headlineAccent: 'Made Simple',
-    description:
-      'Reliable, high-performance water purifiers for homes, businesses and industry.',
-    imageUrl: '/images/hero-banner-1.webp',
-    imageAlt: 'Auro Water domestic RO purifiers and water treatment systems',
-    primaryCtaLabel: 'Explore Home Purifiers',
-    primaryCtaTo: '/categories/domestic-ro-systems',
-    secondaryCtaLabel: 'Commercial Solutions',
-    secondaryCtaTo: '/categories/commercial-industrial-ro',
-  },
-  {
-    id: 'commercial-ro',
-    headlineTop: 'Commercial RO,',
-    headlineAccent: 'Built to Scale',
-    description:
-      'High-capacity 100–8000 LPH RO plants, pre-treatment vessels and industrial membranes.',
-    imageUrl: '/images/hero-banner-2.webp',
-    imageAlt: 'Auro Water commercial skid-mounted and stainless steel RO purification plants',
-    primaryCtaLabel: 'Explore Commercial RO',
-    primaryCtaTo: '/categories/commercial-industrial-ro',
-    secondaryCtaLabel: 'Get Product Guidance',
-    secondaryCtaTo: '/enquiry',
-  },
-  {
-    id: 'water-dispensers',
-    headlineTop: 'Drinking Water,',
-    headlineAccent: 'On Demand',
-    description:
-      'Stainless steel water dispensers and coolers for offices, schools, clinics and campuses.',
-    imageUrl: '/images/hero-banner-6.webp',
-    imageAlt: 'Auro Water stainless steel drinking water coolers and commercial water dispensers',
-    primaryCtaLabel: 'Explore Dispensers',
-    primaryCtaTo: '/categories/water-dispensers',
-    secondaryCtaLabel: 'Get Product Guidance',
-    secondaryCtaTo: '/enquiry',
-  },
-];
+const AUTOPLAY_INTERVAL_MS = 6000;
 
 function readCachedBanners(): HeroBannerSlide[] | null {
   if (typeof window === 'undefined') return null;
@@ -76,7 +43,7 @@ function readCachedBanners(): HeroBannerSlide[] | null {
     ) {
       return null;
     }
-    return parsed.items;
+    return parsed.items.map(enrichSlide);
   } catch {
     return null;
   }
@@ -91,13 +58,56 @@ export function clearHeroBannersCache(): void {
   }
 }
 
+function renderFeatureIcon(key: HeroFeatureIconKey, gradientId: string) {
+  const cls = 'h-7 w-7 sm:h-8 sm:w-8';
+  const props = {
+    className: cls,
+    strokeWidth: 1.85,
+    stroke: `url(#${gradientId})`,
+    'aria-hidden': true as const,
+  };
+  switch (key) {
+    case 'shield':
+      return <ShieldCheck {...props} />;
+    case 'layers':
+      return <Layers {...props} />;
+    case 'gauge':
+      return <Gauge {...props} />;
+    case 'building':
+      return <Building2 {...props} />;
+    case 'droplets':
+      return <Droplets {...props} />;
+    case 'wrench':
+      return <Wrench {...props} />;
+    case 'zap':
+      return <Zap {...props} />;
+    default:
+      return <CheckCircle2 {...props} />;
+  }
+}
+
 export function HeroSlider() {
   const [slides, setSlides] = useState<HeroBannerSlide[]>(
     () => readCachedBanners() || DEFAULT_SLIDES
   );
+  // Start on slide 0 (Domestic RO); users can cycle through all 3 unique slides
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
-  const touchStartX = React.useRef<number | null>(null);
+  const [parallax, setParallax] = useState({ x: 0, y: 0 });
+  const touchStartX = useRef<number | null>(null);
+  const prefersReducedRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    prefersReducedRef.current = mq.matches;
+    const onChange = (e: MediaQueryListEvent) => {
+      prefersReducedRef.current = e.matches;
+      if (e.matches) setParallax({ x: 0, y: 0 });
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -105,8 +115,9 @@ export function HeroSlider() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { items?: HeroBannerSlide[] } | null) => {
         if (!mounted || !data?.items || data.items.length === 0) return;
-        setSlides(data.items);
-        setActive((prev) => (prev >= data.items!.length ? 0 : prev));
+        const enriched = data.items.map(enrichSlide);
+        setSlides(enriched);
+        setActive((prev) => (prev >= enriched.length ? 0 : prev));
         try {
           window.sessionStorage.setItem(
             HERO_BANNERS_CACHE_KEY,
@@ -124,25 +135,37 @@ export function HeroSlider() {
     };
   }, []);
 
-  useEffect(() => {
-    if (paused || slides.length <= 1) return;
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
-
-    const timer = setInterval(() => {
-      setActive((prev) => (prev + 1) % slides.length);
-    }, 6500);
-    return () => clearInterval(timer);
-  }, [paused, slides.length]);
-
-  function goPrev() {
+  const goPrev = useCallback(() => {
     setActive((prev) => (prev - 1 + slides.length) % slides.length);
+  }, [slides.length]);
+
+  const goNext = useCallback(() => {
+    setActive((prev) => (prev + 1) % slides.length);
+  }, [slides.length]);
+
+  useEffect(() => {
+    if (paused || slides.length <= 1 || prefersReducedRef.current) return;
+    const timer = window.setInterval(() => {
+      setActive((prev) => (prev + 1) % slides.length);
+    }, AUTOPLAY_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [paused, slides.length, active]);
+
+  function handleMouseMove(e: React.MouseEvent<HTMLDivElement>) {
+    if (prefersReducedRef.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    setParallax({
+      x: Math.max(-1, Math.min(1, nx)),
+      y: Math.max(-1, Math.min(1, ny)),
+    });
   }
 
-  function goNext() {
-    setActive((prev) => (prev + 1) % slides.length);
+  function handleMouseLeave() {
+    setPaused(false);
+    setParallax({ x: 0, y: 0 });
   }
 
   function handleTouchStart(e: React.TouchEvent<HTMLDivElement>) {
@@ -164,181 +187,220 @@ export function HeroSlider() {
     }
   }
 
+  function handleKeyDown(e: React.KeyboardEvent<HTMLElement>) {
+    if (slides.length <= 1) return;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      goPrev();
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      goNext();
+    }
+  }
+
   const safeActive = active < slides.length ? active : 0;
   const current = slides[safeActive] || DEFAULT_SLIDES[0];
+  const theme = current.theme || DEFAULT_SLIDES[2].theme!;
+  const features = current.features || DEFAULT_SLIDES[2].features || [];
+  const HeadingTag = safeActive === 0 ? 'h1' : 'h2';
+  const iconGradId = 'hero-feat-cyan-green-grad';
 
   return (
     <section
       aria-roledescription="carousel"
-      aria-label="Auro Water featured products"
+      aria-label="ULTRA GROUPS featured water purification solutions"
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
       onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      onMouseLeave={handleMouseLeave}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
-      className="bg-white"
+      className="relative bg-white outline-none"
     >
+      {/* Shared SVG linear gradient definition for green-to-cyan feature outline icons */}
+      <svg width="0" height="0" className="absolute" aria-hidden="true">
+        <defs>
+          <linearGradient id={iconGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#65D84E" />
+            <stop offset="52%" stopColor="#2EE6C5" />
+            <stop offset="100%" stopColor="#00D9FF" />
+          </linearGradient>
+        </defs>
+      </svg>
+
       <div className="mx-auto max-w-[1440px] px-4 pt-2 sm:px-6 lg:px-8">
         <div
+          onMouseMove={handleMouseMove}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
-          className="relative overflow-hidden rounded-2xl border border-[#CBE7FA] bg-gradient-to-br from-[#DEF4FF] via-[#ECF9FF] to-[#C2EBFF] shadow-[0_14px_34px_-18px_rgba(11,31,51,0.22)] sm:rounded-3xl"
+          className="relative overflow-hidden rounded-[22px] shadow-[0_22px_50px_-20px_rgba(5,43,80,0.42)] sm:rounded-[28px]"
         >
-          {/* Subtle aqua water sheen */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_20%,rgba(255,255,255,0.75),transparent_50%),radial-gradient(circle_at_85%_85%,rgba(8,120,209,0.16),transparent_55%)]"
-          />
+          <HeroBackground theme={theme} />
 
-          <div className="relative z-10 grid items-center gap-5 px-5 py-6 sm:px-8 sm:py-7 lg:grid-cols-12 lg:gap-7 lg:px-11 lg:py-8">
-            {/* Left Copy & CTAs */}
-            <div className="lg:col-span-5">
-              {safeActive === 0 ? (
-                <h1 className="font-display text-3xl font-extrabold leading-[1.1] tracking-tight text-[#0B1F33] sm:text-4xl lg:text-[44px]">
-                  <span className="block">{current.headlineTop}</span>
-                  {current.headlineAccent && (
-                    <span className="relative inline-block">
-                      {current.headlineAccent}
-                      <svg
-                        viewBox="0 0 180 12"
-                        fill="none"
-                        aria-hidden="true"
-                        className="mt-0.5 h-2.5 w-full text-[#059669]"
-                      >
-                        <path
-                          d="M3 8.5C45 2.5 125 2 177 6.5"
-                          stroke="currentColor"
-                          strokeWidth="4.2"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    </span>
-                  )}
-                </h1>
-              ) : (
-                <h2 className="font-display text-3xl font-extrabold leading-[1.1] tracking-tight text-[#0B1F33] sm:text-4xl lg:text-[44px]">
-                  <span className="block">{current.headlineTop}</span>
-                  {current.headlineAccent && (
-                    <span className="relative inline-block">
-                      {current.headlineAccent}
-                      <svg
-                        viewBox="0 0 180 12"
-                        fill="none"
-                        aria-hidden="true"
-                        className="mt-0.5 h-2.5 w-full text-[#059669]"
-                      >
-                        <path
-                          d="M3 8.5C45 2.5 125 2 177 6.5"
-                          stroke="currentColor"
-                          strokeWidth="4.2"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    </span>
-                  )}
-                </h2>
-              )}
+          {/* Seamless Two-Column Layout (45% content / 55% 4-product marble showcase, ~490-525px desktop) */}
+          <div className="relative z-10 grid items-center gap-6 px-6 pb-14 pt-8 sm:px-10 sm:pb-14 sm:pt-10 lg:min-h-[505px] lg:grid-cols-12 lg:gap-2 lg:px-12 lg:pb-10 lg:pt-8">
+            {/* Left Section — 45% (5 cols) */}
+            <div key={current.id} className="relative z-20 lg:col-span-5">
+              {/* Uppercase Tagline + crisp thin horizontal accent line */}
+              <div className="hero-fade-up flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/90 sm:text-xs">
+                <span>{current.tagline || 'PROFESSIONAL WATER SOLUTIONS'}</span>
+                <span aria-hidden="true" className="hidden h-[1.5px] w-12 rounded-full bg-white/75 sm:inline-block" />
+              </div>
 
+              {/* Main Heading */}
+              <HeadingTag className="hero-fade-up hero-delay-1 mt-3 font-display text-[34px] font-extrabold leading-[1.06] tracking-tight sm:text-[44px] lg:text-[50px]">
+                <span className="block text-white">{current.headlineTop}</span>
+                {current.headlineAccent && (
+                  <span className="relative mt-0.5 inline-block">
+                    <span className="bg-gradient-to-r from-[#00D9FF] via-[#4FE8FF] to-[#38BDF8] bg-clip-text text-transparent">
+                      {current.headlineAccent}
+                    </span>
+                    {/* Thin glowing animated underline */}
+                    <svg
+                      viewBox="0 0 220 10"
+                      fill="none"
+                      aria-hidden="true"
+                      className="mt-1 h-2 w-full overflow-visible"
+                    >
+                      <defs>
+                        <linearGradient id={`ul-${current.id}`} x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stopColor="#00D9FF" />
+                          <stop offset="55%" stopColor="#65D84E" stopOpacity="0.9" />
+                          <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.2" />
+                        </linearGradient>
+                      </defs>
+                      <path
+                        d="M2 6C65 2 145 2 218 5.5"
+                        stroke={`url(#ul-${current.id})`}
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        className="hero-underline-path"
+                      />
+                    </svg>
+                  </span>
+                )}
+              </HeadingTag>
+
+              {/* Description */}
               {current.description && (
-                <p className="mt-3 max-w-md text-sm leading-relaxed text-[#1E3A5F] sm:text-base">
+                <p className="hero-fade-up hero-delay-2 mt-3.5 max-w-md text-sm leading-relaxed text-[#E0F2FE] sm:text-[15.5px]">
                   {current.description}
                 </p>
               )}
 
-              <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:mt-6 sm:gap-3">
+              {/* CTA Buttons */}
+              <div className="hero-fade-up hero-delay-3 mt-6 flex flex-wrap items-center gap-3">
                 <Link
                   to={current.primaryCtaTo || '/products'}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0878D1] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#0663AE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1] focus-visible:ring-offset-2 sm:text-sm"
+                  className="group inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-[#007BFF] to-[#00A8FF] px-6 py-2.5 text-xs font-bold text-white shadow-[0_10px_24px_-6px_rgba(0,123,255,0.7)] transition-all duration-200 hover:-translate-y-0.5 hover:from-[#0A84FF] hover:to-[#00D9FF] hover:shadow-[0_14px_28px_-6px_rgba(0,217,255,0.65)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D9FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#052B50] sm:text-sm"
                 >
                   <span>{current.primaryCtaLabel}</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                    aria-hidden="true"
+                  />
                 </Link>
 
                 {current.secondaryCtaLabel && current.secondaryCtaTo && (
                   <Link
                     to={current.secondaryCtaTo}
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#0B1F33]/20 bg-white/95 px-5 py-2.5 text-xs font-semibold text-[#0B1F33] shadow-xs transition-colors hover:border-[#0878D1] hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1] focus-visible:ring-offset-2 sm:text-sm"
+                    className="group inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/75 bg-white/[0.04] px-5 py-2.5 text-xs font-semibold text-white backdrop-blur-[2px] transition-all duration-200 hover:-translate-y-0.5 hover:border-white hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D9FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#052B50] sm:text-sm"
                   >
                     <span>{current.secondaryCtaLabel}</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    <ArrowRight
+                      className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                      aria-hidden="true"
+                    />
                   </Link>
                 )}
               </div>
-            </div>
 
-            {/* Right Full-Visibility Product Banner Frame (object-contain prevents edge cropping) */}
-            <div className="relative lg:col-span-7">
-              <div className="relative aspect-[3/1] w-full overflow-hidden rounded-2xl border border-white/90 bg-white/80 shadow-[0_14px_32px_-16px_rgba(11,31,51,0.22)]">
-                {slides.map((slide, idx) => {
-                  const isActive = idx === safeActive;
-                  return (
-                    <Link
-                      key={slide.id}
-                      to={slide.primaryCtaTo || '/products'}
-                      tabIndex={isActive ? 0 : -1}
-                      aria-hidden={!isActive}
-                      aria-label={`${slide.headlineTop} ${slide.headlineAccent}`.trim()}
-                      className={`absolute inset-0 flex h-full w-full items-center justify-center transition-opacity duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0878D1] ${
-                        isActive ? 'z-10 opacity-100' : 'pointer-events-none z-0 opacity-0'
-                      }`}
+              {/* 4 Horizontally Aligned Feature Highlights (Icon stacked above white label + thin vertical separators) */}
+              {features.length > 0 && (
+                <div className="hero-fade-up hero-delay-4 mt-7 grid grid-cols-2 gap-y-4 sm:grid-cols-4 sm:gap-y-0">
+                  {features.slice(0, 4).map((feat, idx) => (
+                    <div
+                      key={feat.label}
+                      className={`flex flex-col items-center px-2 text-center ${
+                        idx > 0 ? 'sm:border-l sm:border-white/25' : ''
+                      } ${idx % 2 === 1 ? 'border-l border-white/20 sm:border-white/25' : ''}`}
                     >
-                      <img
-                        src={slide.imageUrl}
-                        alt={slide.imageAlt || slide.headlineTop}
-                        loading={idx === 0 ? 'eager' : 'lazy'}
-                        className="h-full w-full object-contain object-center"
-                      />
-                    </Link>
-                  );
-                })}
-              </div>
-
-              {/* Carousel Controls */}
-              {slides.length > 1 && (
-                <div className="mt-3 flex items-center justify-between gap-3">
-                  <div
-                    role="tablist"
-                    aria-label="Hero banner slides"
-                    className="flex items-center gap-1.5"
-                  >
-                    {slides.map((slide, idx) => (
-                      <button
-                        key={slide.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={idx === safeActive}
-                        aria-label={`Slide ${idx + 1}: ${slide.headlineTop}`}
-                        onClick={() => setActive(idx)}
-                        className={`h-2 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1] ${
-                          idx === safeActive
-                            ? 'w-7 bg-[#0878D1]'
-                            : 'w-2 bg-[#0B1F33]/25 hover:bg-[#0B1F33]/50'
-                        }`}
-                      />
-                    ))}
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={goPrev}
-                      aria-label="Previous slide"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#0B1F33]/15 bg-white/90 text-[#0B1F33] shadow-xs transition-colors hover:border-[#0878D1] hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
-                    >
-                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={goNext}
-                      aria-label="Next slide"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#0B1F33]/15 bg-white/90 text-[#0B1F33] shadow-xs transition-colors hover:border-[#0878D1] hover:text-[#0878D1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1]"
-                    >
-                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
+                      <div className="mb-1.5 drop-shadow-[0_2px_8px_rgba(0,217,255,0.28)]">
+                        {renderFeatureIcon(feat.icon, iconGradId)}
+                      </div>
+                      <span className="max-w-[110px] text-[11px] font-semibold leading-tight text-white/95 sm:text-[11.5px]">
+                        {feat.label}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
+
+            {/* Right Section — 55% (7 cols) Marble Platform + 4 Real Transparent Products */}
+            <HeroShowcase slide={current} slideIndex={safeActive} parallax={parallax} />
           </div>
+
+          {/* Bottom-Center Pagination Dots (exact reference position) */}
+          {slides.length > 1 && (
+            <div
+              role="tablist"
+              aria-label="Hero banner slides"
+              className="absolute bottom-3.5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 sm:bottom-4"
+            >
+              {slides.map((slide, idx) => {
+                const isActive = idx === safeActive;
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-label={`Slide ${idx + 1}: ${slide.headlineTop} ${slide.headlineAccent}`.trim()}
+                    onClick={() => setActive(idx)}
+                    className={`relative h-2.5 overflow-hidden rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                      isActive
+                        ? 'w-8 bg-white/35 sm:w-9'
+                        : 'w-2.5 bg-white/80 hover:bg-white'
+                    }`}
+                  >
+                    {isActive && (
+                      <span
+                        key={`${slide.id}-${safeActive}`}
+                        style={{
+                          animationDuration: `${AUTOPLAY_INTERVAL_MS}ms`,
+                          animationPlayState: paused ? 'paused' : 'running',
+                        }}
+                        className="hero-progress-fill block h-full w-full origin-left rounded-full bg-gradient-to-r from-[#007BFF] to-[#00D9FF]"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Bottom-Right Circular White Prev & Blue Next Navigation Buttons (exact reference style) */}
+          {slides.length > 1 && (
+            <div className="absolute bottom-3 right-4 z-30 flex items-center gap-2 sm:bottom-4 sm:right-6">
+              <button
+                type="button"
+                onClick={goPrev}
+                aria-label="Previous slide"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#052B50] shadow-[0_6px_16px_rgba(3,20,38,0.28)] transition-all duration-200 hover:scale-105 hover:bg-[#E0F2FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <ChevronLeft className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={goNext}
+                aria-label="Next slide"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#007BFF] to-[#00A8FF] text-white shadow-[0_6px_18px_rgba(0,123,255,0.55)] transition-all duration-200 hover:scale-105 hover:from-[#0A84FF] hover:to-[#00D9FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <ChevronRight className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </section>

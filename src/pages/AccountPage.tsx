@@ -447,13 +447,9 @@ export function AccountPage() {
   );
 
   return (
-    <div className="bg-[#F8FBFF]">
+    <div className="bg-white">
       {/* My Account Header Banner */}
-      <div className="relative overflow-hidden border-b border-slate-200/80 bg-gradient-to-r from-[#F0F9FF] via-[#F7FCFF] to-[#E3F5FB]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-20 h-64 w-96 rounded-full bg-[#BAE6FD]/35 blur-2xl"
-        />
+      <div className="relative overflow-hidden border-b border-slate-200/80 bg-white">
         <div className="relative mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
           <div className="flex items-start gap-3">
             <span

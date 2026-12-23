@@ -10,7 +10,8 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import type { CategorySummary, ProductCardItem } from '@/lib/types';
-import { ProductCard } from './ProductCard';
+import { useCatalogue } from '@/context/CatalogueContext';
+import { SuggestedProducts } from './home/SuggestedProducts';
 
 type UseCaseOption = 'home' | 'office' | 'industrial';
 type WaterSourceOption = 'borewell' | 'municipal' | 'mixed';
@@ -63,6 +64,7 @@ export function HomeProductFinder({
   categories,
   loading,
 }: HomeProductFinderProps) {
+  const { prefetchProductDetail } = useCatalogue();
   const [useCase, setUseCase] = useState<UseCaseOption>('home');
   const [waterSource, setWaterSource] = useState<WaterSourceOption>('borewell');
   const [capacity, setCapacity] = useState<CapacityOption>('small');
@@ -329,26 +331,12 @@ export function HomeProductFinder({
           </div>
 
           {/* Matching Catalogue Products */}
-          {!loading && matchingProducts.length > 0 && (
-            <div className="mt-6">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <h3 className="font-display text-sm font-bold text-[#0F2942] sm:text-base">
-                  Suggested Products from Our Catalogue
-                </h3>
-                <Link
-                  to={`/categories/${primaryCategorySlug}`}
-                  className="text-xs font-semibold text-[#0369A1] hover:underline"
-                >
-                  See all in category &rarr;
-                </Link>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
-                {matchingProducts.map((product) => (
-                  <ProductCard key={product.slug} product={product} />
-                ))}
-              </div>
-            </div>
-          )}
+          <SuggestedProducts
+            products={matchingProducts}
+            categorySlug={primaryCategorySlug}
+            loading={loading}
+            onPrefetch={prefetchProductDetail}
+          />
         </div>
       </div>
     </section>

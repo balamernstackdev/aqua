@@ -530,9 +530,9 @@ export function BrandDetailPage() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
-              {visibleProducts.map((product) => (
-                <ProductCard key={product.slug} product={product} />
+            <div className="grid grid-cols-1 items-stretch gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 md:gap-4 xl:grid-cols-4 xl:gap-5">
+              {visibleProducts.map((product, idx) => (
+                <ProductCard key={product.slug} product={product} index={idx} />
               ))}
             </div>
             <Pagination

@@ -148,10 +148,20 @@ export async function fetchAdminTaxonomyCached(options?: { force?: boolean }): P
     apiFetch('/api/admin/brands', { cache: 'no-store' }),
   ])
     .then(async ([catRes, brandRes]) => {
-      const categories: AdminCategoryRow[] = catRes.ok ? (await catRes.json()).items || [] : [];
-      const brands: AdminBrandRow[] = brandRes.ok ? (await brandRes.json()).items || [] : [];
-      taxonomyCache = { categories, brands, fetchedAt: Date.now() };
-      return { categories, brands };
+      const nextCategories: AdminCategoryRow[] = catRes.ok
+        ? (await catRes.json()).items || []
+        : taxonomyCache?.categories || [];
+      const nextBrands: AdminBrandRow[] = brandRes.ok
+        ? (await brandRes.json()).items || []
+        : taxonomyCache?.brands || [];
+      if (catRes.ok && brandRes.ok) {
+        taxonomyCache = {
+          categories: nextCategories,
+          brands: nextBrands,
+          fetchedAt: Date.now(),
+        };
+      }
+      return { categories: nextCategories, brands: nextBrands };
     })
     .catch(() => ({
       categories: taxonomyCache?.categories || [],

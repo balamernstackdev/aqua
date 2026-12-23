@@ -20,7 +20,6 @@ import {
   Loader2,
   MapPin,
   Package,
-  Printer,
   RefreshCw,
   Search,
   ShoppingBag,
@@ -959,15 +958,6 @@ export function AdminAnalyticsPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 print:hidden">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="admin-btn-secondary"
-              >
-                <Printer className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                <span>Print</span>
-              </button>
-
               <div ref={exportMenuRef} className="relative">
                 <button
                   type="button"

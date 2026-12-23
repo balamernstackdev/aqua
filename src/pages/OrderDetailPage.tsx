@@ -222,7 +222,7 @@ export function OrderDetailPage() {
     : null;
 
   return (
-    <div className="bg-[#F8FBFF]">
+    <div className="bg-white">
       <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <AccountSidebarNav
           variant="mobile"

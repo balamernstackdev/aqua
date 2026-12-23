@@ -1,5 +1,4 @@
 import React from 'react';
-import { Loader2 } from 'lucide-react';
 
 interface BrandLoaderProps {
   label?: string;
@@ -18,13 +17,19 @@ export function BrandLoader({
     <div
       role="status"
       aria-live="polite"
-      className={`flex items-center justify-center gap-2.5 bg-white text-center ${
+      className={`flex flex-col items-center justify-center bg-white text-center ${
         bordered ? 'rounded-2xl border border-slate-200' : ''
-      } ${compact ? 'px-4 py-6' : 'px-6 py-10'} ${className}`}
+      } ${compact ? 'gap-2.5 px-4 py-6' : 'gap-3 px-6 py-12'} ${className}`}
     >
-      <Loader2 className="h-4 w-4 animate-spin text-[#0369A1]" aria-hidden="true" />
+      <img
+        src="/images/ultra-groups-logo.webp"
+        alt="Ultra Groups"
+        className={`w-auto select-none object-contain animate-logo-blink ${
+          compact ? 'h-7 sm:h-8' : 'h-9 sm:h-11'
+        }`}
+      />
       {label && (
-        <span className="text-xs font-medium text-slate-600 sm:text-sm">
+        <span className="text-xs font-medium tracking-wide text-slate-500 sm:text-sm">
           {label}
         </span>
       )}
