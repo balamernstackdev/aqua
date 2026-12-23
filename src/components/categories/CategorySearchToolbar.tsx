@@ -58,7 +58,7 @@ export function CategorySearchToolbar({
       {/* Right Side: Search + Sort + Grid/List Toggle + Filter This Category */}
       <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap lg:max-w-[760px] lg:flex-1 lg:justify-end">
         {/* Search Input */}
-        <div className="relative w-full min-w-[200px] sm:flex-1">
+        <div className="relative w-full min-w-0 sm:min-w-[200px] sm:flex-1">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
             aria-hidden="true"
@@ -69,7 +69,7 @@ export function CategorySearchToolbar({
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             placeholder={`Search in ${categoryName}...`}
-            className={`h-[42px] w-full rounded-[10px] border border-[#D6E8F5] bg-[#F5F9FC]/70 pl-9 text-[13.5px] text-[#0B2038] placeholder:text-[#64748B] transition-all focus:border-[#007BFF] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#007BFF]/20 ${
+            className={`h-[44px] w-full rounded-[10px] border border-[#D6E8F5] bg-[#F5F9FC]/70 pl-9 text-[13.5px] text-[#0B2038] placeholder:text-[#64748B] transition-all focus:border-[#007BFF] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#007BFF]/20 sm:h-[42px] ${
               query ? 'pr-8' : 'pr-3'
             }`}
           />
@@ -90,7 +90,7 @@ export function CategorySearchToolbar({
           aria-label="Sort products"
           value={sort}
           onChange={(e) => onSortChange(e.target.value as ListingSortOption)}
-          className="h-[42px] min-w-0 flex-1 rounded-[10px] border border-[#D6E8F5] bg-white px-3 text-[13px] font-semibold text-[#0B2038] transition-colors focus:border-[#007BFF] focus:outline-none focus:ring-2 focus:ring-[#007BFF]/20 sm:w-auto sm:flex-none"
+          className="h-[44px] min-w-0 flex-1 rounded-[10px] border border-[#D6E8F5] bg-white px-2.5 text-[12.5px] font-semibold text-[#0B2038] transition-colors focus:border-[#007BFF] focus:outline-none focus:ring-2 focus:ring-[#007BFF]/20 sm:h-[42px] sm:w-auto sm:flex-none sm:px-3 sm:text-[13px]"
         >
           <option value="featured">Sort: Featured</option>
           <option value="price_asc">Price: Low to High</option>
@@ -104,7 +104,7 @@ export function CategorySearchToolbar({
         <div
           role="group"
           aria-label="View layout"
-          className="inline-flex h-[42px] shrink-0 items-center rounded-[10px] border border-[#D6E8F5] bg-[#F5F9FC] p-1"
+          className="inline-flex h-[44px] shrink-0 items-center rounded-[10px] border border-[#D6E8F5] bg-[#F5F9FC] p-1 sm:h-[42px]"
         >
           <button
             type="button"
@@ -140,7 +140,7 @@ export function CategorySearchToolbar({
         <button
           type="button"
           onClick={onOpenFilterDrawer}
-          className="inline-flex h-[42px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-gradient-to-r from-[#0056D6] via-[#007BFF] to-[#0088CC] px-4 text-[13.5px] font-semibold text-white shadow-[0_6px_16px_-6px_rgba(0,86,214,0.6)] transition-all duration-200 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF] focus-visible:ring-offset-1"
+          className="inline-flex h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-gradient-to-r from-[#0056D6] via-[#007BFF] to-[#0088CC] px-3 text-[13px] font-semibold text-white shadow-[0_6px_16px_-6px_rgba(0,86,214,0.6)] transition-all duration-200 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF] focus-visible:ring-offset-1 sm:h-[42px] sm:px-4 sm:text-[13.5px]"
         >
           <Filter className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="hidden sm:inline">Filter This Category</span>

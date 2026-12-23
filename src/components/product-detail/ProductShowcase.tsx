@@ -165,7 +165,7 @@ export function ProductShowcase({
         }}
         aria-label="Open fullscreen product preview"
         title="Fullscreen Preview"
-        className="absolute bottom-3 right-3 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#D6E8F5] bg-white/95 text-[#0056D6] shadow-[0_4px_14px_-4px_rgba(11,32,56,0.22)] transition-all duration-200 hover:scale-105 hover:border-[#007BFF] hover:bg-white hover:text-[#007BFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF]"
+        className="absolute bottom-3 right-3 z-30 hidden h-9 w-9 items-center justify-center rounded-full border border-[#D6E8F5] bg-white/95 text-[#0056D6] shadow-[0_4px_14px_-4px_rgba(11,32,56,0.22)] transition-all duration-200 hover:scale-105 hover:border-[#007BFF] hover:bg-white hover:text-[#007BFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF] lg:inline-flex"
       >
         <Maximize2 className="h-4 w-4" aria-hidden="true" />
       </button>

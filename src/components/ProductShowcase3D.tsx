@@ -4,7 +4,7 @@ import {
   resolveProductImageUrl,
 } from '@/lib/transparentImageMap';
 
-export type ProductShowcase3DSize = 'xs' | 'sm' | 'md' | 'cat' | 'lg' | 'list';
+export type ProductShowcase3DSize = 'xs' | 'sm' | 'md' | 'cat' | 'lg' | 'list' | 'cart';
 
 interface ProductShowcase3DProps {
   src: string;
@@ -41,6 +41,26 @@ interface SizePreset {
 }
 
 const SIZE_PRESETS: Record<ProductShowcase3DSize, SizePreset> = {
+  cart: {
+    container: 'h-[96px] w-[96px] rounded-[12px] sm:h-[124px] sm:w-[144px]',
+    podiumWidth: 'w-[82%]',
+    podiumBottom: 'bottom-1.5',
+    podiumTopH: 'h-3.5 sm:h-4',
+    podiumSideH: 'h-[7px] sm:h-[8px]',
+    podiumSideTop: 'mt-[6px] sm:mt-[7px]',
+    imgPadX: 'px-2',
+    imgMaxW: 'max-w-[92%]',
+    imgMaxH: 'max-h-[84%]',
+    imgBottomPad: 'pb-[11px] sm:pb-[13px]',
+    floatClass: 'ps3d-float-cart',
+    showLeaves: false,
+    leafSize: 'h-3 w-4',
+    leafLeftPos: 'bottom-3 left-1',
+    leafRightPos: 'bottom-3 right-1',
+    showBubbles: false,
+    maxTilt: 3.5,
+    productZ: 12,
+  },
   xs: {
     container: 'h-36 sm:h-44 rounded-[12px]',
     podiumWidth: 'w-[84%]',
@@ -102,16 +122,17 @@ const SIZE_PRESETS: Record<ProductShowcase3DSize, SizePreset> = {
     productZ: 16,
   },
   md: {
-    container: 'h-[164px] md:h-[192px] lg:h-[208px] rounded-[12px]',
-    podiumWidth: 'w-[76%]',
-    podiumBottom: 'bottom-2',
-    podiumTopH: 'h-5 sm:h-6',
-    podiumSideH: 'h-[12px] sm:h-[14px]',
-    podiumSideTop: 'mt-[9px] sm:mt-[11px]',
-    imgPadX: 'px-2.5',
-    imgMaxW: 'max-w-[92%]',
-    imgMaxH: 'max-h-[86%]',
-    imgBottomPad: 'pb-[18px] sm:pb-[20px]',
+    container:
+      'h-[108px] min-[360px]:h-[120px] min-[431px]:h-[138px] min-[601px]:h-[152px] lg:h-[208px] rounded-[9px] lg:rounded-[12px]',
+    podiumWidth: 'w-[80%] lg:w-[76%]',
+    podiumBottom: 'bottom-1 lg:bottom-2',
+    podiumTopH: 'h-3.5 min-[431px]:h-4 lg:h-6',
+    podiumSideH: 'h-[7px] min-[431px]:h-[9px] lg:h-[14px]',
+    podiumSideTop: 'mt-[5px] min-[431px]:mt-[6px] lg:mt-[11px]',
+    imgPadX: 'px-1.5 lg:px-2.5',
+    imgMaxW: 'max-w-[94%] lg:max-w-[92%]',
+    imgMaxH: 'max-h-[88%] lg:max-h-[86%]',
+    imgBottomPad: 'pb-[10px] min-[431px]:pb-[13px] lg:pb-[20px]',
     floatClass: 'ps3d-float',
     showLeaves: true,
     leafSize: 'h-4 w-5',
@@ -142,7 +163,7 @@ const SIZE_PRESETS: Record<ProductShowcase3DSize, SizePreset> = {
     productZ: 20,
   },
   lg: {
-    container: 'h-[300px] md:h-[344px] lg:h-[400px] rounded-[16px]',
+    container: 'h-[272px] sm:h-[310px] md:h-[344px] lg:h-[400px] rounded-[16px]',
     podiumWidth: 'w-[78%]',
     podiumBottom: 'bottom-4 sm:bottom-5',
     podiumTopH: 'h-8 sm:h-9',
@@ -397,12 +418,12 @@ export function ProductShowcase3D({
             </>
           )}
 
-          {/* Small floating green leaves */}
+          {/* Small floating green leaves (tablet/desktop only to keep compact mobile showcase uncluttered) */}
           {preset.showLeaves && (
             <>
               <svg
                 viewBox="0 0 36 28"
-                className={`ps3d-leaf-l absolute ${preset.leafLeftPos} ${preset.leafSize}`}
+                className={`ps3d-leaf-l absolute hidden md:block ${preset.leafLeftPos} ${preset.leafSize}`}
               >
                 <defs>
                   <linearGradient id={`${uid}-ll`} x1="3" y1="24" x2="33" y2="4" gradientUnits="userSpaceOnUse">
@@ -424,7 +445,7 @@ export function ProductShowcase3D({
               </svg>
               <svg
                 viewBox="0 0 36 28"
-                className={`ps3d-leaf-r absolute ${preset.leafRightPos} ${preset.leafSize}`}
+                className={`ps3d-leaf-r absolute hidden md:block ${preset.leafRightPos} ${preset.leafSize}`}
               >
                 <defs>
                   <linearGradient id={`${uid}-lr`} x1="3" y1="24" x2="33" y2="4" gradientUnits="userSpaceOnUse">

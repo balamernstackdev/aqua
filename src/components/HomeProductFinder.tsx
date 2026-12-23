@@ -155,7 +155,7 @@ export function HomeProductFinder({
       aria-labelledby="product-finder-heading"
       className="scroll-mt-32 bg-white"
     >
-      <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-2 py-6 min-[360px]:px-3 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div className="max-w-2xl">
             <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0369A1]">

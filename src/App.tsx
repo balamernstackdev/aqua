@@ -44,11 +44,17 @@ function ScrollToTop() {
 function AppLayout() {
   const { pathname } = useLocation();
   const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
+  const isProductDetailRoute =
+    pathname.startsWith('/products/') && pathname.length > '/products/'.length;
 
   return (
     <div
       className={`flex min-h-screen flex-col overflow-x-clip bg-white font-sans text-slate-900 ${
-        !isAdminRoute ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0' : ''
+        !isAdminRoute
+          ? isProductDetailRoute
+            ? 'pb-[calc(8.75rem+env(safe-area-inset-bottom))] lg:pb-0'
+            : 'pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0'
+          : ''
       }`}
     >
       {!isAdminRoute && <Header />}

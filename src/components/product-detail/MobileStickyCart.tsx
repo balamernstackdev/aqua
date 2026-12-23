@@ -17,7 +17,7 @@ export function MobileStickyCart({
 }: MobileStickyCartProps) {
   return (
     <div
-      className="fixed inset-x-0 bottom-[calc(58px+env(safe-area-inset-bottom))] z-30 border-t border-[#D6E8F5] bg-white/95 px-4 py-2 shadow-[0_-6px_20px_rgba(11,32,56,0.1)] backdrop-blur-md lg:hidden"
+      className="fixed inset-x-0 bottom-[calc(63px+env(safe-area-inset-bottom))] z-30 border-t border-[#D6E8F5] bg-white/95 px-4 py-2 shadow-[0_-6px_20px_rgba(11,32,56,0.1)] backdrop-blur-md lg:hidden"
       role="region"
       aria-label="Quick purchase bar"
     >

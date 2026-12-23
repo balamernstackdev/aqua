@@ -267,7 +267,7 @@ export function HeaderSearchBar({
           className={
             variant === 'desktop'
               ? 'w-full rounded-full border border-slate-300 bg-slate-50/70 py-3 pl-11 pr-28 text-sm text-[#172338] placeholder:text-slate-400 transition-colors focus:border-[#0369A1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20 [&::-webkit-search-cancel-button]:hidden'
-              : 'w-full rounded-full border border-slate-300 bg-slate-50/70 py-2.5 pl-10 pr-24 text-sm text-[#172338] placeholder:text-slate-400 focus:border-[#0369A1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20 [&::-webkit-search-cancel-button]:hidden'
+              : 'h-[42px] w-full rounded-[14px] border border-[#D6E8F5] bg-[#F5F9FC] pl-10 pr-[5.25rem] text-[13.5px] text-[#0B2038] placeholder:text-[#64748B] transition-colors focus:border-[#007BFF] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#007BFF]/20 [&::-webkit-search-cancel-button]:hidden'
           }
         />
 
@@ -289,7 +289,7 @@ export function HeaderSearchBar({
           className={
             variant === 'desktop'
               ? 'absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full bg-[#172338] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-1'
-              : 'absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full bg-[#172338] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0369A1]'
+              : 'absolute right-1.5 top-1/2 inline-flex h-[32px] -translate-y-1/2 items-center justify-center rounded-[10px] bg-gradient-to-r from-[#0056D6] to-[#007BFF] px-3 text-[12px] font-semibold text-white shadow-xs transition-all hover:brightness-105'
           }
         >
           Search

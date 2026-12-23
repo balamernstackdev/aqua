@@ -167,7 +167,7 @@ export function ProductImageLightbox({
             <button
               type="button"
               onClick={() => toggleZoomAtPoint()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#D6E8F5] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B2038] transition-colors hover:border-[#007BFF] hover:text-[#0056D6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF]"
+              className="hidden items-center gap-1.5 rounded-xl border border-[#D6E8F5] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B2038] transition-colors hover:border-[#007BFF] hover:text-[#0056D6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF] lg:inline-flex"
             >
               {zoomScale > 1 ? (
                 <>

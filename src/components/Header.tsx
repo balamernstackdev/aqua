@@ -3,15 +3,21 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   Bell,
+  Building2,
   CheckCircle2,
   ChevronDown,
   CreditCard,
+  Droplets,
+  Headphones,
   Heart,
+  LayoutGrid,
   LogOut,
   Menu,
   Package,
+  Phone,
   ShieldCheck,
   ShoppingCart,
+  Tag,
   Truck,
   User,
   X,
@@ -21,6 +27,9 @@ import { useWishlist } from '@/context/WishlistContext';
 import { useAuth } from '@/context/AuthContext';
 import { useCatalogue } from '@/context/CatalogueContext';
 import { HeaderSearchBar } from './HeaderSearchBar';
+import { MainNavigation } from './navigation/MainNavigation';
+import { MobileCategoryNavigation } from './navigation/MobileCategoryNavigation';
+import { renderNavIcon } from './navigation/NavigationItem';
 
 interface NavItem {
   label: string;
@@ -34,15 +43,6 @@ const FALLBACK_CATEGORY_LINKS: NavItem[] = [
   { label: 'Water Dispensers', to: '/categories/water-dispensers' },
 ];
 
-const MOBILE_CHIP_LABELS: Record<string, string> = {
-  'Domestic RO Systems': 'Domestic RO',
-  'Commercial & Industrial RO': 'Commercial RO',
-};
-
-function getMobileChipLabel(label: string): string {
-  return MOBILE_CHIP_LABELS[label] || label;
-}
-
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -50,6 +50,7 @@ export function Header() {
   const [searchTerm, setSearchTerm] = useState('');
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const notifMenuRef = useRef<HTMLDivElement>(null);
+  const drawerCloseBtnRef = useRef<HTMLButtonElement>(null);
   const hoverCloseTimerRef = useRef<number | null>(null);
   const navigate = useNavigate();
 
@@ -162,21 +163,30 @@ export function Header() {
     };
   }, [accountMenuOpen, notifMenuOpen]);
 
-  // Close mobile drawer on Escape
+  // Close mobile drawer on Escape, lock body scroll, and focus close button
   useEffect(() => {
     if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const focusTimer = window.setTimeout(() => {
+      drawerCloseBtnRef.current?.focus();
+    }, 30);
     function handleKey(e: KeyboardEvent) {
       if (e.key === 'Escape') setMobileMenuOpen(false);
     }
     document.addEventListener('keydown', handleKey);
-    return () => document.removeEventListener('keydown', handleKey);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', handleKey);
+    };
   }, [mobileMenuOpen]);
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white lg:border-b-0">
       {/* Row 1: White utility bar (Logo, Search, Account, Cart, Guidance CTA) */}
       <div className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-2 py-2.5 sm:gap-4 sm:py-3.5 lg:gap-5 lg:border-b lg:border-slate-200/80 lg:py-4 xl:gap-7">
+        <div className="flex h-[60px] items-center justify-between gap-1.5 sm:h-[64px] sm:gap-4 lg:h-auto lg:gap-5 lg:border-b lg:border-slate-200/80 lg:py-4 xl:gap-7">
           {/* Left: Website Logo */}
           <Link
             to="/"
@@ -189,7 +199,7 @@ export function Header() {
               alt="Ultra Groups"
               decoding="sync"
               fetchPriority="high"
-              className="h-7 w-auto max-w-[125px] object-contain sm:h-9 sm:max-w-[170px] lg:h-10 lg:max-w-[175px] xl:h-11 xl:max-w-[200px]"
+              className="h-7 w-auto max-w-[104px] object-contain min-[360px]:max-w-[120px] sm:h-8 sm:max-w-[155px] lg:h-10 lg:max-w-[175px] xl:h-11 xl:max-w-[200px]"
             />
           </Link>
 
@@ -538,30 +548,48 @@ export function Header() {
             </Link>
           </div>
 
-          {/* Mobile Right Controls: Guidance CTA, Cart & Menu Button */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:hidden">
+          {/* Mobile Right Controls: Guidance, Wishlist, Cart & Menu (44px touch targets) */}
+          <div className="flex shrink-0 items-center gap-0.5 min-[360px]:gap-1 sm:gap-2 lg:hidden">
             <Link
               to="/enquiry"
-              className="inline-flex min-h-[38px] items-center justify-center whitespace-nowrap rounded-lg bg-[#0369A1] px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-1 sm:px-3.5 sm:text-sm"
+              aria-label="Get Product Guidance"
+              title="Get Product Guidance"
+              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-[#0056D6] to-[#007BFF] text-[12.5px] font-semibold text-white shadow-[0_4px_12px_-4px_rgba(0,86,214,0.55)] transition-colors hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF] focus-visible:ring-offset-1 sm:px-3.5 sm:text-[13px]"
             >
-              <span className="sm:hidden">Guidance</span>
-              <span className="hidden sm:inline">Get Product Guidance</span>
+              <Headphones className="h-[19px] w-[19px] shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Guidance</span>
             </Link>
 
-            {user && (
-              <Link
-                to="/cart"
-                aria-label={`Shopping cart with ${totalItems} ${totalItems === 1 ? 'item' : 'items'}`}
-                className="relative inline-flex h-[38px] w-[38px] items-center justify-center rounded-lg border border-slate-200 text-[#172338] hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
-              >
-                <ShoppingCart className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
-                {totalItems > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#009B1C] px-1 text-[10px] font-bold text-white">
-                    {totalItems}
-                  </span>
-                )}
-              </Link>
-            )}
+            <Link
+              to="/wishlist"
+              aria-label={`Wishlist with ${wishlistCount} ${wishlistCount === 1 ? 'item' : 'items'}`}
+              title="Wishlist"
+              className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl text-[#0B2038] transition-colors hover:bg-[#EAF7FF] hover:text-[#FF4208] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF] sm:border sm:border-slate-200"
+            >
+              <Heart
+                className={`h-[20px] w-[20px] ${wishlistCount > 0 ? 'fill-[#FF4208] text-[#FF4208]' : ''}`}
+                aria-hidden="true"
+              />
+              {wishlistCount > 0 && (
+                <span className="absolute right-1 top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#FF4208] px-1 text-[10px] font-bold text-white shadow-xs">
+                  {wishlistCount > 9 ? '9+' : wishlistCount}
+                </span>
+              )}
+            </Link>
+
+            <Link
+              to="/cart"
+              aria-label={`Shopping cart with ${totalItems} ${totalItems === 1 ? 'item' : 'items'}`}
+              title="Cart"
+              className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl text-[#0B2038] transition-colors hover:bg-[#EAF7FF] hover:text-[#0056D6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF] sm:border sm:border-slate-200"
+            >
+              <ShoppingCart className="h-[20px] w-[20px]" aria-hidden="true" />
+              {totalItems > 0 && (
+                <span className="absolute right-1 top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#16A34A] px-1 text-[10px] font-bold text-white shadow-xs">
+                  {totalItems > 9 ? '9+' : totalItems}
+                </span>
+              )}
+            </Link>
 
             <button
               type="button"
@@ -569,19 +597,19 @@ export function Header() {
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-navigation-drawer"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-lg border border-slate-200 text-[#172338] hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-[#0B2038] transition-colors hover:bg-[#EAF7FF] hover:text-[#0056D6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF] sm:border sm:border-slate-200"
             >
               {mobileMenuOpen ? (
-                <X className="h-5 w-5" aria-hidden="true" />
+                <X className="h-[22px] w-[22px]" aria-hidden="true" />
               ) : (
-                <Menu className="h-5 w-5" aria-hidden="true" />
+                <Menu className="h-[22px] w-[22px]" aria-hidden="true" />
               )}
             </button>
           </div>
         </div>
 
         {/* Mobile Search Bar */}
-        <div className="border-t border-slate-100 py-2.5 lg:hidden">
+        <div className="border-t border-slate-100/90 py-2 lg:hidden">
           <HeaderSearchBar
             variant="mobile"
             value={searchTerm}
@@ -590,86 +618,17 @@ export function Header() {
           />
         </div>
 
-        {/* Mobile Horizontal Category Chips (hidden on product detail pages to keep focus on product gallery & specs) */}
+        {/* Mobile Horizontal Gradient Category Navigation (hidden on product detail pages) */}
         {!(
           location.pathname.startsWith('/products/') &&
           location.pathname.length > '/products/'.length
         ) && (
-          <nav
-            aria-label="Mobile quick category chips"
-            className="no-scrollbar -mx-3 flex items-center gap-2 overflow-x-auto px-3 pb-2.5 pt-0.5 sm:-mx-6 sm:px-6 lg:hidden"
-          >
-            {navItems.map((item) => {
-              const isActive =
-                location.pathname === item.to ||
-                (item.to !== '/products' && location.pathname.startsWith(`${item.to}/`));
-
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] ${
-                    isActive
-                      ? 'bg-[#0F2942] text-white shadow-xs'
-                      : item.highlighted
-                        ? 'bg-[#0369A1] text-white shadow-xs hover:bg-[#075985]'
-                        : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-[#0369A1]/40 hover:bg-[#E0F2FE]/60 hover:text-[#0369A1]'
-                  }`}
-                >
-                  {getMobileChipLabel(item.label)}
-                </Link>
-              );
-            })}
-          </nav>
+          <MobileCategoryNavigation items={navItems} pathname={location.pathname} />
         )}
       </div>
 
-      {/* Row 2 (Desktop): Contained Deep Navy (#0B1F33) Navigation Bar aligned with header/content container */}
-      <nav
-        aria-label="Primary catalogue navigation"
-        className="hidden pb-3 pt-2.5 lg:block"
-      >
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-start gap-2 rounded-2xl bg-[#0B1F33] px-3.5 py-2 shadow-sm">
-            {navItems.map((item) => {
-              const isActive =
-                location.pathname === item.to ||
-                (item.to !== '/products' && location.pathname.startsWith(`${item.to}/`));
-
-              if (item.highlighted) {
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={`inline-flex items-center rounded-full px-5 py-2 text-sm font-bold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1F33] ${isActive
-                      ? 'bg-white text-[#0B1F33]'
-                      : 'bg-[#0878D1] text-white hover:bg-[#0284C7]'
-                      }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              }
-
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`inline-flex items-center rounded-full px-3.5 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-1 focus-visible:ring-offset-[#0B1F33] ${isActive
-                    ? 'bg-white text-[#0B1F33] shadow-sm'
-                    : 'text-slate-100 hover:bg-white/12 hover:text-white'
-                    }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </nav>
+      {/* Row 2 (Desktop): Animated Blue-to-Teal Gradient Navigation Bar */}
+      <MainNavigation items={navItems} pathname={location.pathname} />
 
       {/* Mobile Slide-Over Navigation Drawer */}
       {mobileMenuOpen && (
@@ -677,60 +636,146 @@ export function Header() {
           <div
             aria-hidden="true"
             onClick={() => setMobileMenuOpen(false)}
-            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#0B2038]/50 backdrop-blur-[2px]"
           />
           <div
             id="mobile-navigation-drawer"
             role="dialog"
             aria-modal="true"
             aria-label="Mobile navigation menu"
-            className="relative ml-auto flex h-full w-full max-w-xs flex-col overflow-y-auto bg-[#0F2942] px-4 pb-6 pt-4 text-white shadow-2xl"
+            className="relative ml-auto flex h-full w-full max-w-[300px] flex-col overflow-y-auto bg-white text-[#0B2038] shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-white/15 pb-3">
-              <span className="font-display text-base font-bold tracking-tight text-white">
-                Browse Auro Water
-              </span>
+            {/* Top Brand Bar with Original Logo */}
+            <div className="flex h-[60px] shrink-0 items-center justify-between border-b border-[#D6E8F5] bg-[#F5FAFF] px-4">
+              <Link
+                to="/"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center"
+              >
+                <img
+                  src="/images/ultra-groups-logo.webp"
+                  alt="Ultra Groups"
+                  className="h-7 w-auto max-w-[128px] object-contain"
+                />
+              </Link>
               <button
+                ref={drawerCloseBtnRef}
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close navigation menu"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#D6E8F5] bg-white text-[#0B2038] hover:bg-[#EAF7FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF]"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
-            <nav aria-label="Mobile category navigation" className="mt-4 flex flex-col gap-1.5">
-              {navItems.map((item) => {
-                const isActive =
-                  location.pathname === item.to ||
-                  (item.to !== '/products' && location.pathname.startsWith(`${item.to}/`));
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    onClick={() => setMobileMenuOpen(false)}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={`rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
-                      isActive
-                        ? 'bg-white text-[#0F2942]'
-                        : item.highlighted
-                          ? 'bg-[#0369A1] text-white hover:bg-[#0284C7]'
-                          : 'text-slate-100 hover:bg-white/12 hover:text-white'
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
+            {/* Signed-in Account Info Card */}
+            {user && (
+              <Link
+                to="/account"
+                onClick={() => setMobileMenuOpen(false)}
+                className="mx-3 mt-3 flex items-center gap-3 rounded-xl border border-[#D6E8F5] bg-gradient-to-r from-[#F0F9FF] to-[#E6F4FF] p-3"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0B2038] to-[#007BFF] text-xs font-bold text-white shadow-xs">
+                  {userInitials}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13.5px] font-bold text-[#0B2038]">
+                    {user.fullName}
+                  </p>
+                  <p className="truncate text-[11px] text-[#64748B]">
+                    {user.email || user.mobileNumber}
+                  </p>
+                </div>
+              </Link>
+            )}
+
+            {/* Quick Action Tiles: Wishlist, Cart, Guidance */}
+            <div className="mx-3 mt-3 grid grid-cols-3 gap-2">
+              <Link
+                to="/wishlist"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-xl border border-[#D6E8F5] bg-[#F8FBFF] px-2 py-2 text-[11px] font-semibold text-[#0B2038] hover:border-[#7DD3FC]"
+              >
+                <span className="relative">
+                  <Heart
+                    className={`h-4 w-4 ${wishlistCount > 0 ? 'fill-[#FF4208] text-[#FF4208]' : 'text-[#007BFF]'}`}
+                    aria-hidden="true"
+                  />
+                  {wishlistCount > 0 && (
+                    <span className="absolute -right-2 -top-1.5 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-[#FF4208] px-0.5 text-[9px] font-bold text-white">
+                      {wishlistCount}
+                    </span>
+                  )}
+                </span>
+                <span>Wishlist</span>
+              </Link>
+              <Link
+                to="/cart"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-xl border border-[#D6E8F5] bg-[#F8FBFF] px-2 py-2 text-[11px] font-semibold text-[#0B2038] hover:border-[#7DD3FC]"
+              >
+                <span className="relative">
+                  <ShoppingCart className="h-4 w-4 text-[#007BFF]" aria-hidden="true" />
+                  {totalItems > 0 && (
+                    <span className="absolute -right-2 -top-1.5 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-[#16A34A] px-0.5 text-[9px] font-bold text-white">
+                      {totalItems}
+                    </span>
+                  )}
+                </span>
+                <span>Cart</span>
+              </Link>
+              <Link
+                to="/enquiry"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-xl border border-[#BAE6FD] bg-[#EAF7FF] px-2 py-2 text-[11px] font-semibold text-[#0056D6] hover:bg-[#D8F0FF]"
+              >
+                <Headphones className="h-4 w-4" aria-hidden="true" />
+                <span>Guidance</span>
+              </Link>
+            </div>
+
+            {/* Categories & Navigation */}
+            <nav aria-label="Mobile category navigation" className="mt-4 px-3">
+              <p className="mb-1.5 px-2 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#64748B]">
+                Browse Catalogue
+              </p>
+              <div className="flex flex-col gap-1">
+                {navItems.map((item) => {
+                  const isActive =
+                    location.pathname === item.to ||
+                    (item.to !== '/products' && location.pathname.startsWith(`${item.to}/`));
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setMobileMenuOpen(false)}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 text-[13.5px] font-semibold transition-colors ${
+                        isActive
+                          ? 'bg-gradient-to-r from-[#0056D6] to-[#007BFF] text-white shadow-xs'
+                          : 'text-[#0B2038] hover:bg-[#EAF7FF] hover:text-[#0056D6]'
+                      }`}
+                    >
+                      {renderNavIcon(
+                        item.to,
+                        item.label,
+                        `h-4 w-4 shrink-0 ${isActive ? 'text-white' : 'text-[#007BFF]'}`
+                      )}
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
             </nav>
 
-            <div className="mt-5 space-y-2 border-t border-white/15 pt-4">
+            {/* Account Actions */}
+            <div className="mt-4 space-y-2 border-t border-[#E6F2FA] px-3 pt-4">
               {isAdmin && (
                 <Link
                   to="/admin"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0369A1] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#0284C7]"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#0B2038] px-4 text-[13.5px] font-semibold text-white hover:bg-[#123154]"
                 >
                   <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                   <span>Admin Panel</span>
@@ -740,7 +785,7 @@ export function Header() {
               <Link
                 to={user ? '/account' : '/auth/signin'}
                 onClick={() => setMobileMenuOpen(false)}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white/15 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/25"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0056D6] to-[#007BFF] px-4 text-[13.5px] font-semibold text-white shadow-xs"
               >
                 <User className="h-4 w-4" aria-hidden="true" />
                 <span>{user ? `My Account (${userFirstName})` : 'Sign In / Sign Up'}</span>
@@ -750,9 +795,9 @@ export function Header() {
                 <Link
                   to="/account?section=notifications"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#D6E8F5] bg-[#F8FBFF] px-4 text-[13px] font-semibold text-[#0B2038] hover:bg-[#EAF7FF]"
                 >
-                  <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Bell className="h-4 w-4 text-[#007BFF]" aria-hidden="true" />
                   <span>
                     Notifications
                     {unreadNotificationsCount > 0 ? ` (${unreadNotificationsCount})` : ''}
@@ -767,23 +812,23 @@ export function Header() {
                     setMobileMenuOpen(false);
                     void signOut().then(() => navigate('/'));
                   }}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 px-4 py-2 text-xs font-semibold text-orange-200 hover:bg-white/10"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-orange-200 bg-orange-50/70 px-4 text-[13px] font-semibold text-[#C93000] hover:bg-orange-100"
                 >
-                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
                   <span>Sign Out</span>
                 </button>
               )}
             </div>
 
-            <div className="mt-auto border-t border-white/15 pt-4 text-xs text-slate-300">
-              <div className="flex flex-wrap gap-3">
-                <Link to="/enquiry" onClick={() => setMobileMenuOpen(false)} className="hover:text-white">
+            <div className="mt-auto border-t border-[#E6F2FA] px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-xs text-[#64748B]">
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
+                <Link to="/enquiry" onClick={() => setMobileMenuOpen(false)} className="font-medium hover:text-[#0056D6]">
                   Product Guidance
                 </Link>
-                <Link to="/contact" onClick={() => setMobileMenuOpen(false)} className="hover:text-white">
+                <Link to="/contact" onClick={() => setMobileMenuOpen(false)} className="font-medium hover:text-[#0056D6]">
                   Contact Us
                 </Link>
-                <Link to="/help" onClick={() => setMobileMenuOpen(false)} className="hover:text-white">
+                <Link to="/help" onClick={() => setMobileMenuOpen(false)} className="font-medium hover:text-[#0056D6]">
                   Help
                 </Link>
               </div>

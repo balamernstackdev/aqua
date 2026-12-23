@@ -1,76 +1,105 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowUpRight, Building2, Mail, MapPin, Phone } from 'lucide-react';
+import { AnimatedWaterWave } from '@/components/AnimatedWaterWave';
 import { EnquiryForm } from '@/components/EnquiryForm';
 import { JsonLd } from '@/components/JsonLd';
 import { siteConfig } from '@/lib/config';
 import { usePageMeta } from '@/lib/usePageMeta';
 
 export function ContactDetailsCard() {
+  const cardRef = useRef<HTMLDivElement>(null);
+
   return (
-    <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-card sm:p-8">
-      <div className="divide-y divide-slate-200/80">
-        {/* Email */}
-        <div className="pb-6">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
-            Email
-          </p>
-          <a
-            href={`mailto:${siteConfig.contactEmail}`}
-            className="mt-2 inline-flex items-center gap-2.5 text-base font-semibold text-slate-950 transition-colors hover:text-[#0369A1] sm:text-lg"
-          >
-            <Mail className="h-5 w-5 shrink-0 text-[#0369A1]" aria-hidden="true" />
-            <span>{siteConfig.contactEmail}</span>
-          </a>
-        </div>
+    <div
+      ref={cardRef}
+      className="relative overflow-hidden rounded-[20px] border border-[#0B4F82]/60 text-white shadow-[0_18px_40px_-20px_rgba(3,27,52,0.58)]"
+      style={{
+        background:
+          'radial-gradient(ellipse at 110% 18%, #07619E, transparent 60%), linear-gradient(130deg, #032952 0%, #031B34 68%, #004B80 100%)',
+      }}
+    >
+      {/* Foreground Contact Content — reserved bottom padding so waves never overlap text or links */}
+      <div className="relative z-10 px-6 pt-7 pb-[110px] sm:px-7 sm:pt-8 sm:pb-[132px] lg:pb-[158px]">
+        <h2 className="font-display text-[24px] font-bold tracking-tight text-white sm:text-[28px]">
+          Get in Touch
+        </h2>
 
-        {/* Registered Office & Factory */}
-        <div className="py-6">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
-            Registered Office &amp; Factory
-          </p>
-          <div className="mt-2.5 flex items-start gap-2.5">
-            <Building2 className="mt-0.5 h-5 w-5 shrink-0 text-[#0369A1]" aria-hidden="true" />
-            <address className="not-italic text-sm leading-relaxed text-slate-700 sm:text-base">
-              <p className="font-bold text-slate-950">{siteConfig.companyName}</p>
-              <p className="mt-0.5">{siteConfig.businessAddressLine1}</p>
-              <p>{siteConfig.businessAddressLine2}</p>
-            </address>
-          </div>
-          <a
-            href={`https://maps.google.com/?q=${encodeURIComponent(
-              `${siteConfig.companyName}, ${siteConfig.businessAddress}`
-            )}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1] hover:underline"
-          >
-            <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>View on Google Maps</span>
-          </a>
-        </div>
-
-        {/* Phone */}
-        <div className="pt-6">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
-              Phone
-            </p>
-          </div>
-          <div className="mt-2.5 space-y-2">
-            {siteConfig.contactPhones.map((phone) => (
+        <div className="mt-5 divide-y divide-[#92D7FF]/25">
+          {/* Email */}
+          <div className="flex items-start gap-3.5 pb-5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-[#77CFFF]/30 bg-white/10 text-[#38E8FF]">
+              <Mail className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#A5F3FF]">
+                Email
+              </p>
               <a
-                key={phone}
-                href={`tel:${phone.replace(/[^\d+]/g, '')}`}
-                className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-slate-950 transition-colors hover:text-[#0369A1] sm:text-xl"
+                href={`mailto:${siteConfig.contactEmail}`}
+                className="mt-1 inline-block break-all text-[15px] font-bold text-white transition-colors hover:text-[#38E8FF] sm:text-base"
               >
-                <Phone className="h-5 w-5 shrink-0 text-[#009B1C]" aria-hidden="true" />
-                <span>{phone}</span>
+                {siteConfig.contactEmail}
               </a>
-            ))}
+            </div>
+          </div>
+
+          {/* Registered Office & Factory */}
+          <div className="flex items-start gap-3.5 py-5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-[#77CFFF]/30 bg-white/10 text-[#38E8FF]">
+              <Building2 className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#A5F3FF]">
+                Registered Office &amp; Factory
+              </p>
+              <address className="mt-1 not-italic text-[14px] leading-relaxed text-[#E1F0FF] sm:text-[15px]">
+                <p className="font-bold text-white">{siteConfig.companyName}</p>
+                <p className="mt-0.5">{siteConfig.businessAddressLine1}</p>
+                <p>{siteConfig.businessAddressLine2}</p>
+              </address>
+              <a
+                href={`https://maps.google.com/?q=${encodeURIComponent(
+                  `${siteConfig.companyName}, ${siteConfig.businessAddress}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-flex items-center gap-1.5 rounded-[8px] border border-[#99D4F7]/70 bg-white/5 px-3 py-1.5 text-[13px] font-semibold text-white transition-colors hover:border-[#38E8FF] hover:bg-[#00D9FF]/15 hover:text-[#A5F3FF]"
+              >
+                <MapPin className="h-3.5 w-3.5 text-[#38E8FF]" aria-hidden="true" />
+                <span>View on Google Maps</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+
+          {/* Phone */}
+          <div className="flex items-start gap-3.5 pt-5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-[#77CFFF]/30 bg-white/10 text-[#38E8FF]">
+              <Phone className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#A5F3FF]">
+                Phone
+              </p>
+              <div className="mt-1.5 space-y-1.5">
+                {siteConfig.contactPhones.map((phone) => (
+                  <a
+                    key={phone}
+                    href={`tel:${phone.replace(/[^\d+]/g, '')}`}
+                    className="block text-[16px] font-bold tracking-tight text-white transition-colors hover:text-[#38E8FF] sm:text-[17px]"
+                  >
+                    {phone}
+                  </a>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </div>
+
+      {/* Programmatic HTML5 Canvas Animated Water Wave anchored at the bottom */}
+      <AnimatedWaterWave interactiveContainerRef={cardRef} />
     </div>
   );
 }

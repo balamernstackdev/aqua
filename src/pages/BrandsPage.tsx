@@ -530,7 +530,7 @@ export function BrandDetailPage() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 items-stretch gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 md:gap-4 xl:grid-cols-4 xl:gap-5">
+            <div className="grid grid-cols-2 items-stretch gap-[6px] min-[360px]:gap-2 min-[431px]:gap-2.5 md:grid-cols-3 md:gap-3 lg:grid-cols-4 lg:gap-4 xl:gap-5">
               {visibleProducts.map((product, idx) => (
                 <ProductCard key={product.slug} product={product} index={idx} />
               ))}

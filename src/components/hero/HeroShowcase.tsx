@@ -4,23 +4,45 @@ interface HeroShowcaseProps {
   slide: HeroBannerSlide;
   slideIndex: number;
   parallax: { x: number; y: number };
+  compact?: boolean;
 }
 
-export function HeroShowcase({ slide, slideIndex, parallax }: HeroShowcaseProps) {
-  const products = slide.products || [];
+export function HeroShowcase({
+  slide,
+  slideIndex,
+  parallax,
+  compact = false,
+}: HeroShowcaseProps) {
+  const products = (compact && slide.mobileProducts?.length ? slide.mobileProducts : slide.products) || [];
   const theme = slide.theme;
 
   return (
-    <div className="relative flex items-end justify-center lg:col-span-7">
-      <div className="relative aspect-[16/10] w-full max-w-[690px] sm:aspect-[16/9.6] lg:aspect-[16/9.8]">
-        {/* Large glowing water droplet outline behind the products (reference centerpiece) */}
+    <div
+      className={
+        compact
+          ? 'relative flex items-end justify-center'
+          : 'relative flex items-end justify-center lg:col-span-7'
+      }
+    >
+      <div
+        className={
+          compact
+            ? 'relative mx-auto h-[168px] w-full max-w-[440px] min-[390px]:h-[182px] sm:h-[240px] md:h-[275px]'
+            : 'relative aspect-[16/10] w-full max-w-[690px] sm:aspect-[16/9.6] lg:aspect-[16/9.8]'
+        }
+      >
+        {/* Large glowing water droplet outline behind the products (scaled down on mobile so products dominate) */}
         <svg
           viewBox="0 0 260 320"
           aria-hidden="true"
           style={{
             transform: `translate3d(${(parallax.x * -8).toFixed(1)}px, ${(parallax.y * -5).toFixed(1)}px, 0)`,
           }}
-          className="pointer-events-none absolute -top-[4%] right-[8%] h-[88%] w-[46%] transition-transform duration-300 ease-out"
+          className={
+            compact
+              ? 'pointer-events-none absolute right-[10%] top-[2%] h-[68%] w-[36%] opacity-75 transition-transform duration-300 ease-out sm:h-[82%] sm:w-[42%]'
+              : 'pointer-events-none absolute -top-[4%] right-[8%] h-[88%] w-[46%] transition-transform duration-300 ease-out'
+          }
         >
           <defs>
             <linearGradient id={`dropletRim-${slide.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -59,7 +81,11 @@ export function HeroShowcase({ slide, slideIndex, parallax }: HeroShowcaseProps)
           style={{
             transform: `translate3d(${(parallax.x * 4).toFixed(1)}px, ${(parallax.y * 2).toFixed(1)}px, 0)`,
           }}
-          className="pointer-events-none absolute inset-x-[2%] bottom-[5%] h-[28%] transition-transform duration-300 ease-out"
+          className={
+            compact
+              ? 'pointer-events-none absolute inset-x-[6%] bottom-[3%] h-[20%] transition-transform duration-300 ease-out sm:inset-x-[4%] sm:bottom-[4%] sm:h-[24%]'
+              : 'pointer-events-none absolute inset-x-[2%] bottom-[5%] h-[28%] transition-transform duration-300 ease-out'
+          }
         >
           {/* Ambient floor ripple glow underneath marble podium */}
           <div className="hero-led-pulse absolute inset-x-[-2%] bottom-[-18%] h-[78%] rounded-[100%] bg-[radial-gradient(ellipse_at_center,rgba(0,217,255,0.52)_0%,rgba(0,136,255,0.28)_42%,transparent_72%)] blur-xl" />
@@ -127,8 +153,8 @@ export function HeroShowcase({ slide, slideIndex, parallax }: HeroShowcaseProps)
         {/* Independent Real Transparent Product Cutouts (staggered heights, shadows, reflections, parallax) */}
         <div key={slide.id} className="absolute inset-0">
           {products.map((prod, idx) => {
-            const tx = (parallax.x * 11 * prod.depthFactor).toFixed(1);
-            const ty = (parallax.y * 6 * prod.depthFactor).toFixed(1);
+            const tx = compact ? '0' : (parallax.x * 11 * prod.depthFactor).toFixed(1);
+            const ty = compact ? '0' : (parallax.y * 6 * prod.depthFactor).toFixed(1);
             return (
               <div
                 key={`${slide.id}-${prod.src}-${idx}`}
@@ -167,7 +193,9 @@ export function HeroShowcase({ slide, slideIndex, parallax }: HeroShowcaseProps)
                     alt={prod.alt}
                     loading={slideIndex === 0 ? 'eager' : 'lazy'}
                     decoding="async"
-                    className="relative z-10 max-h-full w-full select-none object-contain object-bottom drop-shadow-[0_14px_22px_rgba(3,20,38,0.28)]"
+                    className={`relative z-10 max-h-full w-full select-none object-contain object-bottom drop-shadow-[0_14px_22px_rgba(3,20,38,0.28)] ${
+                      compact ? 'ps3d-float-cart' : ''
+                    }`}
                   />
                 </div>
               </div>

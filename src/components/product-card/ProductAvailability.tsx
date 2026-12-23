@@ -32,7 +32,7 @@ export function ProductAvailability({ status, className = '' }: ProductAvailabil
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold leading-tight sm:text-[11.5px] ${toneStyles.pill} ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-[2px] text-[10px] font-semibold leading-tight lg:gap-1.5 lg:px-2 lg:py-0.5 lg:text-[11.5px] ${toneStyles.pill} ${className}`}
     >
       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${toneStyles.dot}`} aria-hidden="true" />
       <span>{availability.label}</span>

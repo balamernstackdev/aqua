@@ -18,6 +18,7 @@ import { CategoryCarousel } from '@/components/home/CategoryCarousel';
 import { FeaturedProducts } from '@/components/home/FeaturedProducts';
 import { PopularProducts } from '@/components/home/PopularProducts';
 import { HomeBrandStrip } from '@/components/HomeBrandStrip';
+import { BuyingGuideSection } from '@/components/home-sections/BuyingGuideSection';
 import { HomeProductFinder } from '@/components/HomeProductFinder';
 import { HomeTestimonialsSection } from '@/components/HomeTestimonialsSection';
 import { BackToTopButton } from '@/components/HomeScrollControls';
@@ -194,23 +195,23 @@ export function HomePage() {
       <section
         id="customer-paths"
         aria-label="Choose home or commercial water solutions"
-        className="mx-auto max-w-[1440px] px-4 pt-5 sm:px-6 sm:pt-6 lg:px-8"
+        className="mx-auto max-w-[1440px] px-3 pt-4 sm:px-6 sm:pt-6 lg:px-8"
       >
-        <div className="grid gap-4 md:grid-cols-2 lg:gap-5">
+        <div className="grid gap-3 md:grid-cols-2 lg:gap-5">
           {/* Card 1: For Home & Small Business */}
           <Link
             to="/categories/domestic-ro-systems"
-            className="group relative flex items-center justify-between overflow-hidden rounded-2xl border border-[#D4EFE0] bg-[#F2FBF6] p-4 transition-all hover:border-[#059669]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1] sm:p-5"
+            className="group relative flex items-center justify-between overflow-hidden rounded-2xl border border-[#D4EFE0] bg-[#F2FBF6] p-3.5 transition-all hover:border-[#059669]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1] sm:p-5"
           >
-            <div className="relative z-10 flex max-w-[70%] items-start gap-3.5 sm:max-w-[64%] sm:items-center sm:gap-4">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#DDF5E7] text-[#059669]">
-                <Home className="h-6 w-6" aria-hidden="true" />
+            <div className="relative z-10 flex min-w-0 flex-1 items-start gap-3 pr-2 lg:max-w-[64%] lg:flex-none lg:items-center lg:gap-4 lg:pr-0">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#DDF5E7] text-[#059669] sm:h-12 sm:w-12">
+                <Home className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <h2 className="font-display text-base font-bold text-[#0B1F33] group-hover:text-[#047857] sm:text-lg">
+                <h2 className="font-display text-[14.5px] font-bold leading-snug text-[#0B1F33] group-hover:text-[#047857] sm:text-lg">
                   For Home &amp; Small Business
                 </h2>
-                <p className="mt-0.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                <p className="mt-0.5 text-[12px] leading-relaxed text-slate-600 sm:text-sm">
                   Domestic RO purifiers, dispensers, and standard 10&quot; filter spares for homes
                   and workplaces.
                 </p>
@@ -222,7 +223,7 @@ export function HomePage() {
                 src="/images/cat-domestic.webp"
                 alt="Domestic water purifier"
                 loading="lazy"
-                className="hidden h-16 w-20 rounded-xl object-cover shadow-xs sm:block"
+                className="hidden h-16 w-20 rounded-xl object-cover shadow-xs lg:block"
               />
               <span
                 aria-hidden="true"
@@ -236,17 +237,17 @@ export function HomePage() {
           {/* Card 2: For Commercial & Industry */}
           <Link
             to="/categories/commercial-industrial-ro"
-            className="group relative flex items-center justify-between overflow-hidden rounded-2xl border border-[#D2E6FA] bg-[#EFF7FF] p-4 transition-all hover:border-[#0878D1]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1] sm:p-5"
+            className="group relative flex items-center justify-between overflow-hidden rounded-2xl border border-[#D2E6FA] bg-[#EFF7FF] p-3.5 transition-all hover:border-[#0878D1]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0878D1] sm:p-5"
           >
-            <div className="relative z-10 flex max-w-[70%] items-start gap-3.5 sm:max-w-[64%] sm:items-center sm:gap-4">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#DCEEFF] text-[#0878D1]">
-                <Building2 className="h-6 w-6" aria-hidden="true" />
+            <div className="relative z-10 flex min-w-0 flex-1 items-start gap-3 pr-2 lg:max-w-[64%] lg:flex-none lg:items-center lg:gap-4 lg:pr-0">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#DCEEFF] text-[#0878D1] sm:h-12 sm:w-12">
+                <Building2 className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <h2 className="font-display text-base font-bold text-[#0B1F33] group-hover:text-[#0878D1] sm:text-lg">
+                <h2 className="font-display text-[14.5px] font-bold leading-snug text-[#0B1F33] group-hover:text-[#0878D1] sm:text-lg">
                   For Commercial &amp; Industry
                 </h2>
-                <p className="mt-0.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                <p className="mt-0.5 text-[12px] leading-relaxed text-slate-600 sm:text-sm">
                   High-capacity RO systems, spares and membranes for reliable, large-scale water
                   treatment.
                 </p>
@@ -258,7 +259,7 @@ export function HomePage() {
                 src="/images/hero-banner-2.webp"
                 alt="Commercial RO plant"
                 loading="lazy"
-                className="hidden h-16 w-20 rounded-xl object-cover shadow-xs sm:block"
+                className="hidden h-16 w-20 rounded-xl object-cover shadow-xs lg:block"
               />
               <span
                 aria-hidden="true"
@@ -352,68 +353,7 @@ export function HomePage() {
       <HomeTestimonialsSection />
 
       {/* 8. BUYING GUIDE & FAQs */}
-      <section
-        id="buying-guide"
-        aria-labelledby="buying-guide-heading"
-        className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8"
-      >
-        <div className="max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#059669]">Buying Guide</p>
-          <h2
-            id="buying-guide-heading"
-            className="mt-1 font-display text-lg font-bold tracking-tight text-[#0B1F33] sm:text-2xl"
-          >
-            How to Choose the Right Water Treatment System
-          </h2>
-        </div>
-
-        <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              title: '1. Check Source Water & TDS',
-              body: 'Borewell or high-TDS water typically requires RO. Low-TDS municipal water is often better served by UV or UF purifiers.',
-              icon: Filter,
-              iconBoxClass: 'bg-[#EBF5FF] text-[#0878D1]',
-            },
-            {
-              title: '2. Match LPH Capacity',
-              body: 'Homes generally use 12–15 LPH domestic units. Offices and schools use 25–500 LPH, while industrial sites scale from 1000 to 8000+ LPH.',
-              icon: Droplets,
-              iconBoxClass: 'bg-[#ECFDF5] text-[#059669]',
-            },
-            {
-              title: '3. Plan Pre-Treatment',
-              body: 'Sand filters, carbon vessels, iron removal filters, or softeners help protect RO membranes from scaling and fouling.',
-              icon: ShieldCheck,
-              iconBoxClass: 'bg-[#EBF5FF] text-[#0878D1]',
-            },
-            {
-              title: '4. Confirm Spares & Service',
-              body: 'Verify standard consumable sizes (10/20-inch cartridges, 1812/4040/8040 membranes) so routine maintenance stays straightforward.',
-              icon: CheckCircle2,
-              iconBoxClass: 'bg-[#ECFDF5] text-[#059669]',
-            },
-          ].map((step) => {
-            const Icon = step.icon;
-            return (
-              <div
-                key={step.title}
-                className="h-full rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-5"
-              >
-                <div className="mb-2.5 flex items-center gap-3">
-                  <div
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${step.iconBoxClass}`}
-                  >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </div>
-                  <h3 className="font-display text-sm font-bold text-[#0B1F33]">{step.title}</h3>
-                </div>
-                <p className="text-xs leading-relaxed text-slate-600 sm:text-sm">{step.body}</p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      <BuyingGuideSection />
 
       <section
         id="faq"

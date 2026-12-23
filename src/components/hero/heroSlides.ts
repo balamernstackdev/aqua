@@ -49,6 +49,7 @@ export interface HeroBannerSlide {
   secondaryCtaTo: string;
   features?: HeroFeatureItem[];
   products?: HeroProductSlot[];
+  mobileProducts?: HeroProductSlot[];
   theme?: HeroThemeConfig;
   isActive?: boolean;
   displayOrder?: number;
@@ -263,6 +264,159 @@ export const PRODUCTS_BY_ID: Record<string, HeroProductSlot[]> = {
   ],
 };
 
+export const MOBILE_PRODUCTS_BY_ID: Record<string, HeroProductSlot[]> = {
+  'better-water': [
+    {
+      src: '/images/hero/domestic-1.webp',
+      alt: 'Black RO Water Purifier',
+      left: '1%',
+      bottom: '14%',
+      widthPct: 26,
+      maxHeightPct: 76,
+      zIndex: 12,
+      depthFactor: 0.7,
+      delayMs: 100,
+      reflectionOpacity: 0.2,
+    },
+    {
+      src: '/images/hero/domestic-2.webp',
+      alt: 'White and Copper RO Water Purifier',
+      left: '23%',
+      bottom: '11%',
+      widthPct: 31,
+      maxHeightPct: 86,
+      zIndex: 20,
+      depthFactor: 1.15,
+      delayMs: 30,
+      reflectionOpacity: 0.24,
+    },
+    {
+      src: '/images/hero/domestic-3.webp',
+      alt: 'White and Blue Domestic RO Purifier',
+      left: '51%',
+      bottom: '13%',
+      widthPct: 27,
+      maxHeightPct: 78,
+      zIndex: 14,
+      depthFactor: 0.85,
+      delayMs: 140,
+      reflectionOpacity: 0.22,
+    },
+    {
+      src: '/images/hero/domestic-4.webp',
+      alt: 'Transparent Tank RO Water Purifier',
+      left: '74%',
+      bottom: '15%',
+      widthPct: 25,
+      maxHeightPct: 70,
+      zIndex: 10,
+      depthFactor: 0.55,
+      delayMs: 180,
+      reflectionOpacity: 0.18,
+    },
+  ],
+  'commercial-ro': [
+    {
+      src: '/images/hero/commercial-1.webp',
+      alt: 'Compact Commercial RO Plant',
+      left: '2%',
+      bottom: '14%',
+      widthPct: 25,
+      maxHeightPct: 74,
+      zIndex: 12,
+      depthFactor: 0.65,
+      delayMs: 100,
+      reflectionOpacity: 0.18,
+    },
+    {
+      src: '/images/hero/commercial-2.webp',
+      alt: 'Stainless Steel Skid-Mounted RO Plant',
+      left: '21%',
+      bottom: '11%',
+      widthPct: 45,
+      maxHeightPct: 86,
+      zIndex: 20,
+      depthFactor: 1.15,
+      delayMs: 30,
+      reflectionOpacity: 0.24,
+    },
+    {
+      src: '/images/hero/commercial-4.webp',
+      alt: 'Industrial Blue Cabinet RO System',
+      left: '57%',
+      bottom: '14%',
+      widthPct: 33,
+      maxHeightPct: 72,
+      zIndex: 15,
+      depthFactor: 0.8,
+      delayMs: 140,
+      reflectionOpacity: 0.2,
+    },
+    {
+      src: '/images/hero/commercial-3.webp',
+      alt: 'Compact Skid RO Unit',
+      left: '72%',
+      bottom: '11.5%',
+      widthPct: 26,
+      maxHeightPct: 48,
+      zIndex: 18,
+      depthFactor: 0.95,
+      delayMs: 180,
+      reflectionOpacity: 0.2,
+    },
+  ],
+  'water-dispensers': [
+    {
+      src: '/images/hero/dispenser-1.webp',
+      alt: 'Curved Single-Tap Stainless Steel Water Dispenser',
+      left: '5%',
+      bottom: '13%',
+      widthPct: 23,
+      maxHeightPct: 78,
+      zIndex: 13,
+      depthFactor: 0.72,
+      delayMs: 100,
+      reflectionOpacity: 0.22,
+    },
+    {
+      src: '/images/hero/dispenser-3.webp',
+      alt: 'Curved Dual-Tap Stainless Steel Water Dispenser',
+      left: '27%',
+      bottom: '11%',
+      widthPct: 27,
+      maxHeightPct: 88,
+      zIndex: 20,
+      depthFactor: 1.18,
+      delayMs: 30,
+      reflectionOpacity: 0.26,
+    },
+    {
+      src: '/images/hero/dispenser-4.webp',
+      alt: 'Slim Dual-Tap Stainless Steel Water Cooler',
+      left: '53%',
+      bottom: '13%',
+      widthPct: 23,
+      maxHeightPct: 76,
+      zIndex: 14,
+      depthFactor: 0.85,
+      delayMs: 140,
+      reflectionOpacity: 0.22,
+    },
+    {
+      src: '/images/hero/dispenser-2.webp',
+      alt: 'Compact Single-Tap Stainless Steel Water Cooler',
+      left: '75%',
+      bottom: '15%',
+      widthPct: 20,
+      maxHeightPct: 66,
+      zIndex: 10,
+      depthFactor: 0.58,
+      delayMs: 180,
+      reflectionOpacity: 0.18,
+    },
+  ],
+};
+
 export const CTA_LABEL_OVERRIDE: Record<string, string> = {
   'better-water': 'Explore Domestic RO',
   'commercial-ro': 'Explore Industrial RO',
@@ -285,6 +439,7 @@ export const DEFAULT_SLIDES: HeroBannerSlide[] = [
     secondaryCtaTo: '/enquiry',
     features: FEATURES_BY_ID['better-water'],
     products: PRODUCTS_BY_ID['better-water'],
+    mobileProducts: MOBILE_PRODUCTS_BY_ID['better-water'],
     theme: THEME_BY_ID['better-water'],
   },
   {
@@ -302,6 +457,7 @@ export const DEFAULT_SLIDES: HeroBannerSlide[] = [
     secondaryCtaTo: '/enquiry',
     features: FEATURES_BY_ID['commercial-ro'],
     products: PRODUCTS_BY_ID['commercial-ro'],
+    mobileProducts: MOBILE_PRODUCTS_BY_ID['commercial-ro'],
     theme: THEME_BY_ID['commercial-ro'],
   },
   {
@@ -320,6 +476,7 @@ export const DEFAULT_SLIDES: HeroBannerSlide[] = [
     secondaryCtaTo: '/enquiry',
     features: FEATURES_BY_ID['water-dispensers'],
     products: PRODUCTS_BY_ID['water-dispensers'],
+    mobileProducts: MOBILE_PRODUCTS_BY_ID['water-dispensers'],
     theme: THEME_BY_ID['water-dispensers'],
   },
 ];
@@ -337,6 +494,10 @@ export function enrichSlide(raw: HeroBannerSlide): HeroBannerSlide {
       raw.products && raw.products.length > 0
         ? raw.products
         : PRODUCTS_BY_ID[raw.id] || PRODUCTS_BY_ID['water-dispensers'],
+    mobileProducts:
+      raw.mobileProducts && raw.mobileProducts.length > 0
+        ? raw.mobileProducts
+        : MOBILE_PRODUCTS_BY_ID[raw.id] || MOBILE_PRODUCTS_BY_ID['water-dispensers'],
     theme: raw.theme || THEME_BY_ID[raw.id] || THEME_BY_ID['water-dispensers'],
   };
 }

@@ -59,7 +59,7 @@ export function clearHeroBannersCache(): void {
 }
 
 function renderFeatureIcon(key: HeroFeatureIconKey, gradientId: string) {
-  const cls = 'h-7 w-7 sm:h-8 sm:w-8';
+  const cls = 'h-4 w-4 sm:h-5 sm:w-5 lg:h-8 lg:w-8';
   const props = {
     className: cls,
     strokeWidth: 1.85,
@@ -152,7 +152,12 @@ export function HeroSlider() {
   }, [paused, slides.length, active]);
 
   function handleMouseMove(e: React.MouseEvent<HTMLDivElement>) {
-    if (prefersReducedRef.current) return;
+    if (
+      prefersReducedRef.current ||
+      (typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches)
+    ) {
+      return;
+    }
     const rect = e.currentTarget.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
@@ -228,17 +233,126 @@ export function HeroSlider() {
         </defs>
       </svg>
 
-      <div className="mx-auto max-w-[1440px] px-4 pt-2 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-3 pt-2 sm:px-6 lg:px-8">
         <div
           onMouseMove={handleMouseMove}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
-          className="relative overflow-hidden rounded-[22px] shadow-[0_22px_50px_-20px_rgba(5,43,80,0.42)] sm:rounded-[28px]"
+          className="relative overflow-hidden rounded-[18px] shadow-[0_18px_42px_-18px_rgba(5,43,80,0.42)] lg:rounded-[28px]"
         >
           <HeroBackground theme={theme} />
 
-          {/* Seamless Two-Column Layout (45% content / 55% 4-product marble showcase, ~490-525px desktop) */}
-          <div className="relative z-10 grid items-center gap-6 px-6 pb-14 pt-8 sm:px-10 sm:pb-14 sm:pt-10 lg:min-h-[505px] lg:grid-cols-12 lg:gap-2 lg:px-12 lg:pb-10 lg:pt-8">
+          {/* MOBILE / TABLET (< lg): Compact vertical hero on mobile (400–460px target), 2-col on tablet */}
+          <div className="relative z-10 px-3.5 pb-10 pt-3.5 sm:px-6 sm:pb-12 sm:pt-5 lg:hidden">
+            <div
+              key={`${current.id}-mob`}
+              className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)] sm:gap-5"
+            >
+              <div className="relative z-20 min-w-0">
+                <div className="hero-fade-up text-[10px] font-bold uppercase tracking-[0.12em] text-sky-100/95 sm:text-[11px] sm:tracking-[0.14em]">
+                  {current.tagline || 'PROFESSIONAL WATER SOLUTIONS'}
+                </div>
+
+                <HeadingTag className="hero-fade-up hero-delay-1 mt-1 font-display text-[22px] font-extrabold leading-[1.12] tracking-tight min-[390px]:text-[24px] sm:text-[32px]">
+                  <span className="text-white">{current.headlineTop} </span>
+                  {current.headlineAccent && (
+                    <span className="inline-block bg-gradient-to-r from-[#00D9FF] via-[#67EFFF] to-[#38BDF8] bg-clip-text text-transparent sm:block">
+                      {current.headlineAccent}
+                    </span>
+                  )}
+                </HeadingTag>
+
+                {current.description && (
+                  <p className="hero-fade-up hero-delay-2 mt-1 max-w-md text-[12px] leading-[1.4] text-[#E0F2FE] min-[390px]:text-[12.5px] sm:mt-2 sm:text-[13.5px]">
+                    {current.description}
+                  </p>
+                )}
+
+                {/* Tablet (sm..md) buttons inline inside text column */}
+                <div className="hero-fade-up hero-delay-3 mt-4 hidden flex-wrap items-center gap-2 sm:flex">
+                  <Link
+                    to={current.primaryCtaTo || '/products'}
+                    className="group inline-flex h-[42px] items-center justify-center gap-1.5 rounded-[10px] bg-gradient-to-r from-[#007BFF] to-[#00B4FF] px-4 text-[13px] font-bold text-white shadow-[0_8px_18px_-6px_rgba(0,123,255,0.68)] transition-all hover:brightness-105"
+                  >
+                    <span>{current.primaryCtaLabel}</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                  {current.secondaryCtaLabel && current.secondaryCtaTo && (
+                    <Link
+                      to={current.secondaryCtaTo}
+                      className="group inline-flex h-[42px] items-center justify-center gap-1.5 rounded-[10px] border border-white/65 bg-white/[0.08] px-3.5 text-[12.5px] font-semibold text-white backdrop-blur-[2px] transition-all hover:bg-white/18"
+                    >
+                      <span>{current.secondaryCtaLabel}</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  )}
+                </div>
+              </div>
+
+              {/* Full-width 3D Product Showcase on mobile, right-column showcase on tablet */}
+              <div className="relative z-10 min-w-0">
+                <HeroShowcase slide={current} slideIndex={safeActive} parallax={{ x: 0, y: 0 }} compact />
+              </div>
+            </div>
+
+            {/* Mobile (< sm) Action Buttons */}
+            <div className="hero-fade-up hero-delay-3 mt-2.5 grid grid-cols-2 gap-2 sm:hidden">
+              <Link
+                to={current.primaryCtaTo || '/products'}
+                className="inline-flex h-[40px] min-h-[40px] items-center justify-center gap-1 whitespace-nowrap rounded-[10px] bg-gradient-to-r from-[#007BFF] to-[#00B4FF] px-2.5 text-[12px] font-bold text-white shadow-[0_8px_18px_-6px_rgba(0,123,255,0.68)] min-[390px]:h-[42px] min-[390px]:text-[12.5px]"
+              >
+                <span>
+                  {current.primaryCtaLabel === 'Explore Commercial RO'
+                    ? 'Commercial RO'
+                    : current.primaryCtaLabel === 'Explore Industrial RO'
+                      ? 'Industrial RO'
+                      : current.primaryCtaLabel === 'Explore Domestic RO'
+                        ? 'Domestic RO'
+                        : current.primaryCtaLabel}
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </Link>
+              {current.secondaryCtaLabel && current.secondaryCtaTo && (
+                <Link
+                  to={current.secondaryCtaTo}
+                  className="inline-flex h-[40px] min-h-[40px] items-center justify-center gap-1 whitespace-nowrap rounded-[10px] border border-white/60 bg-white/[0.08] px-2.5 text-[12px] font-semibold text-white backdrop-blur-[2px] min-[390px]:h-[42px] min-[390px]:text-[12.5px]"
+                >
+                  <span>
+                    {current.secondaryCtaLabel === 'Get Product Guidance'
+                      ? 'Get Guidance'
+                      : current.secondaryCtaLabel === 'Commercial Solutions'
+                        ? 'Commercial'
+                        : current.secondaryCtaLabel}
+                  </span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+
+            {/* Compact 4-Item Feature Strip (1 compact row on >=360px, 2x2 on 320px) */}
+            {features.length > 0 && (
+              <div className="hero-fade-up hero-delay-4 mt-2.5 grid grid-cols-2 gap-y-1.5 rounded-[12px] border border-white/15 bg-white/[0.08] px-1.5 py-2 backdrop-blur-[3px] min-[360px]:grid-cols-4 min-[360px]:gap-y-0 sm:mt-4 sm:py-2.5">
+                {features.slice(0, 4).map((feat, idx) => (
+                  <div
+                    key={feat.label}
+                    className={`flex flex-col items-center px-1 text-center ${
+                      idx % 2 === 1 ? 'border-l border-white/15' : ''
+                    } ${idx === 2 ? 'min-[360px]:border-l min-[360px]:border-white/15' : ''}`}
+                  >
+                    <div className="mb-1 drop-shadow-[0_2px_6px_rgba(0,217,255,0.28)]">
+                      {renderFeatureIcon(feat.icon, iconGradId)}
+                    </div>
+                    <span className="line-clamp-2 text-[9.5px] font-semibold leading-tight text-white/95 min-[390px]:text-[10px] sm:text-[11px]">
+                      {feat.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* DESKTOP (lg+): Preserved Exact Two-Column Layout */}
+          <div className="relative z-10 hidden items-center gap-6 px-6 pb-14 pt-8 lg:grid lg:min-h-[505px] lg:grid-cols-12 lg:gap-2 lg:px-12 lg:pb-10 lg:pt-8">
             {/* Left Section — 45% (5 cols) */}
             <div key={current.id} className="relative z-20 lg:col-span-5">
               {/* Uppercase Tagline + crisp thin horizontal accent line */}
@@ -380,24 +494,24 @@ export function HeroSlider() {
             </div>
           )}
 
-          {/* Bottom-Right Circular White Prev & Blue Next Navigation Buttons (exact reference style) */}
+          {/* Bottom-Right Circular White Prev & Blue Next Navigation Buttons */}
           {slides.length > 1 && (
-            <div className="absolute bottom-3 right-4 z-30 flex items-center gap-2 sm:bottom-4 sm:right-6">
+            <div className="absolute bottom-2.5 right-3 z-30 flex items-center gap-1.5 sm:bottom-3.5 sm:right-6 sm:gap-2">
               <button
                 type="button"
                 onClick={goPrev}
                 aria-label="Previous slide"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#052B50] shadow-[0_6px_16px_rgba(3,20,38,0.28)] transition-all duration-200 hover:scale-105 hover:bg-[#E0F2FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#052B50] shadow-[0_6px_16px_rgba(3,20,38,0.28)] transition-all duration-200 hover:scale-105 hover:bg-[#E0F2FE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:h-9 sm:w-9"
               >
-                <ChevronLeft className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
+                <ChevronLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={2.4} aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={goNext}
                 aria-label="Next slide"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#007BFF] to-[#00A8FF] text-white shadow-[0_6px_18px_rgba(0,123,255,0.55)] transition-all duration-200 hover:scale-105 hover:from-[#0A84FF] hover:to-[#00D9FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#007BFF] to-[#00A8FF] text-white shadow-[0_6px_18px_rgba(0,123,255,0.55)] transition-all duration-200 hover:scale-105 hover:from-[#0A84FF] hover:to-[#00D9FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:h-9 sm:w-9"
               >
-                <ChevronRight className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
+                <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={2.4} aria-hidden="true" />
               </button>
             </div>
           )}

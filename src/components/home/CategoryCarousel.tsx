@@ -1,5 +1,6 @@
 import { useRef } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { BrandSummary, CategorySummary } from '@/lib/types';
 import { CategoryCard } from './CategoryCard';
 
@@ -38,28 +39,28 @@ export function CategoryCarousel({
     <section
       id="categories-section"
       aria-labelledby="home-categories-heading"
-      className="relative mt-8 bg-white py-8 sm:mt-10 sm:py-10"
+      className="relative bg-white pb-5 pt-4 lg:mt-10 lg:py-10"
     >
-      <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+      <div className="relative z-10 mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-8">
         {/* Heading Row */}
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
+        <div className="flex items-center justify-between gap-3 lg:items-end lg:gap-4">
+          <div className="min-w-0">
             <div className="flex items-center gap-3">
               <h2
                 id="home-categories-heading"
-                className="font-display text-2xl font-extrabold tracking-tight text-[#0B2038] sm:text-[30px]"
+                className="font-display text-[19px] font-bold leading-tight tracking-tight text-[#0B2038] sm:text-[22px] lg:text-[30px] lg:font-extrabold"
               >
                 Shop by{' '}
                 <span className="bg-gradient-to-r from-[#0066CC] via-[#007BFF] to-[#00C6FF] bg-clip-text text-transparent">
                   Category
                 </span>
               </h2>
-              {/* Small decorative water wave beside heading */}
+              {/* Small decorative water wave beside heading (desktop only) */}
               <svg
                 aria-hidden="true"
                 viewBox="0 0 64 14"
                 fill="none"
-                className="mt-1 hidden h-3 w-14 sm:block"
+                className="mt-1 hidden h-3 w-14 lg:block"
               >
                 <defs>
                   <linearGradient id="catWaveAccent" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -75,13 +76,22 @@ export function CategoryCarousel({
                 />
               </svg>
             </div>
-            <p className="mt-1 text-sm text-[#64748B] sm:text-[15px]">
+            <p className="mt-1 hidden text-[15px] text-[#64748B] lg:block">
               Find the right water solution for your home, business, or institution.
             </p>
           </div>
 
-          {/* Circular Prev / Next Carousel Navigation Buttons */}
-          <div className="flex items-center gap-2">
+          {/* Mobile/Tablet (< lg): Compact View All link */}
+          <Link
+            to="/categories"
+            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[12.5px] font-semibold text-[#0066CC] transition-colors hover:text-[#0056D6] sm:text-[13px] lg:hidden"
+          >
+            <span>View All</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+
+          {/* Desktop (lg+): Preserved Circular Prev / Next Carousel Navigation Buttons */}
+          <div className="hidden items-center gap-2 lg:flex">
             <button
               type="button"
               onClick={() => scrollByDirection(-1)}
@@ -103,16 +113,16 @@ export function CategoryCarousel({
 
         {/* Loading Skeleton */}
         {loading ? (
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:gap-3 lg:mt-6 lg:grid-cols-4 lg:gap-5">
             {[0, 1, 2, 3].map((k) => (
               <div
                 key={k}
-                className="h-[252px] animate-pulse rounded-[22px] border border-white/80 bg-gradient-to-br from-sky-100/70 via-white/80 to-blue-100/60 sm:h-[268px]"
+                className="h-[168px] animate-pulse rounded-[14px] border border-[#D6E8F5] bg-gradient-to-br from-sky-100/70 via-white/80 to-blue-100/60 lg:h-[268px] lg:rounded-[22px] lg:border-white/80"
               />
             ))}
           </div>
         ) : error ? (
-          <div className="mt-6 rounded-2xl border border-orange-200 bg-white p-6 text-center text-sm text-slate-700 shadow-xs">
+          <div className="mt-3 rounded-2xl border border-orange-200 bg-white p-5 text-center text-sm text-slate-700 shadow-xs lg:mt-6 lg:p-6">
             <p>{error}</p>
             <button
               type="button"
@@ -125,24 +135,17 @@ export function CategoryCarousel({
         ) : (
           <div
             ref={scrollRef}
-            className={`no-scrollbar mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 ${desktopGridClass}`}
+            className={`mt-3 grid grid-cols-2 gap-2.5 sm:gap-3 lg:no-scrollbar lg:mt-6 ${desktopGridClass}`}
           >
             {categories.map((cat, idx) => (
-              <div
-                key={cat.slug}
-                className="w-[82%] shrink-0 snap-start sm:w-[46%] md:w-[32%] lg:w-auto"
-              >
-                <CategoryCard category={cat} index={idx} />
-              </div>
+              <CategoryCard key={cat.slug} category={cat} index={idx} />
             ))}
 
-            <div className="w-[82%] shrink-0 snap-start sm:w-[46%] md:w-[32%] lg:w-auto">
-              <CategoryCard
-                variant="brands"
-                brands={brands}
-                index={categories.length}
-              />
-            </div>
+            <CategoryCard
+              variant="brands"
+              brands={brands}
+              index={categories.length}
+            />
           </div>
         )}
       </div>

@@ -118,9 +118,30 @@ export const ProductCard = memo(function ProductCard({
       <article
         onMouseEnter={handlePrefetch}
         onFocus={handlePrefetch}
-        className="pc-card group flex h-full flex-col overflow-hidden rounded-[14px] border border-[#D6E8F5] bg-white p-3 shadow-[0_6px_20px_-14px_rgba(11,32,56,0.16)]"
+        className="pc-card group flex h-full flex-col overflow-hidden rounded-[12px] border border-[#D6E8F5] bg-white p-[6px] shadow-[0_4px_14px_-10px_rgba(11,32,56,0.16)] transition-transform duration-200 active:scale-[0.98] min-[360px]:p-2 md:p-2.5 lg:rounded-[14px] lg:p-3 lg:shadow-[0_6px_20px_-14px_rgba(11,32,56,0.16)] lg:active:scale-100"
       >
-        {/* 1. Large 3D Product Image Showcase (Top) with Layer 7 Featured + Wishlist overlays */}
+        {/* Mobile/Tablet (< lg): Dedicated Featured + Wishlist Header Row ABOVE Image (never overlaps product) */}
+        <div className="mb-1 flex min-h-[24px] items-center justify-between gap-1 lg:hidden">
+          <div className="min-w-0">
+            {displayFeatured && <FeaturedBadge />}
+          </div>
+          <WishlistButton
+            variant="icon"
+            className="h-7 w-7 !border-0 !bg-transparent !p-0 text-[#0B2038] !shadow-none !backdrop-blur-none hover:text-[#FF4208] [&>svg]:h-[17px] [&>svg]:w-[17px]"
+            product={{
+              slug: product.slug,
+              name: product.name,
+              sku: product.sku,
+              categoryName: product.category.name,
+              brandName: product.brand.name,
+              imageUrl,
+              imageAlt,
+              unitPrice: effectivePrice,
+            }}
+          />
+        </div>
+
+        {/* 1. Large 3D Product Image Showcase (Top) with Desktop-Only Overlays */}
         <div className="relative">
           <Link
             to={`/products/${product.slug}`}
@@ -135,18 +156,18 @@ export const ProductCard = memo(function ProductCard({
             />
           </Link>
 
-          {/* 3. Featured Badge (top-left, only when applicable) */}
+          {/* Desktop (lg+): Preserved Featured Badge overlay */}
           {displayFeatured && (
-            <div className="pointer-events-none absolute left-2 top-2 z-20">
+            <div className="pointer-events-none absolute left-2 top-2 z-20 hidden lg:block">
               <FeaturedBadge />
             </div>
           )}
 
-          {/* 2. Wishlist Icon (top-right, 32–36px circular white button, 18px heart) */}
-          <div className="absolute right-2 top-2 z-20">
+          {/* Desktop (lg+): Preserved circular Wishlist overlay */}
+          <div className="absolute right-2 top-2 z-20 hidden lg:block">
             <WishlistButton
               variant="icon"
-              className="h-8 w-8 border-[#D6E8F5] bg-white text-[#0B2038] shadow-[0_4px_10px_-4px_rgba(11,32,56,0.2)] !backdrop-blur-none hover:border-[#FF4208]/40 hover:bg-white hover:text-[#FF4208] sm:h-9 sm:w-9 [&>svg]:h-[18px] [&>svg]:w-[18px]"
+              className="h-9 w-9 border-[#D6E8F5] bg-white text-[#0B2038] shadow-[0_4px_10px_-4px_rgba(11,32,56,0.2)] !backdrop-blur-none hover:border-[#FF4208]/40 hover:bg-white hover:text-[#FF4208] [&>svg]:h-[18px] [&>svg]:w-[18px]"
               product={{
                 slug: product.slug,
                 name: product.name,
@@ -161,7 +182,7 @@ export const ProductCard = memo(function ProductCard({
           </div>
         </div>
 
-        {/* 4 & 5. Product Name + Brand & Model (NO descriptions) */}
+        {/* Product Name + Brand (+ Model on desktop only; NO descriptions) */}
         <div className="flex flex-1 flex-col">
           <ProductInformation
             name={product.name}
@@ -170,7 +191,7 @@ export const ProductCard = memo(function ProductCard({
             modelNumber={product.modelNumber}
           />
 
-          {/* 6, 7 & 8. Price + Availability + Bottom-Aligned Action Buttons */}
+          {/* Price + Availability + Bottom-Aligned Action Button(s) */}
           <div className="mt-auto">
             <ProductPrice
               unitPrice={product.unitPrice}

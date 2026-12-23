@@ -484,7 +484,7 @@ export function ProductDetailPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white pb-24 lg:pb-14">
+    <div className="min-h-screen bg-white pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-14">
       <JsonLd data={productJsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
       <JsonLd data={faqJsonLd} />

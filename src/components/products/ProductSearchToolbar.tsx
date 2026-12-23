@@ -38,7 +38,7 @@ export function ProductSearchToolbar({
           aria-label="Search products"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="Search products, model, SKU, LPH capacity, or spare part..."
+          placeholder="Search products, model, SKU, LPH..."
           className={`min-h-[44px] w-full rounded-xl border border-[#D6E8F5] bg-[#F5F9FC]/70 py-2.5 pl-11 text-sm text-[#0B2038] placeholder:text-[#64748B] transition-all focus:border-[#007BFF] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#007BFF]/20 ${
             query ? 'pr-10' : 'pr-4'
           }`}
@@ -60,7 +60,7 @@ export function ProductSearchToolbar({
         <button
           type="button"
           onClick={onOpenMobileFilters}
-          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#D6E8F5] bg-white px-3.5 text-sm font-semibold text-[#0B2038] transition-colors hover:border-[#007BFF] hover:text-[#0056D6] sm:flex-none lg:hidden"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#D6E8F5] bg-white px-3 text-[13px] font-semibold text-[#0B2038] transition-colors hover:border-[#007BFF] hover:text-[#0056D6] sm:px-3.5 sm:text-sm lg:hidden"
         >
           <SlidersHorizontal className="h-4 w-4 text-[#007BFF]" aria-hidden="true" />
           <span>Filters</span>
@@ -75,14 +75,14 @@ export function ProductSearchToolbar({
           aria-label="Sort products"
           value={sort}
           onChange={(e) => onSortChange(e.target.value as ListingSortOption)}
-          className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-[#D6E8F5] bg-white px-3.5 py-2 text-sm font-semibold text-[#0B2038] transition-colors focus:border-[#007BFF] focus:outline-none focus:ring-2 focus:ring-[#007BFF]/20 sm:w-auto sm:flex-none"
+          className="min-h-[44px] min-w-[116px] flex-1 rounded-xl border border-[#D6E8F5] bg-white px-2.5 py-2 text-[12.5px] font-semibold text-[#0B2038] transition-colors focus:border-[#007BFF] focus:outline-none focus:ring-2 focus:ring-[#007BFF]/20 sm:w-auto sm:flex-none sm:px-3.5 sm:text-sm"
         >
-          <option value="featured">Sort: Featured</option>
-          <option value="price_asc">Price: Low to High</option>
-          <option value="price_desc">Price: High to Low</option>
-          <option value="name_asc">Name: A to Z</option>
-          <option value="name_desc">Name: Z to A</option>
-          <option value="newest">Newest Products</option>
+          <option value="featured">Featured</option>
+          <option value="price_asc">Price: Low–High</option>
+          <option value="price_desc">Price: High–Low</option>
+          <option value="name_asc">Name: A–Z</option>
+          <option value="name_desc">Name: Z–A</option>
+          <option value="newest">Newest</option>
         </select>
 
         {/* Grid / List View Toggle */}
