@@ -175,13 +175,11 @@ export function HeroSlider() {
 
   function handleTouchStart(e: React.TouchEvent<HTMLDivElement>) {
     touchStartX.current = e.touches[0]?.clientX ?? null;
-    setPaused(true);
   }
 
   function handleTouchEnd(e: React.TouchEvent<HTMLDivElement>) {
     const startX = touchStartX.current;
     touchStartX.current = null;
-    setPaused(false);
     if (startX == null) return;
     const endX = e.changedTouches[0]?.clientX;
     if (endX == null) return;
@@ -216,7 +214,12 @@ export function HeroSlider() {
       aria-label="ULTRA GROUPS featured water purification solutions"
       tabIndex={0}
       onKeyDown={handleKeyDown}
-      onMouseEnter={() => setPaused(true)}
+      onMouseEnter={() => {
+        if (typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches) {
+          return;
+        }
+        setPaused(true);
+      }}
       onMouseLeave={handleMouseLeave}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}

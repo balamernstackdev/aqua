@@ -50,11 +50,23 @@ export const ProductCard = memo(function ProductCard({
     showFeaturedBadge === true || (showFeaturedBadge !== false && Boolean(product.isFeatured));
 
   const handlePrefetch = () => {
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(pointer: coarse)').matches
+    ) {
+      return;
+    }
     if (onPrefetch) {
       onPrefetch(product.slug);
     } else {
       prefetchProductDetail(product.slug);
     }
+  };
+
+  const handleCardClick = (e: React.MouseEvent<HTMLElement>) => {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('a, button, input, select, textarea')) return;
+    navigate(`/products/${product.slug}`);
   };
 
   const handleAddToCart = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -116,9 +128,10 @@ export const ProductCard = memo(function ProductCard({
       style={{ animationDelay: `${Math.min(cardIndex, 7) * 65}ms` }}
     >
       <article
+        onClick={handleCardClick}
         onMouseEnter={handlePrefetch}
         onFocus={handlePrefetch}
-        className="pc-card group flex h-full flex-col overflow-hidden rounded-[12px] border border-[#D6E8F5] bg-white p-[6px] shadow-[0_4px_14px_-10px_rgba(11,32,56,0.16)] transition-transform duration-200 active:scale-[0.98] min-[360px]:p-2 md:p-2.5 lg:rounded-[14px] lg:p-3 lg:shadow-[0_6px_20px_-14px_rgba(11,32,56,0.16)] lg:active:scale-100"
+        className="pc-card group flex h-full cursor-pointer touch-manipulation flex-col overflow-hidden rounded-[12px] border border-[#D6E8F5] bg-white p-[6px] shadow-[0_4px_14px_-10px_rgba(11,32,56,0.16)] transition-transform duration-200 active:scale-[0.98] min-[360px]:p-2 md:p-2.5 lg:rounded-[14px] lg:p-3 lg:shadow-[0_6px_20px_-14px_rgba(11,32,56,0.16)] lg:active:scale-100"
       >
         {/* Mobile/Tablet (< lg): Dedicated Featured + Wishlist Header Row ABOVE Image (never overlaps product) */}
         <div className="mb-1 flex min-h-[24px] items-center justify-between gap-1 lg:hidden">

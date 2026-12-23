@@ -14,6 +14,11 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  a,
+  button {
+    touch-action: manipulation;
+  }
+
   :focus-visible {
     outline: 2px solid #0369A1;
     outline-offset: 2px;
@@ -1876,17 +1881,19 @@
   pointer-events: none;
 }
 
-.pc-card:hover {
-  transform: translate3d(0, -4px, 0);
-  border-color: #7DD3FC;
-  box-shadow:
-    0 0 0 1px rgba(0, 198, 255, 0.2),
-    0 16px 32px -14px rgba(0, 86, 214, 0.24),
-    0 6px 14px -8px rgba(0, 198, 255, 0.18);
-}
+@media (hover: hover) and (pointer: fine) {
+  .pc-card:hover {
+    transform: translate3d(0, -4px, 0);
+    border-color: #7DD3FC;
+    box-shadow:
+      0 0 0 1px rgba(0, 198, 255, 0.2),
+      0 16px 32px -14px rgba(0, 86, 214, 0.24),
+      0 6px 14px -8px rgba(0, 198, 255, 0.18);
+  }
 
-.pc-card:hover::after {
-  opacity: 1;
+  .pc-card:hover::after {
+    opacity: 1;
+  }
 }
 
 .pc-section-title {
