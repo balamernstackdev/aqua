@@ -1,8 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import {
-  hasTransparentCutout,
-  resolveProductImageUrl,
-} from '@/lib/transparentImageMap';
+import { hasTransparentCutout } from '@/lib/transparentImageMap';
+import { TransparentProductImage } from './TransparentProductImage';
 
 export type ProductShowcase3DSize = 'xs' | 'sm' | 'md' | 'cat' | 'lg' | 'list' | 'cart';
 
@@ -208,7 +206,7 @@ export function ProductShowcase3D({
   const floatDelay = `${(index % 8) * 0.45}s`;
   const uid = `ps3d-${size}-${index}`;
   const isTransparent = hasTransparentCutout(src);
-  const resolvedSrc = resolveProductImageUrl(src);
+  const eagerLoad = fetchPriority === 'high' || index < 4;
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -250,9 +248,9 @@ export function ProductShowcase3D({
     const stage = stageRef.current;
     if (stage) stage.dataset.hovering = 'false';
     if (tiltRef.current) tiltRef.current.style.transform = '';
-    if (bgParallaxRef.current) bgParallaxRef.current.style.transform = 'translate3d(0, 0, -18px)';
-    if (decorParallaxRef.current) decorParallaxRef.current.style.transform = 'translate3d(0, 0, -8px)';
-    if (productParallaxRef.current) productParallaxRef.current.style.transform = 'translate3d(0, 0, 14px)';
+    if (bgParallaxRef.current) bgParallaxRef.current.style.transform = '';
+    if (decorParallaxRef.current) decorParallaxRef.current.style.transform = '';
+    if (productParallaxRef.current) productParallaxRef.current.style.transform = '';
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -285,13 +283,13 @@ export function ProductShowcase3D({
         tiltRef.current.style.transform = `perspective(1000px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
       }
       if (bgParallaxRef.current) {
-        bgParallaxRef.current.style.transform = `translate3d(${(-nx * 6).toFixed(1)}px, ${(-ny * 5).toFixed(1)}px, -18px)`;
+        bgParallaxRef.current.style.transform = `translate3d(${(-nx * 6).toFixed(1)}px, ${(-ny * 5).toFixed(1)}px, 0)`;
       }
       if (decorParallaxRef.current) {
-        decorParallaxRef.current.style.transform = `translate3d(${(-nx * 10).toFixed(1)}px, ${(-ny * 7).toFixed(1)}px, -8px)`;
+        decorParallaxRef.current.style.transform = `translate3d(${(-nx * 10).toFixed(1)}px, ${(-ny * 7).toFixed(1)}px, 0)`;
       }
       if (productParallaxRef.current) {
-        productParallaxRef.current.style.transform = `translate3d(${(nx * 5).toFixed(1)}px, ${(ny * 3).toFixed(1)}px, ${preset.productZ}px) scale(1.04)`;
+        productParallaxRef.current.style.transform = `translate3d(${(nx * 5).toFixed(1)}px, ${(ny * 3).toFixed(1)}px, 0) scale(1.04)`;
       }
       rafRef.current = null;
     });
@@ -306,7 +304,6 @@ export function ProductShowcase3D({
       onPointerLeave={resetTransforms}
       onPointerCancel={resetTransforms}
       className={`ps3d-stage relative w-full overflow-hidden border border-[#CBE8FA]/85 ${preset.container} ${className}`}
-      style={{ perspective: '1000px', contain: 'paint' }}
     >
       {/* Layer 1: Animated light blue gradient background */}
       <div
@@ -529,7 +526,6 @@ export function ProductShowcase3D({
         {/* Layer 6: True alpha-transparent product image aligned squarely IN FRONT of podium top surface */}
         <div
           ref={productParallaxRef}
-          style={{ transform: 'translate3d(0, 0, 14px)' }}
           className={`ps3d-parallax-layer pointer-events-none relative z-[5] flex h-full w-full items-end justify-center ${preset.imgPadX} ${preset.imgBottomPad}`}
         >
           <div
@@ -537,12 +533,12 @@ export function ProductShowcase3D({
             style={{ animationDelay: floatDelay }}
           >
             {isTransparent ? (
-              <img
-                key={resolvedSrc}
-                src={resolvedSrc}
+              <TransparentProductImage
+                key={src}
+                src={src}
                 alt={alt}
                 fetchPriority={fetchPriority}
-                loading={fetchPriority === 'high' ? undefined : 'lazy'}
+                loading={eagerLoad ? undefined : 'lazy'}
                 decoding="async"
                 draggable={draggable}
                 className={`h-auto w-auto select-none object-contain object-bottom ${preset.imgMaxW} ${preset.imgMaxH} ${imageClassName}`}
@@ -551,12 +547,12 @@ export function ProductShowcase3D({
               <div
                 className={`flex items-center justify-center rounded-xl bg-white p-1.5 shadow-[0_8px_18px_-8px_rgba(0,45,85,0.22)] ${preset.imgMaxW} ${preset.imgMaxH}`}
               >
-                <img
-                  key={resolvedSrc}
-                  src={resolvedSrc}
+                <TransparentProductImage
+                  key={src}
+                  src={src}
                   alt={alt}
                   fetchPriority={fetchPriority}
-                  loading={fetchPriority === 'high' ? undefined : 'lazy'}
+                  loading={eagerLoad ? undefined : 'lazy'}
                   decoding="async"
                   draggable={draggable}
                   className={`max-h-full w-auto max-w-full select-none object-contain ${imageClassName}`}
