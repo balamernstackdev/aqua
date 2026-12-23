@@ -28,6 +28,11 @@ interface CachedCatalogueSnapshot {
 
 const productDetailCache = new Map<string, ProductDetail>();
 const inFlightDetailRequests = new Map<string, Promise<ProductDetail | null>>();
+let inFlightCatalogueFetch: Promise<{
+  categories: CategorySummary[];
+  brands: BrandSummary[];
+  products: ProductCardItem[];
+}> | null = null;
 
 function readCatalogueSnapshot(): CachedCatalogueSnapshot | null {
   if (typeof window === 'undefined') return null;
@@ -118,27 +123,50 @@ export function CatalogueProvider({ children }: { children: React.ReactNode }) {
         throw lastError instanceof Error ? lastError : new Error('Backend request timed out.');
       };
 
-      const [catRes, brandRes, prodRes] = await Promise.all([
-        fetchWithRetry('/api/categories'),
-        fetchWithRetry('/api/brands'),
-        fetchWithRetry('/api/products?limit=1000'),
-      ]);
-
-      if (!catRes.ok || !brandRes.ok || !prodRes.ok) {
-        throw new Error(
-          'Unable to load catalogue right now. The backend server may be waking up — please tap Retry.'
-        );
+      if (!forceFresh && inFlightCatalogueFetch) {
+        const shared = await inFlightCatalogueFetch;
+        setCategories(shared.categories);
+        setBrands(shared.brands);
+        setProducts(shared.products);
+        return;
       }
 
-      const [catJson, brandJson, prodJson] = await Promise.all([
-        catRes.json() as Promise<{ items?: CategorySummary[] }>,
-        brandRes.json() as Promise<{ items?: BrandSummary[] }>,
-        prodRes.json() as Promise<{ items?: ProductCardItem[] }>,
-      ]);
+      const loadPromise = (async () => {
+        const [catRes, brandRes, prodRes] = await Promise.all([
+          fetchWithRetry('/api/categories'),
+          fetchWithRetry('/api/brands'),
+          fetchWithRetry('/api/products?limit=1000'),
+        ]);
 
-      const nextCategories = Array.isArray(catJson.items) ? catJson.items : [];
-      const nextBrands = Array.isArray(brandJson.items) ? brandJson.items : [];
-      const nextProducts = Array.isArray(prodJson.items) ? prodJson.items : [];
+        if (!catRes.ok || !brandRes.ok || !prodRes.ok) {
+          throw new Error(
+            'Unable to load catalogue right now. The backend server may be waking up — please tap Retry.'
+          );
+        }
+
+        const [catJson, brandJson, prodJson] = await Promise.all([
+          catRes.json() as Promise<{ items?: CategorySummary[] }>,
+          brandRes.json() as Promise<{ items?: BrandSummary[] }>,
+          prodRes.json() as Promise<{ items?: ProductCardItem[] }>,
+        ]);
+
+        return {
+          categories: Array.isArray(catJson.items) ? catJson.items : [],
+          brands: Array.isArray(brandJson.items) ? brandJson.items : [],
+          products: Array.isArray(prodJson.items) ? prodJson.items : [],
+        };
+      })();
+
+      inFlightCatalogueFetch = loadPromise;
+      const {
+        categories: nextCategories,
+        brands: nextBrands,
+        products: nextProducts,
+      } = await loadPromise.finally(() => {
+        if (inFlightCatalogueFetch === loadPromise) {
+          inFlightCatalogueFetch = null;
+        }
+      });
 
       setCategories(nextCategories);
       setBrands(nextBrands);
@@ -164,7 +192,7 @@ export function CatalogueProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (initialSnapshot && Date.now() - initialSnapshot.savedAt < 60 * 1000) {
+    if (initialSnapshot && Date.now() - initialSnapshot.savedAt < 3 * 60 * 1000) {
       return;
     }
     void loadCatalogue(false);

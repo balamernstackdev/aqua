@@ -131,6 +131,7 @@ interface AuthContextValue {
 }
 
 const AUTH_CACHE_KEY = 'auro_auth_snapshot_v1';
+let inFlightAuthMeRequest: Promise<{ ok: boolean; status: number; data: Record<string, unknown> | null }> | null = null;
 
 interface AuthSnapshot {
   user: AuthUser | null;
@@ -321,7 +322,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshAuth = useCallback(async () => {
     setError(null);
     try {
-      const res = await apiFetch('/api/auth/me', { cache: 'no-store' });
+      const reqPromise =
+        inFlightAuthMeRequest ??
+        (inFlightAuthMeRequest = apiFetch('/api/auth/me', { cache: 'no-store' })
+          .then(async (res) => {
+            const data = res.ok
+              ? ((await res.json()) as Record<string, unknown>)
+              : null;
+            return { ok: res.ok, status: res.status, data };
+          })
+          .finally(() => {
+            inFlightAuthMeRequest = null;
+          }));
+
+      const res = await reqPromise;
       if (!res.ok) {
         if (res.status >= 500) {
           setError('Unable to load your account right now. Please try again.');
@@ -339,13 +353,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         return;
       }
-      const data = await res.json();
+      const data = res.data || {};
       const nextSnapshot: AuthSnapshot = {
-        user: data.user || null,
-        addresses: Array.isArray(data.addresses) ? data.addresses : [],
-        orders: Array.isArray(data.orders) ? data.orders : [],
-        b2bRequests: Array.isArray(data.b2bRequests) ? data.b2bRequests : [],
-        enquiries: Array.isArray(data.enquiries) ? data.enquiries : [],
+        user: (data.user as AuthUser | null) || null,
+        addresses: Array.isArray(data.addresses) ? (data.addresses as SavedAddress[]) : [],
+        orders: Array.isArray(data.orders) ? (data.orders as UserOrderSummary[]) : [],
+        b2bRequests: Array.isArray(data.b2bRequests)
+          ? (data.b2bRequests as UserB2BRequestSummary[])
+          : [],
+        enquiries: Array.isArray(data.enquiries) ? (data.enquiries as UserEnquirySummary[]) : [],
         unreadNotificationsCount: Number(data.unreadNotificationsCount || 0),
       };
       if (!data?.user) {
