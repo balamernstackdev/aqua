@@ -48,6 +48,9 @@ const AdminCategoryEditPage = lazy(() =>
 const AdminBrandEditPage = lazy(() =>
   import('./pages/AdminBrandEditPage').then((m) => ({ default: m.AdminBrandEditPage }))
 );
+const AdminCouponEditPage = lazy(() =>
+  import('./pages/AdminCouponEditPage').then((m) => ({ default: m.AdminCouponEditPage }))
+);
 const AdminAddVariantPage = lazy(() =>
   import('./pages/AdminAddVariantPage').then((m) => ({ default: m.AdminAddVariantPage }))
 );
@@ -146,6 +149,67 @@ function ScrollToTop() {
   return null;
 }
 
+class AppErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; isChunkError: boolean }
+> {
+  state = { hasError: false, isChunkError: false };
+
+  static getDerivedStateFromError(error: Error) {
+    const msg = error?.message || '';
+    const isChunkError =
+      /Failed to fetch dynamically imported module|Loading chunk|Importing a module script failed/i.test(
+        msg
+      );
+    return { hasError: true, isChunkError };
+  }
+
+  componentDidCatch(error: Error) {
+    const msg = error?.message || '';
+    const isChunkError =
+      /Failed to fetch dynamically imported module|Loading chunk|Importing a module script failed/i.test(
+        msg
+      );
+    if (isChunkError) {
+      try {
+        const key = 'aqua_chunk_reload_at';
+        const last = Number(window.sessionStorage.getItem(key) || '0');
+        if (Date.now() - last > 15_000) {
+          window.sessionStorage.setItem(key, String(Date.now()));
+          window.location.reload();
+        }
+      } catch {
+        // fallback UI will let user reload manually
+      }
+    }
+  }
+
+  render() {
+    if (!this.state.hasError) return this.props.children;
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center bg-[#F5FAFE] px-4 py-16">
+        <div className="max-w-md rounded-[16px] border border-[#D6E8F5] bg-white p-7 text-center shadow-[0_10px_28px_-16px_rgba(0,86,214,0.2)]">
+          <h1 className="font-display text-xl font-bold text-[#0B2038]">
+            {this.state.isChunkError ? 'New Version Available' : 'Something Went Wrong'}
+          </h1>
+          <p className="mt-2 text-sm text-[#64748B]">
+            {this.state.isChunkError
+              ? 'A newer version of the site was just deployed. Reload this page to continue.'
+              : 'An unexpected error occurred while loading this page.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-5 inline-flex h-[42px] items-center justify-center rounded-[10px] bg-gradient-to-r from-[#007BFF] to-[#0056D6] px-6 text-sm font-semibold text-white shadow-sm hover:brightness-105"
+          >
+            Reload Page
+          </button>
+        </div>
+      </div>
+    );
+  }
+}
+
 function RouteFallback() {
   return (
     <div className="flex min-h-[55vh] items-center justify-center bg-[#F5F9FC] px-4 py-16">
@@ -166,7 +230,8 @@ function AppLayout() {
     >
       {!isAdminRoute && <Header />}
       <main id="main-content" className="flex-1">
-        <Suspense key={pathname} fallback={<RouteFallback />}>
+        <AppErrorBoundary key={pathname}>
+          <Suspense key={pathname} fallback={<RouteFallback />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/products" element={<ProductsPage />} />
@@ -197,6 +262,8 @@ function AppLayout() {
             <Route path="/admin/categories/:categoryId/edit" element={<AdminCategoryEditPage />} />
             <Route path="/admin/brands/new" element={<AdminBrandEditPage />} />
             <Route path="/admin/brands/:brandId/edit" element={<AdminBrandEditPage />} />
+            <Route path="/admin/coupons/new" element={<AdminCouponEditPage />} />
+            <Route path="/admin/coupons/:couponId/edit" element={<AdminCouponEditPage />} />
             <Route path="/admin/variants/new" element={<AdminAddVariantPage />} />
             <Route path="/admin/variants/:variantId/edit" element={<AdminAddVariantPage />} />
             <Route path="/admin/settings" element={<AdminSettingsPage />} />
@@ -219,7 +286,8 @@ function AppLayout() {
             <Route path="/catalogue-notice" element={<PolicyPage type="notice" />} />
             <Route path="*" element={<HomePage />} />
           </Routes>
-        </Suspense>
+          </Suspense>
+        </AppErrorBoundary>
       </main>
       {!isAdminRoute && <Footer />}
       {!isAdminRoute && <MobileBottomNav />}
