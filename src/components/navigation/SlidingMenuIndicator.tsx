@@ -25,7 +25,7 @@ export function SlidingMenuIndicator({
           ? 'transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1), width 400ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 220ms ease'
           : 'none',
       }}
-      className="pointer-events-none absolute bottom-[6px] left-0 top-[6px] z-[1] rounded-[12px] border-b-[2px] border-[#83F7FF] shadow-[0_6px_18px_-6px_rgba(0,217,255,0.55),0_2px_6px_rgba(4,62,128,0.18)] will-change-transform"
+      className="pointer-events-none absolute bottom-[9px] left-0 top-[5px] z-[2] rounded-[11px] border-b-[2px] border-[#83F7FF] shadow-[0_6px_18px_-6px_rgba(0,217,255,0.55),0_2px_6px_rgba(4,62,128,0.18)] will-change-transform"
     />
   );
 }

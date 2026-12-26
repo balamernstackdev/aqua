@@ -38,6 +38,7 @@ export function ProductReviewsSection({
     breakdown: { '5': 0, '4': 0, '3': 0, '2': 0, '1': 0 },
   });
   const [loading, setLoading] = useState(true);
+  const [canReview, setCanReview] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
   const [rating, setRating] = useState(5);
@@ -64,12 +65,13 @@ export function ProductReviewsSection({
       const data = await res.json();
       setReviews(Array.isArray(data.items) ? data.items : []);
       if (data.summary) setSummary(data.summary);
+      setCanReview(Boolean(data.canReview));
     } catch {
       // ignore transient network errors
     } finally {
       setLoading(false);
     }
-  }, [productSlug]);
+  }, [productSlug, user?.id]);
 
   useEffect(() => {
     void loadReviews();
@@ -139,17 +141,19 @@ export function ProductReviewsSection({
           </h2>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setFormOpen((prev) => !prev);
-            setFeedback(null);
-          }}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#0369A1] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#075985] sm:text-sm"
-        >
-          <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
-          <span>{formOpen ? 'Cancel' : 'Write a Review'}</span>
-        </button>
+        {canReview && (
+          <button
+            type="button"
+            onClick={() => {
+              setFormOpen((prev) => !prev);
+              setFeedback(null);
+            }}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#0369A1] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#075985] sm:text-sm"
+          >
+            <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
+            <span>{formOpen ? 'Cancel' : 'Write a Review'}</span>
+          </button>
+        )}
       </div>
 
       {feedback && (
@@ -166,7 +170,7 @@ export function ProductReviewsSection({
         </div>
       )}
 
-      {formOpen && (
+      {canReview && formOpen && (
         <form
           onSubmit={handleSubmit}
           className="mt-5 rounded-2xl border border-[#CBE7F5] bg-[#F5FBFF] p-5 shadow-xs sm:p-6"
@@ -320,9 +324,11 @@ export function ProductReviewsSection({
               <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-6 py-10 text-center">
                 <p className="text-sm font-bold text-[#0B1F33]">No reviews yet</p>
                 <p className="mt-1 text-xs text-slate-500">
-                  Be the first customer to review this product.
+                  {canReview
+                    ? 'Be the first verified buyer to review this product.'
+                    : 'Verified customer reviews will appear here once buyers share their feedback.'}
                 </p>
-                {!formOpen && (
+                {canReview && !formOpen && (
                   <button
                     type="button"
                     onClick={() => setFormOpen(true)}

@@ -7,64 +7,51 @@ export function ProductDetailsSkeleton() {
       aria-busy="true"
       aria-label="Loading product details"
     >
-      {/* Compact Breadcrumb skeleton */}
-      <div className="mx-auto max-w-[1440px] px-4 pt-3 md:px-5 lg:px-6 xl:px-8">
-        <div className="flex h-[46px] items-center justify-between rounded-[12px] border border-[#D6E8F5] bg-white px-4">
-          <div className="h-3.5 w-60 animate-pulse rounded bg-[#E2EFF9]" />
-          <div className="h-[34px] w-28 animate-pulse rounded-[10px] bg-[#EAF7FF]" />
+      {/* Breadcrumb bar skeleton */}
+      <div className="border-b border-[#E6F0F8] bg-white">
+        <div className="mx-auto flex h-[48px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
+          <div className="h-3.5 w-56 animate-pulse rounded bg-[#E6F0F8]" />
+          <div className="h-[34px] w-32 animate-pulse rounded-full bg-[#F0F7FE]" />
         </div>
       </div>
 
-      <div className="mx-auto max-w-[1440px] px-4 pt-4 md:px-5 lg:px-6 xl:px-8">
-        {/* Top 2-column skeleton (42% / 58%, 24px gap) */}
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,42fr)_minmax(0,58fr)]">
-          {/* Left Gallery */}
-          <div className="flex flex-col-reverse gap-3 md:flex-row">
-            <div className="flex gap-2 md:w-16 md:flex-col">
-              {[0, 1, 2].map((i) => (
-                <div
-                  key={i}
-                  className="h-16 w-16 animate-pulse rounded-[10px] border border-[#D6E8F5] bg-white"
-                />
-              ))}
-            </div>
-            <div className="h-[296px] flex-1 animate-pulse rounded-[16px] border border-[#C6E8FA] bg-[#DCF3FF] md:h-[340px] lg:h-[396px]" />
-          </div>
+      <div className="mx-auto max-w-[1440px] px-4 pt-5 sm:px-6 lg:px-8">
+        {/* Top 2-column skeleton (45.5% / 54.5%) */}
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,45.5fr)_minmax(0,54.5fr)] lg:gap-8">
+          <div className="h-[275px] w-full animate-pulse rounded-[20px] bg-[#D8F0FF] sm:h-[360px] lg:h-[440px]" />
 
-          {/* Right Info */}
           <div className="space-y-3.5">
-            <div className="flex gap-2">
-              <div className="h-7 w-24 animate-pulse rounded-[8px] bg-white" />
-              <div className="h-7 w-32 animate-pulse rounded-[8px] bg-[#EAF7FF]" />
-              <div className="h-7 w-20 animate-pulse rounded-[8px] bg-[#DCFCE7]" />
+            <div className="flex items-center gap-3">
+              <div className="h-6 w-20 animate-pulse rounded bg-[#E6F0F8]" />
+              <div className="h-7 w-40 animate-pulse rounded-full bg-[#EAF4FF]" />
             </div>
-            <div className="h-8 w-3/4 animate-pulse rounded-[8px] bg-[#DDEAF5]" />
-            <div className="h-3.5 w-48 animate-pulse rounded bg-[#E2EFF9]" />
-            <div className="h-9 w-44 animate-pulse rounded-[8px] bg-[#DDEAF5]" />
+            <div className="h-8 w-4/5 animate-pulse rounded-[8px] bg-[#DCEAF5]" />
+            <div className="h-3.5 w-56 animate-pulse rounded bg-[#E6F0F8]" />
+            <div className="h-9 w-48 animate-pulse rounded-[8px] bg-[#DCEAF5]" />
+            <div className="h-[52px] w-full animate-pulse rounded-[12px] bg-[#EFF7FE]" />
 
-            <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-3">
+            <div className="mt-4 grid grid-cols-2 gap-3 border-y border-[#E6F0F8] py-3">
               {[0, 1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="h-[92px] animate-pulse rounded-[12px] border border-[#D6E8F5] bg-[#EAF7FF]/80"
-                />
+                <div key={i} className="h-[54px] animate-pulse rounded bg-[#F5FAFF]" />
               ))}
             </div>
 
-            <div className="flex flex-col gap-2.5 sm:flex-row">
-              <div className="h-[46px] w-[106px] animate-pulse rounded-[10px] bg-white" />
-              <div className="h-[46px] flex-1 animate-pulse rounded-[10px] bg-[#BAE6FD]" />
-              <div className="h-[46px] w-36 animate-pulse rounded-[10px] bg-white" />
+            <div className="flex gap-3 pt-1">
+              <div className="h-[48px] w-[116px] animate-pulse rounded-[10px] bg-[#F0F7FE]" />
+              <div className="h-[48px] flex-1 animate-pulse rounded-[11px] bg-[#BAE6FD]" />
+              <div className="hidden h-[48px] w-[158px] animate-pulse rounded-[11px] bg-[#F0F7FE] sm:block" />
             </div>
-
-            <div className="h-[60px] animate-pulse rounded-[12px] border border-[#D6E8F5] bg-white" />
           </div>
         </div>
 
-        {/* Bottom 2-column skeleton */}
-        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,34fr)_minmax(0,66fr)]">
-          <div className="h-56 animate-pulse rounded-[14px] border border-[#D6E8F5] bg-[#EAF7FF]/80" />
-          <div className="h-56 animate-pulse rounded-[14px] border border-[#D6E8F5] bg-white" />
+        {/* Full-width service strip skeleton */}
+        <div className="mt-7 h-[60px] w-full animate-pulse rounded-[12px] bg-[#EFF7FE]" />
+
+        {/* Underline tabs skeleton */}
+        <div className="mt-6 flex gap-8 border-b border-[#E2EFF7] pb-3">
+          <div className="h-5 w-20 animate-pulse rounded bg-[#E6F0F8]" />
+          <div className="h-5 w-44 animate-pulse rounded bg-[#E6F0F8]" />
+          <div className="h-5 w-40 animate-pulse rounded bg-[#E6F0F8]" />
         </div>
       </div>
     </div>

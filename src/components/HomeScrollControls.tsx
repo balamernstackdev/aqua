@@ -61,6 +61,7 @@ export function HomeSectionJumpBar() {
 
 export function BackToTopButton() {
   const [visible, setVisible] = useState(false);
+  const [footerInView, setFooterInView] = useState(false);
 
   useEffect(() => {
     function onScroll() {
@@ -76,7 +77,21 @@ export function BackToTopButton() {
     };
   }, []);
 
-  if (!visible) return null;
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return;
+    const footer = document.querySelector('footer');
+    if (!footer) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setFooterInView(entries.some((e) => e.isIntersecting));
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, []);
+
+  if (!visible || footerInView) return null;
 
   return (
     <button

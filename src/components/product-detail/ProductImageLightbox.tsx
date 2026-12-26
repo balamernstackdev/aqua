@@ -28,15 +28,31 @@ export function ProductImageLightbox({
   onSelectIndex,
 }: ProductImageLightboxProps) {
   const [zoomScale, setZoomScale] = useState(1);
-  const [panOrigin, setPanOrigin] = useState({ x: 50, y: 50 });
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+
   const stageRef = useRef<HTMLDivElement>(null);
   const pinchStartDistRef = useRef<number | null>(null);
   const pinchStartScaleRef = useRef<number>(1);
-  const touchStartXRef = useRef<number | null>(null);
+  const swipeStartXRef = useRef<number | null>(null);
+  const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
+  const movedDuringPointerRef = useRef(false);
+
+  const clampPan = (x: number, y: number, scale: number) => {
+    const el = stageRef.current;
+    if (!el || scale <= 1) return { x: 0, y: 0 };
+    const maxX = (el.clientWidth * (scale - 1)) / 2;
+    const maxY = (el.clientHeight * (scale - 1)) / 2;
+    return {
+      x: Math.min(maxX, Math.max(-maxX, x)),
+      y: Math.min(maxY, Math.max(-maxY, y)),
+    };
+  };
 
   useEffect(() => {
     setZoomScale(1);
-    setPanOrigin({ x: 50, y: 50 });
+    setPan({ x: 0, y: 0 });
+    setIsDragging(false);
   }, [activeIndex, isOpen]);
 
   useEffect(() => {
@@ -67,14 +83,45 @@ export function ProductImageLightbox({
   const activeImg = images[activeIndex] || images[0];
   if (!activeImg) return null;
 
+  const toggleZoom = (clientX?: number, clientY?: number) => {
+    if (zoomScale > 1) {
+      setZoomScale(1);
+      setPan({ x: 0, y: 0 });
+      return;
+    }
+    const nextScale = 2;
+    setZoomScale(nextScale);
+    if (typeof clientX === 'number' && typeof clientY === 'number' && stageRef.current) {
+      const rect = stageRef.current.getBoundingClientRect();
+      const offsetX = (rect.left + rect.width / 2 - clientX) * (nextScale - 1);
+      const offsetY = (rect.top + rect.height / 2 - clientY) * (nextScale - 1);
+      setPan(clampPan(offsetX, offsetY, nextScale));
+    } else {
+      setPan({ x: 0, y: 0 });
+    }
+  };
+
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    movedDuringPointerRef.current = false;
     if (e.touches.length === 2) {
       const dx = e.touches[0].clientX - e.touches[1].clientX;
       const dy = e.touches[0].clientY - e.touches[1].clientY;
       pinchStartDistRef.current = Math.hypot(dx, dy);
       pinchStartScaleRef.current = zoomScale;
-    } else if (e.touches.length === 1 && zoomScale === 1) {
-      touchStartXRef.current = e.touches[0].clientX;
+      dragStartRef.current = null;
+      swipeStartXRef.current = null;
+    } else if (e.touches.length === 1) {
+      if (zoomScale > 1) {
+        dragStartRef.current = {
+          x: e.touches[0].clientX,
+          y: e.touches[0].clientY,
+          panX: pan.x,
+          panY: pan.y,
+        };
+        setIsDragging(true);
+      } else {
+        swipeStartXRef.current = e.touches[0].clientX;
+      }
     }
   };
 
@@ -85,57 +132,82 @@ export function ProductImageLightbox({
       const dist = Math.hypot(dx, dy);
       const next = Math.min(3, Math.max(1, pinchStartScaleRef.current * (dist / pinchStartDistRef.current)));
       setZoomScale(next);
+      setPan((prev) => clampPan(prev.x, prev.y, next));
+      movedDuringPointerRef.current = true;
+    } else if (e.touches.length === 1 && dragStartRef.current && zoomScale > 1) {
+      const dx = e.touches[0].clientX - dragStartRef.current.x;
+      const dy = e.touches[0].clientY - dragStartRef.current.y;
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+        movedDuringPointerRef.current = true;
+      }
+      setPan(clampPan(dragStartRef.current.panX + dx, dragStartRef.current.panY + dy, zoomScale));
     }
   };
 
   const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
     pinchStartDistRef.current = null;
-    if (touchStartXRef.current !== null && e.changedTouches.length === 1 && zoomScale === 1 && images.length > 1) {
-      const deltaX = e.changedTouches[0].clientX - touchStartXRef.current;
-      if (deltaX > 50) {
-        onSelectIndex((activeIndex - 1 + images.length) % images.length);
-      } else if (deltaX < -50) {
-        onSelectIndex((activeIndex + 1) % images.length);
-      }
-    }
-    touchStartXRef.current = null;
-  };
+    dragStartRef.current = null;
+    setIsDragging(false);
 
-  const handleStageMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (zoomScale <= 1) return;
     if (
-      typeof window !== 'undefined' &&
-      (window.matchMedia('(pointer: coarse)').matches ||
-        window.matchMedia('(hover: none)').matches)
+      swipeStartXRef.current !== null &&
+      e.changedTouches.length === 1 &&
+      zoomScale === 1 &&
+      images.length > 1
     ) {
-      return;
-    }
-    const el = stageRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const x = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100));
-    const y = Math.min(100, Math.max(0, ((e.clientY - rect.top) / rect.height) * 100));
-    setPanOrigin({ x, y });
-  };
-
-  const toggleZoomAtPoint = (clientX?: number, clientY?: number) => {
-    setZoomScale((s) => {
-      if (s > 1) {
-        setPanOrigin({ x: 50, y: 50 });
-        return 1;
-      }
-      if (typeof clientX === 'number' && typeof clientY === 'number' && stageRef.current) {
-        const rect = stageRef.current.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0) {
-          setPanOrigin({
-            x: Math.min(100, Math.max(0, ((clientX - rect.left) / rect.width) * 100)),
-            y: Math.min(100, Math.max(0, ((clientY - rect.top) / rect.height) * 100)),
-          });
+      const deltaX = e.changedTouches[0].clientX - swipeStartXRef.current;
+      if (Math.abs(deltaX) > 50) {
+        movedDuringPointerRef.current = true;
+        if (deltaX > 50) {
+          onSelectIndex((activeIndex - 1 + images.length) % images.length);
+        } else {
+          onSelectIndex((activeIndex + 1) % images.length);
         }
       }
-      return 2;
-    });
+    }
+    swipeStartXRef.current = null;
+  };
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (zoomScale <= 1 || e.button !== 0) return;
+    e.preventDefault();
+    movedDuringPointerRef.current = false;
+    dragStartRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      panX: pan.x,
+      panY: pan.y,
+    };
+    setIsDragging(true);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!dragStartRef.current || zoomScale <= 1) return;
+    const dx = e.clientX - dragStartRef.current.x;
+    const dy = e.clientY - dragStartRef.current.y;
+    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+      movedDuringPointerRef.current = true;
+    }
+    setPan(clampPan(dragStartRef.current.panX + dx, dragStartRef.current.panY + dy, zoomScale));
+  };
+
+  const handleMouseUpOrLeave = () => {
+    dragStartRef.current = null;
+    setIsDragging(false);
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (zoomScale <= 1) return;
+    e.preventDefault();
+    setPan((prev) => clampPan(prev.x - e.deltaX, prev.y - e.deltaY, zoomScale));
+  };
+
+  const handleStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (movedDuringPointerRef.current) {
+      movedDuringPointerRef.current = false;
+      return;
+    }
+    toggleZoom(e.clientX, e.clientY);
   };
 
   return createPortal(
@@ -151,13 +223,13 @@ export function ProductImageLightbox({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top bar */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#D6E8F5] bg-white px-4 py-3 sm:px-6">
-          <div className="min-w-0">
-            <p className="truncate font-display text-sm font-bold text-[#0B2038] sm:text-base">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#D6E8F5] bg-white px-4 py-3 sm:items-center sm:px-6">
+          <div className="min-w-0 flex-1">
+            <p className="break-words font-display text-sm font-bold leading-snug text-[#0B2038] sm:text-base">
               {productName}
             </p>
             {images.length > 1 && (
-              <p className="text-xs text-[#64748B]">
+              <p className="mt-0.5 text-xs text-[#64748B]">
                 Image {activeIndex + 1} of {images.length}
               </p>
             )}
@@ -166,8 +238,8 @@ export function ProductImageLightbox({
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
-              onClick={() => toggleZoomAtPoint()}
-              className="hidden items-center gap-1.5 rounded-xl border border-[#D6E8F5] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B2038] transition-colors hover:border-[#007BFF] hover:text-[#0056D6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF] lg:inline-flex"
+              onClick={() => toggleZoom()}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#D6E8F5] bg-white px-2.5 text-xs font-semibold text-[#0B2038] transition-colors hover:border-[#007BFF] hover:text-[#0056D6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF] sm:px-3"
             >
               {zoomScale > 1 ? (
                 <>
@@ -177,7 +249,7 @@ export function ProductImageLightbox({
               ) : (
                 <>
                   <ZoomIn className="h-3.5 w-3.5 text-[#007BFF]" aria-hidden="true" />
-                  <span>Zoom 2x</span>
+                  <span>Zoom</span>
                 </>
               )}
             </button>
@@ -196,16 +268,24 @@ export function ProductImageLightbox({
         {/* Main stage */}
         <div
           ref={stageRef}
-          onMouseMove={handleStageMouseMove}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUpOrLeave}
+          onMouseLeave={handleMouseUpOrLeave}
+          onWheel={handleWheel}
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
-          className="relative flex min-h-[320px] flex-1 items-center justify-center overflow-hidden bg-white p-4 sm:min-h-[460px] sm:p-8"
+          style={{ touchAction: zoomScale > 1 ? 'none' : 'pan-y' }}
+          className="relative flex min-h-[320px] flex-1 select-none items-center justify-center overflow-hidden bg-white p-4 sm:min-h-[460px] sm:p-8"
         >
           {images.length > 1 && (
             <button
               type="button"
-              onClick={() => onSelectIndex((activeIndex - 1 + images.length) % images.length)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectIndex((activeIndex - 1 + images.length) % images.length);
+              }}
               aria-label="Previous product image"
               className="absolute left-3 top-1/2 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#D6E8F5] bg-white/95 text-[#0B2038] shadow-md transition-all hover:border-[#007BFF] hover:text-[#007BFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF]"
             >
@@ -214,9 +294,13 @@ export function ProductImageLightbox({
           )}
 
           <div
-            onClick={(e) => toggleZoomAtPoint(e.clientX, e.clientY)}
+            onClick={handleStageClick}
             className={`flex h-full w-full items-center justify-center ${
-              zoomScale > 1 ? 'cursor-zoom-out' : 'cursor-zoom-in'
+              zoomScale > 1
+                ? isDragging
+                  ? 'cursor-grabbing'
+                  : 'cursor-grab'
+                : 'cursor-zoom-in'
             }`}
           >
             <div key={activeImg.url} className="pdp-image-reveal flex items-center justify-center">
@@ -224,25 +308,23 @@ export function ProductImageLightbox({
                 src={activeImg.url}
                 alt={activeImg.alt}
                 style={{
-                  transform: `scale(${zoomScale})`,
-                  transformOrigin: `${panOrigin.x}% ${panOrigin.y}%`,
+                  transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoomScale})`,
                 }}
-                className="max-h-[62vh] w-auto max-w-full select-none object-contain will-change-transform transition-transform duration-150 ease-out"
+                className={`max-h-[62vh] w-auto max-w-full select-none object-contain will-change-transform ${
+                  isDragging ? '' : 'transition-transform duration-150 ease-out'
+                }`}
                 draggable={false}
               />
             </div>
           </div>
 
-          {zoomScale > 1 && (
-            <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full bg-[#0B2038]/85 px-3 py-1 text-[11px] font-semibold text-white shadow-sm backdrop-blur-sm">
-              {zoomScale.toFixed(1)}x Zoom • Move pointer to pan • Click to reset
-            </div>
-          )}
-
           {images.length > 1 && (
             <button
               type="button"
-              onClick={() => onSelectIndex((activeIndex + 1) % images.length)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectIndex((activeIndex + 1) % images.length);
+              }}
               aria-label="Next product image"
               className="absolute right-3 top-1/2 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#D6E8F5] bg-white/95 text-[#0B2038] shadow-md transition-all hover:border-[#007BFF] hover:text-[#007BFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF]"
             >

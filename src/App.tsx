@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Providers } from './components/Providers';
 import { Header } from './components/Header';
@@ -6,66 +6,19 @@ import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { BrandLoader } from './components/BrandLoader';
 import { HomePage } from './pages/HomePage';
-
-// Route-level code splitting keeps storefront loads fast and avoids eagerly
-// loading all 14+ Admin pages and secondary routes on initial page load.
-const ProductsPage = lazy(() =>
-  import('./pages/ProductsPage').then((m) => ({ default: m.ProductsPage }))
-);
-const ProductDetailPage = lazy(() =>
-  import('./pages/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage }))
-);
-const CategoriesPage = lazy(() =>
-  import('./pages/CategoriesPage').then((m) => ({ default: m.CategoriesPage }))
-);
-const CategoryDetailPage = lazy(() =>
-  import('./pages/CategoriesPage').then((m) => ({ default: m.CategoryDetailPage }))
-);
-const BrandsPage = lazy(() =>
-  import('./pages/BrandsPage').then((m) => ({ default: m.BrandsPage }))
-);
-const BrandDetailPage = lazy(() =>
-  import('./pages/BrandsPage').then((m) => ({ default: m.BrandDetailPage }))
-);
-const CartPage = lazy(() =>
-  import('./pages/CartPage').then((m) => ({ default: m.CartPage }))
-);
-const WishlistPage = lazy(() =>
-  import('./pages/WishlistPage').then((m) => ({ default: m.WishlistPage }))
-);
-const CheckoutPage = lazy(() =>
-  import('./pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage }))
-);
-const OrderSuccessPage = lazy(() =>
-  import('./pages/OrderSuccessPage').then((m) => ({ default: m.OrderSuccessPage }))
-);
-const AccountPage = lazy(() =>
-  import('./pages/AuthPages').then((m) => ({ default: m.AccountPage }))
-);
-const SignInPage = lazy(() =>
-  import('./pages/AuthPages').then((m) => ({ default: m.SignInPage }))
-);
-const SignUpPage = lazy(() =>
-  import('./pages/AuthPages').then((m) => ({ default: m.SignUpPage }))
-);
-const OrderDetailPage = lazy(() =>
-  import('./pages/OrderDetailPage').then((m) => ({ default: m.OrderDetailPage }))
-);
-const EnquiryPage = lazy(() =>
-  import('./pages/EnquiryPage').then((m) => ({ default: m.EnquiryPage }))
-);
-const AboutPage = lazy(() =>
-  import('./pages/InfoPolicyPages').then((m) => ({ default: m.AboutPage }))
-);
-const HelpPage = lazy(() =>
-  import('./pages/InfoPolicyPages').then((m) => ({ default: m.HelpPage }))
-);
-const PolicyPage = lazy(() =>
-  import('./pages/InfoPolicyPages').then((m) => ({ default: m.PolicyPage }))
-);
-const ContactPage = lazy(() =>
-  import('./pages/ContactPage').then((m) => ({ default: m.ContactPage }))
-);
+import { ProductsPage } from './pages/ProductsPage';
+import { ProductDetailPage } from './pages/ProductDetailPage';
+import { CategoriesPage, CategoryDetailPage } from './pages/CategoriesPage';
+import { BrandsPage, BrandDetailPage } from './pages/BrandsPage';
+import { CartPage } from './pages/CartPage';
+import { WishlistPage } from './pages/WishlistPage';
+import { CheckoutPage } from './pages/CheckoutPage';
+import { OrderSuccessPage } from './pages/OrderSuccessPage';
+import { AccountPage, SignInPage, SignUpPage } from './pages/AuthPages';
+import { OrderDetailPage } from './pages/OrderDetailPage';
+import { EnquiryPage } from './pages/EnquiryPage';
+import { AboutPage, HelpPage, PolicyPage } from './pages/InfoPolicyPages';
+import { ContactPage } from './pages/ContactPage';
 
 // Admin routes (loaded on demand only when visiting /admin/*)
 const AdminPage = lazy(() =>
@@ -108,18 +61,95 @@ const AdminCustomerDetailPage = lazy(() =>
   import('./pages/AdminCustomerDetailPage').then((m) => ({ default: m.AdminCustomerDetailPage }))
 );
 
-function ScrollToTop() {
-  const { pathname } = useLocation();
+function forceScrollToTop() {
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+}
+
+function RouteProgressBar() {
+  const { pathname, search } = useLocation();
+  const barRef = useRef<HTMLDivElement>(null);
+  const timerRef = useRef<number | null>(null);
+
+  // Start thin cyan progress bar immediately on any internal link click (zero React re-renders)
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        return;
+      }
+      const anchor = (e.target as HTMLElement | null)?.closest('a[href]') as HTMLAnchorElement | null;
+      if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return;
+      const href = anchor.getAttribute('href') || '';
+      if (!href.startsWith('/') || href === `${window.location.pathname}${window.location.search}`) {
+        return;
+      }
+      const bar = barRef.current;
+      if (!bar) return;
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+      bar.style.transition = 'none';
+      bar.style.opacity = '1';
+      bar.style.transform = 'scaleX(0.18)';
+      void bar.offsetWidth;
+      bar.style.transition = 'transform 600ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease';
+      bar.style.transform = 'scaleX(0.78)';
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
+
+  // Complete and fade out immediately once React paints the new route
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    if (bar.style.opacity === '1') {
+      bar.style.transition = 'transform 160ms ease-out, opacity 220ms ease 140ms';
+      bar.style.transform = 'scaleX(1)';
+      bar.style.opacity = '0';
+      timerRef.current = window.setTimeout(() => {
+        if (barRef.current) {
+          barRef.current.style.transition = 'none';
+          barRef.current.style.transform = 'scaleX(0)';
+        }
+      }, 380);
+    }
+    return () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+    };
+  }, [pathname, search]);
+
+  return (
+    <div
+      ref={barRef}
+      aria-hidden="true"
+      style={{ transform: 'scaleX(0)', opacity: 0, transformOrigin: 'left center' }}
+      className="pointer-events-none fixed inset-x-0 top-0 z-[120] h-[3px] bg-gradient-to-r from-[#007BFF] via-[#00C6FF] to-[#38E8FF] shadow-[0_0_10px_rgba(0,198,255,0.75)]"
+    />
+  );
+}
+
+function ScrollToTop() {
+  const { pathname, search, key } = useLocation();
+
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+  }, []);
+
+  useEffect(() => {
+    forceScrollToTop();
+    const raf = window.requestAnimationFrame(() => forceScrollToTop());
+    return () => window.cancelAnimationFrame(raf);
+  }, [pathname, search, key]);
+
   return null;
 }
 
 function RouteFallback() {
   return (
-    <div className="flex min-h-[45vh] items-center justify-center bg-white px-4 py-12">
-      <BrandLoader label="Loading page..." />
+    <div className="flex min-h-[55vh] items-center justify-center bg-[#F5F9FC] px-4 py-16">
+      <BrandLoader label="Loading page..." bordered={false} className="bg-transparent" />
     </div>
   );
 }
@@ -127,22 +157,16 @@ function RouteFallback() {
 function AppLayout() {
   const { pathname } = useLocation();
   const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
-  const isProductDetailRoute =
-    pathname.startsWith('/products/') && pathname.length > '/products/'.length;
 
   return (
     <div
       className={`flex min-h-screen flex-col overflow-x-clip bg-white font-sans text-slate-900 ${
-        !isAdminRoute
-          ? isProductDetailRoute
-            ? 'pb-[calc(8.75rem+env(safe-area-inset-bottom))] lg:pb-0'
-            : 'pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0'
-          : ''
+        !isAdminRoute ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0' : ''
       }`}
     >
       {!isAdminRoute && <Header />}
       <main id="main-content" className="flex-1">
-        <Suspense fallback={<RouteFallback />}>
+        <Suspense key={pathname} fallback={<RouteFallback />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/products" element={<ProductsPage />} />
@@ -207,6 +231,7 @@ export function App() {
   return (
     <BrowserRouter>
       <Providers>
+        <RouteProgressBar />
         <ScrollToTop />
         <AppLayout />
       </Providers>

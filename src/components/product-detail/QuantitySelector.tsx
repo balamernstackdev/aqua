@@ -21,7 +21,7 @@ export function QuantitySelector({
 
   return (
     <div
-      className={`inline-flex h-[44px] w-[106px] shrink-0 items-center justify-between rounded-[10px] border border-[#D6E8F5] bg-white px-1 shadow-[0_2px_10px_-8px_rgba(11,32,56,0.18)] sm:h-[46px] ${
+      className={`inline-flex h-[46px] w-[108px] shrink-0 items-center justify-between rounded-[10px] border border-[#D6E8F5] bg-white px-1 shadow-[0_2px_6px_-4px_rgba(11,32,56,0.12)] sm:h-[48px] sm:w-[116px] ${
         disabled ? 'opacity-55' : ''
       }`}
       role="group"
@@ -34,13 +34,13 @@ export function QuantitySelector({
         aria-label="Decrease quantity"
         className="inline-flex h-9 w-8 items-center justify-center rounded-[8px] text-[#0B2038] transition-colors hover:bg-[#EAF7FF] hover:text-[#007BFF] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF]"
       >
-        <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+        <Minus className="h-4 w-4" aria-hidden="true" />
       </button>
 
       <span
         key={quantity}
         aria-live="polite"
-        className="pdp-qty-pop min-w-[2rem] select-none text-center font-display text-[14px] font-semibold text-[#0B2038]"
+        className="pdp-qty-pop min-w-[1.75rem] select-none text-center font-display text-[15px] font-semibold text-[#0B2038]"
       >
         {quantity}
       </span>
@@ -52,7 +52,7 @@ export function QuantitySelector({
         aria-label="Increase quantity"
         className="inline-flex h-9 w-8 items-center justify-center rounded-[8px] text-[#0B2038] transition-colors hover:bg-[#EAF7FF] hover:text-[#007BFF] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF]"
       >
-        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+        <Plus className="h-4 w-4" aria-hidden="true" />
       </button>
     </div>
   );

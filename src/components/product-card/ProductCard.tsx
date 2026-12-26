@@ -204,12 +204,11 @@ export const ProductCard = memo(function ProductCard({
             modelNumber={product.modelNumber}
           />
 
-          {/* Price + Availability + Bottom-Aligned Action Button(s) */}
+          {/* Price + Bottom-Aligned Action Button(s) */}
           <div className="mt-auto">
             <ProductPrice
               unitPrice={product.unitPrice}
               effectivePrice={effectivePrice}
-              availabilityStatus={product.availabilityStatus}
             />
 
             <ProductActions

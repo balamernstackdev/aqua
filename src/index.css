@@ -756,18 +756,7 @@
   }
 }
 
-/* ==================== POPULAR PRODUCTS SECTION ==================== */
-@keyframes popular-card-enter {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 16px, 0);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
+/* ==================== WISHLIST HEART ANIMATION ==================== */
 @keyframes popular-heart-pop {
   0% {
     transform: scale(1);
@@ -783,60 +772,8 @@
   }
 }
 
-@keyframes popular-heading-wave {
-  0% {
-    transform: translateX(0);
-  }
-  50% {
-    transform: translateX(-6px);
-  }
-  100% {
-    transform: translateX(0);
-  }
-}
-
-.popular-card-enter {
-  animation: popular-card-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
 .popular-heart-pop {
   animation: popular-heart-pop 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.popular-heading-wave {
-  animation: popular-heading-wave 4.2s ease-in-out infinite;
-}
-
-.popular-card-shell {
-  transition:
-    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 320ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.popular-card-shell:hover {
-  transform: translate3d(0, -5px, 0);
-  border-color: #7DD3FC;
-  box-shadow:
-    0 0 0 1px rgba(0, 198, 255, 0.22),
-    0 18px 36px -14px rgba(0, 86, 214, 0.24),
-    0 8px 18px -10px rgba(0, 198, 255, 0.2);
-}
-
-.popular-wave-layer {
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.popular-card-shell:hover .popular-wave-back {
-  transform: translate3d(-10px, -2px, 0);
-}
-
-.popular-card-shell:hover .popular-wave-mid {
-  transform: translate3d(10px, -1px, 0);
-}
-
-.popular-card-shell:hover .popular-wave-front {
-  transform: translate3d(-6px, 0, 0);
 }
 
 /* ==================== PRODUCT LISTING PAGE ==================== */
@@ -853,22 +790,6 @@
 
 .listing-fade-up {
   animation: listing-fade-up 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.listing-card-shell {
-  transition:
-    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 300ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.listing-card-shell:hover {
-  transform: translate3d(0, -4px, 0);
-  border-color: #7DD3FC;
-  box-shadow:
-    0 0 0 1px rgba(0, 198, 255, 0.18),
-    0 18px 34px -16px rgba(0, 86, 214, 0.24),
-    0 6px 14px -8px rgba(0, 198, 255, 0.18);
 }
 
 .listing-accordion-grid {
@@ -1318,21 +1239,39 @@
   }
 }
 
-@keyframes nav-wave-slide-left {
+@keyframes nav-wave-flow-right {
   0% {
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(-50%, 0, 0);
   }
   100% {
-    transform: translate3d(-50%, 0, 0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
-@keyframes nav-wave-slide-right {
+@keyframes nav-wave-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scaleY(1);
+  }
+  50% {
+    transform: translate3d(0, -1.5px, 0) scaleY(1.08);
+  }
+}
+
+@keyframes nav-water-bubble-rise {
   0% {
-    transform: translate3d(-50%, 0, 0);
+    transform: translate3d(0, 2px, 0) scale(0.65);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  75% {
+    opacity: 0.65;
   }
   100% {
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(6px, -16px, 0) scale(1.1);
+    opacity: 0;
   }
 }
 
@@ -1342,19 +1281,41 @@
   animation: nav-grad-shift 14s ease-in-out infinite;
 }
 
-.nav-wave-slow {
-  animation: nav-wave-slide-left 16s linear infinite;
+.nav-wave-bg {
+  animation: nav-wave-flow-right 12s linear infinite;
   will-change: transform;
 }
 
 .nav-wave-mid {
-  animation: nav-wave-slide-right 11s linear infinite;
+  animation: nav-wave-flow-right 8s linear infinite;
   will-change: transform;
 }
 
-.nav-wave-fast {
-  animation: nav-wave-slide-left 7s linear infinite;
+.nav-wave-front {
+  animation: nav-wave-flow-right 6s linear infinite;
   will-change: transform;
+}
+
+.nav-wave-bob-1 {
+  transform-origin: bottom center;
+  animation: nav-wave-bob 5.5s ease-in-out infinite;
+}
+
+.nav-wave-bob-2 {
+  transform-origin: bottom center;
+  animation: nav-wave-bob 4.4s ease-in-out -1.4s infinite;
+}
+
+.nav-wave-bob-3 {
+  transform-origin: bottom center;
+  animation: nav-wave-bob 3.6s ease-in-out -2.2s infinite;
+}
+
+.nav-water-bubble {
+  animation-name: nav-water-bubble-rise;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1375,9 +1336,13 @@
   .acct-lid-r,
   .acct-check-pop,
   .nav-gradient-bar,
-  .nav-wave-slow,
+  .nav-wave-bg,
   .nav-wave-mid,
-  .nav-wave-fast {
+  .nav-wave-front,
+  .nav-wave-bob-1,
+  .nav-wave-bob-2,
+  .nav-wave-bob-3,
+  .nav-water-bubble {
     animation: none !important;
   }
 }

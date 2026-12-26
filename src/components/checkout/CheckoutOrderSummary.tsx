@@ -26,6 +26,8 @@ interface CheckoutOrderSummaryProps {
   onChangeCouponInput: (val: string) => void;
   onApplyCoupon: (codeOverride?: string) => void;
   onRemoveCoupon: () => void;
+  onUpdateQuantity: (cartKey: string, quantity: number) => void;
+  onRemoveItem: (cartKey: string) => void;
   payButtonRef?: React.RefObject<HTMLButtonElement | null>;
 }
 
@@ -50,6 +52,8 @@ export function CheckoutOrderSummary({
   onChangeCouponInput,
   onApplyCoupon,
   onRemoveCoupon,
+  onUpdateQuantity,
+  onRemoveItem,
   payButtonRef,
 }: CheckoutOrderSummaryProps) {
   const [expanded, setExpanded] = useState(false);
@@ -84,9 +88,19 @@ export function CheckoutOrderSummary({
         <div className="p-4 sm:p-6">
           {/* Product Items with Thumbnails */}
           <ul className="divide-y divide-[#E8F2FA]">
-            {visibleItems.map((item) => (
-              <CheckoutProductItem key={getCartItemKey(item)} item={item} />
-            ))}
+            {visibleItems.map((item) => {
+              const itemKey = getCartItemKey(item);
+              return (
+                <CheckoutProductItem
+                  key={itemKey}
+                  item={item}
+                  disabled={submitting}
+                  onDecrease={() => onUpdateQuantity(itemKey, item.quantity - 1)}
+                  onIncrease={() => onUpdateQuantity(itemKey, item.quantity + 1)}
+                  onRemove={() => onRemoveItem(itemKey)}
+                />
+              );
+            })}
           </ul>
 
           {hasOverflowItems && (

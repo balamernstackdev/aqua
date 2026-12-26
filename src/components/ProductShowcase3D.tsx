@@ -206,7 +206,8 @@ export function ProductShowcase3D({
   const floatDelay = `${(index % 8) * 0.45}s`;
   const uid = `ps3d-${size}-${index}`;
   const isTransparent = hasTransparentCutout(src);
-  const eagerLoad = fetchPriority === 'high' || index < 4;
+  const eagerLoad = fetchPriority === 'high' || index < 12;
+  const resolvedFetchPriority = fetchPriority ?? (index < 4 ? 'high' : undefined);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -537,9 +538,11 @@ export function ProductShowcase3D({
                 key={src}
                 src={src}
                 alt={alt}
-                fetchPriority={fetchPriority}
-                loading={eagerLoad ? undefined : 'lazy'}
-                decoding="async"
+                width={260}
+                height={260}
+                fetchPriority={resolvedFetchPriority}
+                loading={eagerLoad ? 'eager' : 'lazy'}
+                decoding={eagerLoad ? 'auto' : 'async'}
                 draggable={draggable}
                 className={`h-auto w-auto select-none object-contain object-bottom ${preset.imgMaxW} ${preset.imgMaxH} ${imageClassName}`}
               />
@@ -551,9 +554,11 @@ export function ProductShowcase3D({
                   key={src}
                   src={src}
                   alt={alt}
-                  fetchPriority={fetchPriority}
-                  loading={eagerLoad ? undefined : 'lazy'}
-                  decoding="async"
+                  width={260}
+                  height={260}
+                  fetchPriority={resolvedFetchPriority}
+                  loading={eagerLoad ? 'eager' : 'lazy'}
+                  decoding={eagerLoad ? 'auto' : 'async'}
                   draggable={draggable}
                   className={`max-h-full w-auto max-w-full select-none object-contain ${imageClassName}`}
                 />

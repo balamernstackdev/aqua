@@ -108,7 +108,7 @@ export function PaymentMethodSelector({
               {razorpayUnavailable
                 ? 'Online payment currently unavailable'
                 : allItemsHavePrice
-                  ? 'UPI, cards or net banking via Razorpay'
+                  ? 'UPI, cards, EMI or net banking via Razorpay'
                   : 'Requires verified pricing for all items'}
             </p>
           </div>
@@ -194,7 +194,10 @@ export function PaymentMethodSelector({
           <ShieldCheck className="h-4 w-4 shrink-0 text-[#007BFF]" aria-hidden="true" />
           <span>
             You will be redirected to Razorpay Checkout to securely pay
-            {payableTotal != null ? ` ${formatInr(payableTotal)}.` : '.'}
+            {payableTotal != null ? ` ${formatInr(payableTotal)}` : ''}
+            {payableTotal != null && payableTotal >= 3000
+              ? ' (Credit/Debit Card & Cardless EMI available).'
+              : '.'}
           </span>
         </div>
       )}

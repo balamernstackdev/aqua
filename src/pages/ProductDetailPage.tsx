@@ -1,9 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { HelpCircle, Layers } from 'lucide-react';
 import type { ProductCardItem, ProductDetail } from '@/lib/types';
 import { useCatalogue } from '@/context/CatalogueContext';
-import { getAvailabilityLabel, siteConfig } from '@/lib/config';
+import { siteConfig } from '@/lib/config';
 import { formatInr } from '@/lib/currency';
 import { usePageMeta } from '@/lib/usePageMeta';
 import { JsonLd } from '@/components/JsonLd';
@@ -12,11 +12,11 @@ import { MobileStickyCart } from '@/components/product-detail/MobileStickyCart';
 import { PaymentInformation } from '@/components/product-detail/PaymentInformation';
 import { ProductBreadcrumb } from '@/components/product-detail/ProductBreadcrumb';
 import { ProductDetailsSkeleton } from '@/components/product-detail/ProductDetailsSkeleton';
-import { ProductHighlights } from '@/components/product-detail/ProductHighlights';
 import { ProductIdentity } from '@/components/product-detail/ProductIdentity';
 import { ProductImageGallery } from '@/components/product-detail/ProductImageGallery';
 import { ProductInformationTabs } from '@/components/product-detail/ProductInformationTabs';
 import { ProductPrice } from '@/components/product-detail/ProductPrice';
+import { ProductEmiOptions } from '@/components/product-detail/ProductEmiOptions';
 import {
   ProductPurchaseActions,
   useProductAddToCart,
@@ -76,6 +76,21 @@ export function ProductDetailPage() {
   const [selectedImgIdx, setSelectedImgIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(null);
+  const purchaseActionsRef = useRef<HTMLDivElement>(null);
+  const [showMobileSticky, setShowMobileSticky] = useState(false);
+
+  useEffect(() => {
+    const el = purchaseActionsRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        setShowMobileSticky(!entry.isIntersecting && entry.boundingClientRect.bottom < 80);
+      },
+      { threshold: 0.05 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [product?.slug, loading]);
 
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(() => {
     if (!initialCached?.variants?.length) return 0;
@@ -275,10 +290,6 @@ export function ProductDetailPage() {
     if (activeVariantLabel) general.push({ key: 'Selected Variant', value: activeVariantLabel });
     general.push({ key: 'Brand', value: product.brand.name });
     general.push({ key: 'Category', value: product.category.name });
-    general.push({
-      key: 'Availability',
-      value: getAvailabilityLabel(activeAvailabilityStatus).label,
-    });
     groups.set('General', general);
 
     for (const spec of effectiveSpecs) {
@@ -291,7 +302,7 @@ export function ProductDetailPage() {
       groupName,
       rows,
     }));
-  }, [product, activeSku, activeVariantLabel, activeAvailabilityStatus, effectiveSpecs]);
+  }, [product, activeSku, activeVariantLabel, effectiveSpecs]);
 
   const productFaqs = useMemo(() => {
     if (!product) return [];
@@ -483,29 +494,45 @@ export function ProductDetailPage() {
     })),
   };
 
+  const isHeavyUnit = useMemo(() => {
+    if (!product) return false;
+    const slugLower = (product.category?.slug || '').toLowerCase();
+    const nameLower = (product.category?.name || '').toLowerCase();
+    const pNameLower = (product.name || '').toLowerCase();
+    return (
+      slugLower.includes('commercial') ||
+      slugLower.includes('industrial') ||
+      slugLower.includes('dispenser') ||
+      nameLower.includes('commercial') ||
+      nameLower.includes('industrial') ||
+      nameLower.includes('dispenser') ||
+      /\b(\d{3,4})\s*lph\b/.test(pNameLower)
+    );
+  }, [product]);
+
   return (
-    <div className="min-h-screen bg-white pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-14">
+    <div className="min-h-screen bg-white pb-16 lg:pb-14">
       <JsonLd data={productJsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
       <JsonLd data={faqJsonLd} />
 
-      {/* Breadcrumb Navigation Bar */}
+      {/* Compact Breadcrumb Navigation Bar */}
       <ProductBreadcrumb
         categoryName={product.category.name}
         categorySlug={product.category.slug}
-        productName={product.name}
       />
 
-      <article className="mx-auto max-w-[1440px] px-4 pt-4 md:px-5 sm:pt-5 lg:px-6 xl:px-8">
-        {/* TOP HERO ROW: 42% Gallery Showcase / 58% Identity, Pricing, Specs & Purchase (24px gap) */}
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,42fr)_minmax(0,58fr)]">
-          {/* Left Section (42%) */}
+      <article className="mx-auto max-w-[1440px] px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8">
+        {/* TOP HERO ROW: 45.5% 3D Showroom / 54.5% Identity, Price, EMI, Key Specs & Purchase */}
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,45.5fr)_minmax(0,54.5fr)] lg:gap-8">
+          {/* Left Section (45.5%) */}
           <div className="min-w-0">
             <ProductImageGallery
               images={galleryImages}
               productName={product.name}
               selectedIndex={selectedImgIdx}
               onSelectIndex={setSelectedImgIdx}
+              isHeavyUnit={isHeavyUnit}
               wishlistProduct={{
                 slug: product.slug,
                 name: product.name,
@@ -519,18 +546,20 @@ export function ProductDetailPage() {
             />
           </div>
 
-          {/* Right Section (58%) */}
+          {/* Right Section (54.5%) */}
           <div className="min-w-0">
             <ProductIdentity
               brand={product.brand}
               category={product.category}
-              availabilityStatus={activeAvailabilityStatus}
               name={product.name}
               modelNumber={product.modelNumber}
               sku={activeSku}
             />
 
             <ProductPrice price={activePrice} />
+
+            {/* Razorpay EMI & Affordability Plans (for eligible products >= ₹3,000) */}
+            <ProductEmiOptions price={activePrice} />
 
             {/* Interactive Variant Selector (when product has configurations) */}
             {variants.length > 0 && (
@@ -616,10 +645,10 @@ export function ProductDetailPage() {
               </div>
             )}
 
-            {/* Technical Specification Cards (Dynamic per Category) */}
+            {/* Clean 2x2 Key Specifications Grid (Dynamic per Category, NO truncation) */}
             <ProductSpecificationCards specs={specCards} />
 
-            {/* Quantity Selector + Add to Cart + Add to Wishlist */}
+            {/* Quantity Selector + Add to Cart + Get Guidance */}
             <ProductPurchaseActions
               product={purchasePayload}
               quantity={quantity}
@@ -628,41 +657,31 @@ export function ProductDetailPage() {
               onQuantityChange={setQuantity}
               onAddToCart={handleAddToCart}
               cartState={cartState}
+              containerRef={purchaseActionsRef}
             />
-
-            {/* Payment & Delivery Information Strip */}
-            <PaymentInformation />
           </div>
         </div>
 
-        {/* LOWER INFO ROW: Product Highlights (Left) + Product Information Tabs (Right) */}
-        <div
-          className={`mt-5 grid items-stretch gap-6 sm:mt-6 ${
-            productHighlights.length > 0
-              ? 'lg:grid-cols-[minmax(0,34fr)_minmax(0,66fr)]'
-              : 'grid-cols-1'
-          }`}
-        >
-          {productHighlights.length > 0 && (
-            <ProductHighlights highlights={productHighlights} />
-          )}
+        {/* Full-Width Service Information Strip below both columns */}
+        <PaymentInformation />
 
-          <ProductInformationTabs
-            productName={product.name}
-            productSlug={product.slug}
-            categoryName={product.category.name}
-            brandName={product.brand.name}
-            shortDescription={product.shortDescription}
-            description={product.description}
-            geoSummary={product.geoSummary}
-            geoKeyFacts={product.geoKeyFacts}
-            useCases={product.useCases}
-            warrantyDetails={product.warrantyDetails}
-            serviceDetails={product.serviceDetails}
-            groupedSpecs={groupedSpecs}
-            maintenanceSpecs={maintenanceSpecs}
-          />
-        </div>
+        {/* Modern Underline Product Information Tabs */}
+        <ProductInformationTabs
+          productName={product.name}
+          productSlug={product.slug}
+          categoryName={product.category.name}
+          brandName={product.brand.name}
+          shortDescription={product.shortDescription}
+          description={product.description}
+          geoSummary={product.geoSummary}
+          geoKeyFacts={product.geoKeyFacts}
+          highlights={productHighlights}
+          useCases={product.useCases}
+          warrantyDetails={product.warrantyDetails}
+          serviceDetails={product.serviceDetails}
+          groupedSpecs={groupedSpecs}
+          maintenanceSpecs={maintenanceSpecs}
+        />
 
         {/* Product FAQs (Preserved AEO Accordion) */}
         {productFaqs.length > 0 && (
@@ -727,13 +746,15 @@ export function ProductDetailPage() {
         />
       </article>
 
-      {/* Mobile Sticky Bottom Purchase Bar */}
-      <MobileStickyCart
-        price={activePrice}
-        isUnavailable={isUnavailable}
-        cartState={cartState}
-        onAddToCart={handleAddToCart}
-      />
+      {/* Mobile Sticky Purchase Bar (only shown after scrolling past main purchase buttons) */}
+      {showMobileSticky && (
+        <MobileStickyCart
+          price={activePrice}
+          isUnavailable={isUnavailable}
+          cartState={cartState}
+          onAddToCart={handleAddToCart}
+        />
+      )}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 export interface PaymentConfig {
   razorpayEnabled: boolean;
+  razorpayKeyId?: string | null;
   codEnabled?: boolean;
   b2bInvoiceEnabled?: boolean;
   codInstructions?: string | null;

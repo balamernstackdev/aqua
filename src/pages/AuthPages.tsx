@@ -94,8 +94,8 @@ export function SignInPage() {
   return (
     <section aria-label="Sign in to Auro Water" className="mx-auto max-w-[1440px] px-4 pt-2 pb-8 sm:px-6 sm:pt-2.5 sm:pb-10 lg:px-8">
       <div className="grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_12px_36px_rgba(23,35,56,0.06)] lg:grid-cols-12">
-        {/* Left Panel: Clean Copy, Unobstructed Purifier Image & Trust Points */}
-        <div className="flex flex-col justify-between gap-5 border-b border-[#CBE4F2] bg-gradient-to-b from-[#EDF8FD] via-[#E2F3FB] to-[#D7EEF9] p-6 sm:p-8 lg:col-span-7 lg:border-b-0 lg:border-r lg:p-10">
+        {/* Left Panel: Clean Copy, Unobstructed Purifier Image & Trust Points (desktop only) */}
+        <div className="hidden flex-col justify-between gap-5 border-b border-[#CBE4F2] bg-gradient-to-b from-[#EDF8FD] via-[#E2F3FB] to-[#D7EEF9] p-6 sm:p-8 lg:col-span-7 lg:flex lg:border-b-0 lg:border-r lg:p-10">
           <div>
             <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-[#172338] sm:text-4xl">
               Better water starts here
@@ -150,7 +150,7 @@ export function SignInPage() {
         </div>
 
         {/* Right Panel: Full-Panel Clean White Sign-In Form */}
-        <div className="flex flex-col justify-center border-t border-slate-200/80 bg-white p-6 sm:p-8 lg:col-span-5 lg:border-l lg:border-t-0 lg:px-10 lg:py-10">
+        <div className="flex flex-col justify-center bg-white p-5 sm:p-8 lg:col-span-5 lg:border-l lg:border-slate-200/80 lg:px-10 lg:py-10">
           <div className="w-full">
             <div>
               <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#172338] sm:text-[1.85rem]">
@@ -417,8 +417,8 @@ export function SignUpPage() {
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_12px_36px_rgba(23,35,56,0.06)]">
           <div className="grid grid-cols-1 lg:grid-cols-12">
-            {/* Left Panel: Auro Water Brand, Purifier Visual & Customer Benefits */}
-            <div className="flex flex-col justify-between gap-4 border-b border-[#CBE4F2] bg-gradient-to-b from-[#EDF8FD] via-[#E2F3FB] to-[#D7EEF9] p-6 sm:p-7 lg:col-span-5 lg:border-b-0 lg:border-r lg:p-8">
+            {/* Left Panel: Auro Water Brand, Purifier Visual & Customer Benefits (desktop only) */}
+            <div className="hidden flex-col justify-between gap-4 border-b border-[#CBE4F2] bg-gradient-to-b from-[#EDF8FD] via-[#E2F3FB] to-[#D7EEF9] p-6 sm:p-7 lg:col-span-5 lg:flex lg:border-b-0 lg:border-r lg:p-8">
               <div className="text-center lg:text-left">
                 <div className="inline-flex flex-col items-center lg:items-start">
                   <span className="font-display text-2xl font-extrabold italic tracking-tight text-[#172338]">

@@ -71,6 +71,7 @@ export function EnquiryForm({
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [serverMessage, setServerMessage] = useState<string>('');
   const [enquiryRef, setEnquiryRef] = useState<number | null>(null);
+  const [honeypotWebsite, setHoneypotWebsite] = useState<string>('');
 
   const deferredProductQuery = useDeferredValue(form.productName.trim());
 
@@ -190,6 +191,7 @@ export function EnquiryForm({
           productName: form.productName.trim() || activeProduct?.name || null,
           message: form.message.trim(),
           sourcePage,
+          website: honeypotWebsite,
         }),
       });
 
@@ -283,6 +285,22 @@ export function EnquiryForm({
       )}
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        {/* Hidden anti-spam honeypot field — never visible to real visitors */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+        >
+          <label htmlFor={`enq-website-${sourcePage}`}>Website</label>
+          <input
+            id={`enq-website-${sourcePage}`}
+            type="text"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            value={honeypotWebsite}
+            onChange={(e) => setHoneypotWebsite(e.target.value)}
+          />
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor={`enq-name-${sourcePage}`} className="block text-xs font-semibold text-slate-700">

@@ -28,7 +28,6 @@ import { useAuth } from '@/context/AuthContext';
 import { useCatalogue } from '@/context/CatalogueContext';
 import { HeaderSearchBar } from './HeaderSearchBar';
 import { MainNavigation } from './navigation/MainNavigation';
-import { MobileCategoryNavigation } from './navigation/MobileCategoryNavigation';
 import { renderNavIcon } from './navigation/NavigationItem';
 
 interface NavItem {
@@ -617,14 +616,6 @@ export function Header() {
             onAfterNavigate={() => setMobileMenuOpen(false)}
           />
         </div>
-
-        {/* Mobile Horizontal Gradient Category Navigation (hidden on product detail pages) */}
-        {!(
-          location.pathname.startsWith('/products/') &&
-          location.pathname.length > '/products/'.length
-        ) && (
-          <MobileCategoryNavigation items={navItems} pathname={location.pathname} />
-        )}
       </div>
 
       {/* Row 2 (Desktop): Animated Blue-to-Teal Gradient Navigation Bar */}

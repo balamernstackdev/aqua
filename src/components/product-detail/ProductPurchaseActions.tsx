@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, Heart, Loader2, ShoppingCart } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Check, Headphones, Loader2, ShoppingCart } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/context/ToastContext';
-import { useWishlist } from '@/context/WishlistContext';
 import { QuantitySelector } from './QuantitySelector';
 
 export interface PurchaseProductPayload {
@@ -29,6 +28,7 @@ interface ProductPurchaseActionsProps {
   onQuantityChange: (next: number) => void;
   onAddToCart: () => void;
   cartState: 'idle' | 'adding' | 'added';
+  containerRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 export function ProductPurchaseActions({
@@ -39,80 +39,33 @@ export function ProductPurchaseActions({
   onQuantityChange,
   onAddToCart,
   cartState,
+  containerRef,
 }: ProductPurchaseActionsProps) {
-  const { user } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { showToast } = useToast();
-  const { isWishlisted, toggleWishlist } = useWishlist();
-  const saved = isWishlisted(product.slug);
-  const [heartPop, setHeartPop] = useState(false);
-
-  const handleWishlist = () => {
-    if (!user) {
-      const returnPath = `${location.pathname}${location.search}`;
-      navigate(`/auth/signin?redirect=${encodeURIComponent(returnPath)}`);
-      return;
-    }
-
-    const wasSaved = saved;
-    const ok = toggleWishlist({
-      slug: product.slug,
-      name: product.name,
-      sku: product.sku,
-      categoryName: product.categoryName,
-      brandName: product.brandName,
-      imageUrl: product.imageUrl,
-      imageAlt: product.imageAlt,
-      unitPrice: product.unitPrice,
-    });
-
-    if (ok) {
-      if (!wasSaved) {
-        setHeartPop(true);
-        window.setTimeout(() => setHeartPop(false), 380);
-      }
-      showToast({
-        tone: wasSaved ? 'info' : 'wishlist',
-        title: wasSaved ? 'Removed from wishlist' : 'Added to wishlist',
-        description: product.name,
-        imageUrl: product.imageUrl,
-        imageAlt: product.imageAlt,
-        actionLabel: wasSaved ? undefined : 'Wishlist',
-        actionTo: wasSaved ? undefined : '/wishlist',
-      });
-    }
-  };
-
   return (
     <div
-      className="pdp-fade-up mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3"
+      ref={containerRef}
+      className="pdp-fade-up mt-4 flex flex-wrap items-center gap-2.5 sm:flex-nowrap sm:gap-3"
       style={{ animationDelay: '160ms' }}
     >
-      {/* Quantity Selector (106px x 44-46px) */}
-      <div className="flex items-center justify-between gap-3 sm:justify-start">
-        <span className="pdp-label font-semibold uppercase tracking-wider text-[#64748B] sm:hidden">
-          Quantity
-        </span>
-        <QuantitySelector
-          quantity={quantity}
-          max={maxQuantity}
-          disabled={isUnavailable}
-          onChange={onQuantityChange}
-        />
-      </div>
+      {/* Quantity Selector */}
+      <QuantitySelector
+        quantity={quantity}
+        max={maxQuantity}
+        disabled={isUnavailable}
+        onChange={onQuantityChange}
+      />
 
-      {/* Primary Add to Cart Button (44-46px height, 14px font, 18px icon) */}
+      {/* Primary Add to Cart Button (flexible width, 46–48px height) */}
       <button
         type="button"
         onClick={onAddToCart}
         disabled={isUnavailable || cartState === 'adding'}
-        className={`group inline-flex h-[44px] min-h-[44px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] px-5 text-[14px] font-semibold text-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF] focus-visible:ring-offset-2 sm:h-[46px] sm:min-w-[170px] sm:w-auto sm:flex-1 ${
+        className={`group inline-flex h-[46px] min-w-[140px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] px-5 text-[14.5px] font-semibold text-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF] focus-visible:ring-offset-2 sm:h-[48px] sm:rounded-[11px] sm:text-[15px] ${
           isUnavailable
             ? 'cursor-not-allowed bg-slate-300 text-slate-600 shadow-none'
             : cartState === 'added'
-              ? 'bg-[#16A34A] shadow-[0_8px_18px_-8px_rgba(22,163,74,0.62)]'
-              : 'bg-gradient-to-r from-[#007BFF] via-[#0066E6] to-[#0056D6] bg-[length:160%_100%] bg-left shadow-[0_8px_20px_-8px_rgba(0,86,214,0.58)] hover:bg-right hover:shadow-[0_12px_24px_-8px_rgba(0,123,255,0.65)]'
+              ? 'bg-[#16A34A] shadow-[0_6px_14px_-6px_rgba(22,163,74,0.6)]'
+              : 'bg-gradient-to-r from-[#007BFF] via-[#0068E8] to-[#0056D6] shadow-[0_8px_18px_-8px_rgba(0,86,214,0.58)] hover:-translate-y-0.5 hover:shadow-[0_12px_22px_-8px_rgba(0,123,255,0.62)] active:translate-y-0'
         }`}
       >
         {cartState === 'adding' ? (
@@ -127,7 +80,7 @@ export function ProductPurchaseActions({
         )}
         <span>
           {isUnavailable
-            ? 'Currently Unavailable'
+            ? 'Unavailable'
             : cartState === 'adding'
               ? 'Adding...'
               : cartState === 'added'
@@ -136,29 +89,18 @@ export function ProductPurchaseActions({
         </span>
       </button>
 
-      {/* Secondary Add to Wishlist Button (44-46px height, compact icon-only at tight lg widths) */}
-      <button
-        type="button"
-        onClick={handleWishlist}
-        aria-pressed={saved}
-        aria-label={saved ? 'Remove from wishlist' : 'Add to wishlist'}
-        title={saved ? 'Saved in Wishlist' : 'Add to Wishlist'}
-        className={`inline-flex h-[44px] min-h-[44px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border px-4 text-[13.5px] font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF] focus-visible:ring-offset-2 sm:h-[46px] sm:w-auto lg:px-3 xl:px-4 ${
-          saved
-            ? 'border-[#FF4208]/35 bg-orange-50/90 text-[#FF4208] shadow-[0_2px_10px_-6px_rgba(255,66,8,0.28)]'
-            : 'border-[#D6E8F5] bg-white text-[#0B2038] shadow-[0_2px_10px_-8px_rgba(11,32,56,0.16)] hover:border-[#007BFF] hover:bg-[#EAF7FF]/60 hover:text-[#0056D6]'
-        }`}
+      {/* Get Guidance (links to existing /enquiry with product preselected) */}
+      <Link
+        to={`/enquiry?product=${encodeURIComponent(product.slug)}`}
+        className="group inline-flex h-[46px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border border-[#60A5FA] bg-white px-4 text-[14.5px] font-semibold text-[#0B2038] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#007BFF] hover:bg-[#F0F7FF] hover:text-[#0056D6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF] sm:h-[48px] sm:w-auto sm:min-w-[158px] sm:rounded-[11px] sm:px-5 sm:text-[15px]"
       >
-        <Heart
-          className={`h-[18px] w-[18px] shrink-0 transition-transform duration-200 ${
-            saved ? 'fill-[#FF4208] text-[#FF4208]' : 'text-[#0B2038]'
-          } ${heartPop ? 'popular-heart-pop' : ''}`}
+        <Headphones
+          className="h-[18px] w-[18px] shrink-0 text-[#007BFF] transition-transform duration-200 group-hover:scale-110"
+          strokeWidth={1.9}
           aria-hidden="true"
         />
-        <span className="lg:hidden xl:inline">
-          {saved ? 'Saved in Wishlist' : 'Add to Wishlist'}
-        </span>
-      </button>
+        <span>Get Guidance</span>
+      </Link>
     </div>
   );
 }

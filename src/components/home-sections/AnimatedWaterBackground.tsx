@@ -137,19 +137,32 @@ export function AnimatedWaterBackground({ variant }: AnimatedWaterBackgroundProp
         style={{ animationDelay: '3.6s' }}
       />
 
-      {/* Right-side subtle water wave */}
+      {/* Top seamless feathered water wave (no hard left/right rectangle seam) */}
       <svg
-        viewBox="0 0 480 110"
+        viewBox="0 0 1200 110"
+        preserveAspectRatio="none"
         fill="none"
-        className="hsec-wave absolute -right-4 top-0 h-24 w-[320px] opacity-65 sm:w-[420px]"
+        className="hsec-wave absolute inset-x-[-16px] top-0 h-20 w-[calc(100%+32px)] opacity-75 sm:h-24"
       >
+        <defs>
+          <linearGradient id="bgTopWaveFill" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#7DD3FC" stopOpacity="0" />
+            <stop offset="45%" stopColor="#7DD3FC" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.24" />
+          </linearGradient>
+          <linearGradient id="bgTopWaveStroke" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
+            <stop offset="40%" stopColor="#FFFFFF" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.85" />
+          </linearGradient>
+        </defs>
         <path
-          d="M20 74 C 110 28, 210 96, 320 46 C 390 14, 440 42, 480 22 L 480 0 L 20 0 Z"
-          fill="rgba(125,211,252,0.24)"
+          d="M0 0 L 1200 0 L 1200 54 C 1020 82, 860 18, 660 56 C 460 94, 240 24, 0 42 Z"
+          fill="url(#bgTopWaveFill)"
         />
         <path
-          d="M60 88 C 160 44, 250 100, 370 58 C 425 38, 455 54, 480 40"
-          stroke="rgba(255,255,255,0.8)"
+          d="M0 54 C 240 34, 460 98, 680 62 C 880 28, 1040 84, 1200 58"
+          stroke="url(#bgTopWaveStroke)"
           strokeWidth="2"
           strokeLinecap="round"
         />

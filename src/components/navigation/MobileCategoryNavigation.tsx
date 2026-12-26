@@ -41,7 +41,7 @@ export function MobileCategoryNavigation({
         {/* Subtle continuous bottom water waves */}
         <AnimatedNavigationWave compact />
 
-        <div className="no-scrollbar relative z-10 flex h-[50px] items-center gap-1.5 overflow-x-auto px-2 py-1">
+        <div className="no-scrollbar relative z-10 flex h-[52px] items-start gap-1.5 overflow-x-auto px-2 pb-[9px] pt-[4px]">
           {items.map((item, idx) => {
             const isActive = idx === activeIndex;
             const shortLabel = MOBILE_LABELS[item.label] || item.label;
@@ -57,7 +57,7 @@ export function MobileCategoryNavigation({
                     ? { background: 'linear-gradient(180deg, #FFFFFF 0%, #DCFBFF 100%)' }
                     : undefined
                 }
-                className={`inline-flex h-[42px] min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 text-[12.5px] font-semibold transition-all duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#83F7FF] ${
+                className={`inline-flex h-[39px] min-h-[39px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 text-[12.5px] font-semibold transition-all duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#83F7FF] ${
                   isActive
                     ? 'border-b-[2px] border-[#83F7FF] text-[#043E80] shadow-[0_4px_12px_-4px_rgba(0,217,255,0.5)]'
                     : 'text-white/95 hover:bg-white/10 hover:text-white'

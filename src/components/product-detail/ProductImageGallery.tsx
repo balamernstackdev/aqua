@@ -10,6 +10,7 @@ interface ProductImageGalleryProps {
   selectedIndex: number;
   onSelectIndex: (idx: number) => void;
   wishlistProduct: WishlistItem;
+  isHeavyUnit?: boolean;
 }
 
 export function ProductImageGallery({
@@ -18,6 +19,7 @@ export function ProductImageGallery({
   selectedIndex,
   onSelectIndex,
   wishlistProduct,
+  isHeavyUnit = false,
 }: ProductImageGalleryProps) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
@@ -119,6 +121,7 @@ export function ProductImageGallery({
       <ProductShowcase
         src={activeImage.url}
         alt={activeImage.alt}
+        isHeavyUnit={isHeavyUnit}
         wishlistProduct={{
           ...wishlistProduct,
           imageUrl: activeImage.url,

@@ -85,7 +85,7 @@ export function CheckoutPage() {
 
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { items, totalItems, clearCart } = useCart();
+  const { items, totalItems, updateQuantity, removeItem, clearCart } = useCart();
   const {
     user,
     loading: authLoading,
@@ -1028,6 +1028,8 @@ export function CheckoutPage() {
               onChangeCouponInput={setCouponInput}
               onApplyCoupon={(code) => void applyCouponCode(code)}
               onRemoveCoupon={removeAppliedCoupon}
+              onUpdateQuantity={updateQuantity}
+              onRemoveItem={removeItem}
               payButtonRef={mainPayButtonRef}
             />
           </form>

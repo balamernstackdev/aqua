@@ -757,18 +757,22 @@ export function CategoryDetailPage() {
           )}
 
           {/* Preserved Category Quick Buying Answers */}
-          <section className="mt-8 rounded-2xl border border-[#D6E8F5] bg-white p-5 shadow-[0_6px_20px_-16px_rgba(11,32,56,0.12)] sm:p-6">
-            <h2 className="font-display text-lg font-bold text-[#0B2038]">
+          <section className="mt-5 rounded-xl border border-[#D6E8F5] bg-white p-3.5 shadow-[0_6px_20px_-16px_rgba(11,32,56,0.12)] sm:mt-8 sm:rounded-2xl sm:p-6">
+            <h2 className="font-display text-[15.5px] font-bold leading-snug text-[#0B2038] sm:text-lg">
               {category.name} — Quick Buying Answers
             </h2>
-            <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <div className="mt-3 grid gap-2.5 sm:mt-4 sm:gap-4 md:grid-cols-2">
               {categoryFaqs.map((faq) => (
                 <div
                   key={faq.question}
-                  className="rounded-xl border border-[#D6E8F5] bg-[#F5F9FC]/60 p-4"
+                  className="rounded-lg border border-[#D6E8F5] bg-[#F5F9FC]/60 p-3 sm:rounded-xl sm:p-4"
                 >
-                  <h3 className="font-display text-sm font-bold text-[#0B2038]">{faq.question}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#64748B]">{faq.answer}</p>
+                  <h3 className="font-display text-[13px] font-bold leading-snug text-[#0B2038] sm:text-sm">
+                    {faq.question}
+                  </h3>
+                  <p className="mt-1 text-[12px] leading-relaxed text-[#64748B] sm:mt-1.5 sm:text-xs">
+                    {faq.answer}
+                  </p>
                 </div>
               ))}
             </div>

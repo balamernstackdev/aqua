@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Heart, Info, X } from 'lucide-react';
+import { resolveProductImageUrl } from '@/lib/transparentImageMap';
 
 export type ToastTone = 'cart' | 'wishlist' | 'success' | 'info' | 'error';
 export type ToastPlacement = 'bottom-center' | 'bottom-right';
@@ -40,6 +41,11 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<ActiveToast | null>(null);
+  const [imgState, setImgState] = useState<{ src: string; failed: boolean; fellBack: boolean }>({
+    src: '',
+    failed: false,
+    fellBack: false,
+  });
   const timerRef = useRef<number | null>(null);
   const idRef = useRef(0);
 
@@ -78,6 +84,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         tone,
         durationMs: resolvedDuration,
         ...rest,
+      });
+      setImgState({
+        src: rest.imageUrl ? resolveProductImageUrl(rest.imageUrl) : '',
+        failed: false,
+        fellBack: false,
       });
 
       scheduleDismiss(nextId, resolvedDuration);
@@ -182,12 +193,21 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             onMouseLeave={() => scheduleDismiss(toast.id, 1800)}
             className="toast-crackle-enter pointer-events-auto flex w-full max-w-[390px] items-center gap-3 rounded-2xl border border-slate-100 bg-white px-3.5 py-3 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] sm:w-[390px] sm:gap-3.5 sm:px-4"
           >
-            {/* Circular Product Thumbnail (matches Namma Ooru Foods style) or Circular Status Badge */}
-            {toast.imageUrl ? (
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-100 bg-slate-50 p-1 sm:h-14 sm:w-14">
+            {/* Circular Product Thumbnail (reuses already-cached transparent cutout URL for instant display) */}
+            {toast.imageUrl && !imgState.failed ? (
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#D6E8F5] bg-[#EAF7FF]/70 p-1 sm:h-14 sm:w-14">
                 <img
-                  src={toast.imageUrl}
+                  src={imgState.src || resolveProductImageUrl(toast.imageUrl)}
                   alt={toast.imageAlt || toast.description || 'Product thumbnail'}
+                  loading="eager"
+                  decoding="sync"
+                  onError={() => {
+                    if (!imgState.fellBack && toast.imageUrl && imgState.src !== toast.imageUrl) {
+                      setImgState({ src: toast.imageUrl, failed: false, fellBack: true });
+                    } else {
+                      setImgState((prev) => ({ ...prev, failed: true }));
+                    }
+                  }}
                   className="h-full w-full object-contain"
                 />
               </div>
@@ -198,7 +218,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             {/* Status Title & Product Name */}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                {toast.imageUrl && renderInlineStatusIcon(toast.tone)}
+                {toast.imageUrl && !imgState.failed && renderInlineStatusIcon(toast.tone)}
                 <p className="truncate text-sm font-semibold text-slate-900">{toast.title}</p>
               </div>
               {toast.description && (

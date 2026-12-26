@@ -96,7 +96,7 @@ export function MainNavigation({ items, pathname }: MainNavigationProps) {
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <div
           ref={trackRef}
-          className="nav-gradient-bar relative flex h-[58px] items-center justify-between gap-1 overflow-hidden rounded-[17px] px-2.5 py-[6px] shadow-[0_10px_26px_-12px_rgba(6,87,174,0.52)] xl:gap-2 xl:px-3"
+          className="nav-gradient-bar relative flex h-[58px] items-start justify-between gap-1 overflow-hidden rounded-[17px] px-2.5 pb-[9px] pt-[5px] shadow-[0_10px_26px_-12px_rgba(6,87,174,0.52)] xl:gap-2 xl:px-3"
         >
           {/* Continuous 3-layer flowing SVG water waves along bottom edge */}
           <AnimatedNavigationWave />
