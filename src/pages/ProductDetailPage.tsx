@@ -227,9 +227,15 @@ export function ProductDetailPage() {
     });
   }, [product, activeVariant]);
 
+  const positivePrice = (val: number | null | undefined): number | null =>
+    typeof val === 'number' && Number.isFinite(val) && val > 0 ? val : null;
+
   const activePrice = activeVariant
-    ? activeVariant.unitPrice ?? (activeVariant.price > 0 ? activeVariant.price : null) ?? product?.unitPrice ?? null
-    : product?.unitPrice ?? null;
+    ? positivePrice(activeVariant.unitPrice) ??
+      positivePrice(activeVariant.price) ??
+      positivePrice(product?.unitPrice) ??
+      null
+    : positivePrice(product?.unitPrice) ?? null;
   const activeSku = activeVariant?.sku || product?.sku || null;
   const activeAvailabilityStatus =
     activeVariant?.availabilityStatus || product?.availabilityStatus || 'enquire';
