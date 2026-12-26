@@ -8,6 +8,10 @@ interface ProductSkeletonProps {
   columns?: 3 | 4;
 }
 
-export function ProductSkeleton({ count = 12, columns = 4 }: ProductSkeletonProps) {
-  return <ProductCardSkeleton count={count} columns={columns} />;
+export function ProductSkeleton({
+  viewMode = 'grid',
+  count = 12,
+  columns = 4,
+}: ProductSkeletonProps) {
+  return <ProductCardSkeleton viewMode={viewMode} count={count} columns={columns} />;
 }

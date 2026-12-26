@@ -13,6 +13,8 @@ interface ProductShowcase3DProps {
   imageClassName?: string;
   fetchPriority?: 'high' | 'low' | 'auto';
   draggable?: boolean;
+  /** Keep heavy commercial/industrial units stationary on the glass podium. */
+  isHeavyUnit?: boolean;
   /** Optional interactive overlays rendered on Layer 7 (Wishlist, SKU badge, fullscreen button, zoom lens). */
   children?: React.ReactNode;
 }
@@ -100,49 +102,49 @@ const SIZE_PRESETS: Record<ProductShowcase3DSize, SizePreset> = {
     productZ: 16,
   },
   list: {
-    container: 'h-44 sm:h-36 sm:w-44 rounded-[12px]',
-    podiumWidth: 'w-[82%]',
-    podiumBottom: 'bottom-1.5',
+    container: 'h-36 sm:h-[148px] sm:w-[168px] rounded-[12px]',
+    podiumWidth: 'w-[84%]',
+    podiumBottom: 'bottom-2',
     podiumTopH: 'h-4',
-    podiumSideH: 'h-[9px]',
-    podiumSideTop: 'mt-[7px]',
+    podiumSideH: 'h-[10px]',
+    podiumSideTop: 'mt-[8px]',
     imgPadX: 'px-2',
-    imgMaxW: 'max-w-[94%]',
+    imgMaxW: 'max-w-[92%]',
     imgMaxH: 'max-h-[86%]',
-    imgBottomPad: 'pb-[13px]',
+    imgBottomPad: 'pb-[14px]',
     floatClass: 'ps3d-float-sm',
     showLeaves: false,
     leafSize: 'h-3.5 w-4',
     leafLeftPos: 'bottom-4 left-1.5',
     leafRightPos: 'bottom-4 right-1.5',
     showBubbles: false,
-    maxTilt: 4.5,
+    maxTilt: 4,
     productZ: 16,
   },
   md: {
     container:
-      'h-[108px] min-[360px]:h-[120px] min-[431px]:h-[138px] min-[601px]:h-[152px] lg:h-[208px] rounded-[9px] lg:rounded-[12px]',
-    podiumWidth: 'w-[80%] lg:w-[76%]',
-    podiumBottom: 'bottom-1 lg:bottom-2',
-    podiumTopH: 'h-3.5 min-[431px]:h-4 lg:h-6',
-    podiumSideH: 'h-[7px] min-[431px]:h-[9px] lg:h-[14px]',
-    podiumSideTop: 'mt-[5px] min-[431px]:mt-[6px] lg:mt-[11px]',
-    imgPadX: 'px-1.5 lg:px-2.5',
+      'h-[116px] min-[360px]:h-[126px] min-[431px]:h-[144px] min-[601px]:h-[164px] lg:h-[204px] rounded-[10px] lg:rounded-[12px]',
+    podiumWidth: 'w-[82%] lg:w-[82%]',
+    podiumBottom: 'bottom-1.5 lg:bottom-2.5',
+    podiumTopH: 'h-3.5 min-[431px]:h-4 lg:h-5',
+    podiumSideH: 'h-[8px] min-[431px]:h-[10px] lg:h-[14px]',
+    podiumSideTop: 'mt-[6px] min-[431px]:mt-[7px] lg:mt-[10px]',
+    imgPadX: 'px-1.5 lg:px-2',
     imgMaxW: 'max-w-[94%] lg:max-w-[92%]',
     imgMaxH: 'max-h-[88%] lg:max-h-[86%]',
-    imgBottomPad: 'pb-[10px] min-[431px]:pb-[13px] lg:pb-[20px]',
+    imgBottomPad: 'pb-[11px] min-[431px]:pb-[14px] lg:pb-[19px]',
     floatClass: 'ps3d-float',
-    showLeaves: true,
+    showLeaves: false,
     leafSize: 'h-4 w-5',
     leafLeftPos: 'bottom-5 left-2',
     leafRightPos: 'bottom-5 right-2',
-    showBubbles: true,
-    maxTilt: 4.5,
-    productZ: 20,
+    showBubbles: false,
+    maxTilt: 4,
+    productZ: 18,
   },
   cat: {
     container: 'h-[196px] sm:h-[214px] rounded-[12px]',
-    podiumWidth: 'w-[80%]',
+    podiumWidth: 'w-[82%]',
     podiumBottom: 'bottom-2',
     podiumTopH: 'h-5 sm:h-6',
     podiumSideH: 'h-[12px] sm:h-[14px]',
@@ -152,13 +154,13 @@ const SIZE_PRESETS: Record<ProductShowcase3DSize, SizePreset> = {
     imgMaxH: 'max-h-[86%]',
     imgBottomPad: 'pb-[18px] sm:pb-[20px]',
     floatClass: 'ps3d-float-sm',
-    showLeaves: true,
+    showLeaves: false,
     leafSize: 'h-4 w-5',
     leafLeftPos: 'bottom-5 left-2',
     leafRightPos: 'bottom-5 right-2',
-    showBubbles: true,
-    maxTilt: 4.5,
-    productZ: 20,
+    showBubbles: false,
+    maxTilt: 4,
+    productZ: 18,
   },
   lg: {
     container: 'h-[272px] sm:h-[310px] md:h-[344px] lg:h-[400px] rounded-[16px]',
@@ -191,6 +193,7 @@ export function ProductShowcase3D({
   imageClassName = '',
   fetchPriority,
   draggable = false,
+  isHeavyUnit = false,
   children,
 }: ProductShowcase3DProps) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -358,45 +361,47 @@ export function ProductShowcase3D({
           aria-hidden="true"
           className="ps3d-parallax-layer pointer-events-none absolute inset-0 z-[2]"
         >
-          {/* Left splash arc */}
-          <svg
-            viewBox="0 0 110 120"
-            fill="none"
-            className="absolute -left-2 bottom-2 h-[54%] w-[40%] opacity-80"
-          >
-            <path
-              d="M10 96 C 28 48, 48 66, 66 36 C 54 74, 34 88, 10 96 Z"
-              fill="rgba(0,198,255,0.28)"
-            />
-            <path
-              d="M18 100 C 38 62, 56 80, 82 68"
-              stroke="rgba(255,255,255,0.85)"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-            <circle cx="32" cy="36" r="3" fill="rgba(0,198,255,0.48)" />
-            <circle cx="48" cy="24" r="2" fill="rgba(0,136,204,0.36)" />
-          </svg>
-
-          {/* Right splash arc */}
-          <svg
-            viewBox="0 0 110 120"
-            fill="none"
-            className="absolute -right-2 bottom-2 h-[54%] w-[40%] opacity-75"
-          >
-            <path
-              d="M100 96 C 82 48, 62 66, 44 36 C 56 74, 76 88, 100 96 Z"
-              fill="rgba(125,211,252,0.46)"
-            />
-            <path
-              d="M92 100 C 72 62, 54 80, 28 68"
-              stroke="rgba(255,255,255,0.85)"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-            <circle cx="76" cy="34" r="2.8" fill="rgba(0,198,255,0.45)" />
-            <circle cx="62" cy="22" r="1.9" fill="rgba(0,136,204,0.34)" />
-          </svg>
+          {/* Decorative splash arcs only on large hero showcase */}
+          {size === 'lg' && (
+            <>
+              <svg
+                viewBox="0 0 110 120"
+                fill="none"
+                className="absolute -left-2 bottom-2 h-[54%] w-[40%] opacity-80"
+              >
+                <path
+                  d="M10 96 C 28 48, 48 66, 66 36 C 54 74, 34 88, 10 96 Z"
+                  fill="rgba(0,198,255,0.28)"
+                />
+                <path
+                  d="M18 100 C 38 62, 56 80, 82 68"
+                  stroke="rgba(255,255,255,0.85)"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                <circle cx="32" cy="36" r="3" fill="rgba(0,198,255,0.48)" />
+                <circle cx="48" cy="24" r="2" fill="rgba(0,136,204,0.36)" />
+              </svg>
+              <svg
+                viewBox="0 0 110 120"
+                fill="none"
+                className="absolute -right-2 bottom-2 h-[54%] w-[40%] opacity-75"
+              >
+                <path
+                  d="M100 96 C 82 48, 62 66, 44 36 C 56 74, 76 88, 100 96 Z"
+                  fill="rgba(125,211,252,0.46)"
+                />
+                <path
+                  d="M92 100 C 72 62, 54 80, 28 68"
+                  stroke="rgba(255,255,255,0.85)"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                <circle cx="76" cy="34" r="2.8" fill="rgba(0,198,255,0.45)" />
+                <circle cx="62" cy="22" r="1.9" fill="rgba(0,136,204,0.34)" />
+              </svg>
+            </>
+          )}
 
           {/* Floating water bubbles (reduced on very small screens) */}
           {preset.showBubbles && (
@@ -515,7 +520,7 @@ export function ProductShowcase3D({
 
           {/* Layer 5: Product contact shadow synchronized with floating animation (pure radial gradient, zero blur) */}
           <div
-            className="ps3d-shadow-sync pointer-events-none absolute left-1/2 top-[18%] h-[52%] w-[68%] rounded-[50%]"
+            className={`${isHeavyUnit ? '' : 'ps3d-shadow-sync'} pointer-events-none absolute left-1/2 top-[18%] h-[52%] w-[68%] -translate-x-1/2 rounded-[50%]`}
             style={{
               animationDelay: floatDelay,
               background:
@@ -530,7 +535,7 @@ export function ProductShowcase3D({
           className={`ps3d-parallax-layer pointer-events-none relative z-[5] flex h-full w-full items-end justify-center ${preset.imgPadX} ${preset.imgBottomPad}`}
         >
           <div
-            className={`${preset.floatClass} flex h-full w-full items-end justify-center`}
+            className={`${isHeavyUnit ? '' : preset.floatClass} flex h-full w-full items-end justify-center`}
             style={{ animationDelay: floatDelay }}
           >
             {isTransparent ? (

@@ -26,11 +26,11 @@ export function ProductSearchToolbar({
   onOpenMobileFilters,
 }: ProductSearchToolbarProps) {
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-[#D6E8F5] bg-white p-3 shadow-[0_6px_22px_-16px_rgba(11,32,56,0.18)] md:flex-row md:items-center">
+    <div className="flex flex-col gap-2.5 rounded-[14px] border border-[#D6E8F5] bg-white p-2.5 shadow-[0_4px_16px_-12px_rgba(11,32,56,0.14)] sm:p-3 md:flex-row md:items-center">
       {/* Search Bar */}
       <div className="relative flex-1">
         <Search
-          className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
+          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
           aria-hidden="true"
         />
         <input
@@ -38,9 +38,9 @@ export function ProductSearchToolbar({
           aria-label="Search products"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="Search products, model, SKU, LPH..."
-          className={`min-h-[44px] w-full rounded-xl border border-[#D6E8F5] bg-[#F5F9FC]/70 py-2.5 pl-11 text-sm text-[#0B2038] placeholder:text-[#64748B] transition-all focus:border-[#007BFF] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#007BFF]/20 ${
-            query ? 'pr-10' : 'pr-4'
+          placeholder="Search by product, model or SKU"
+          className={`h-[44px] w-full rounded-[10px] border border-[#D6E8F5] bg-[#F5FAFE] py-2 pl-10 text-[14px] text-[#0B2038] placeholder:text-[#64748B] transition-all focus:border-[#007BFF] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#007BFF]/15 sm:h-[46px] sm:rounded-[11px] ${
+            query ? 'pr-9' : 'pr-4'
           }`}
         />
         {query && (

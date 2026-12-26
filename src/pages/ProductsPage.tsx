@@ -11,7 +11,6 @@ import { ActiveFilterChips } from '@/components/products/ActiveFilterChips';
 import { MobileFilterDrawer } from '@/components/products/MobileFilterDrawer';
 import { ProductFilterSidebar } from '@/components/products/ProductFilterSidebar';
 import { ProductGrid } from '@/components/products/ProductGrid';
-import { ProductListingBanner } from '@/components/products/ProductListingBanner';
 import { ProductPagination } from '@/components/products/ProductPagination';
 import { ProductSearchToolbar } from '@/components/products/ProductSearchToolbar';
 import { ProductSkeleton } from '@/components/products/ProductSkeleton';
@@ -143,7 +142,7 @@ export function ProductsPage() {
     setPriceMaxParam(parseOptionalPrice(searchParams.get('maxPrice')));
   }, [searchParams]);
 
-  // Debounce search query updates to URL & filtering
+  // Debounce search query updates to URL & filtering (300ms)
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedQuery(query);
@@ -151,7 +150,7 @@ export function ProductsPage() {
       if (query.trim() !== urlQ.trim()) {
         syncUrl({ q: query }, false, true);
       }
-    }, 200);
+    }, 300);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
@@ -401,26 +400,6 @@ export function ProductsPage() {
     (hasPriceFilter ? 1 : 0) +
     (query.trim() ? 1 : 0);
 
-  const bannerTitle = useMemo(() => {
-    if (featuredOnly && selectedCategories.length === 0 && selectedBrands.length === 0) {
-      return 'Featured Water Treatment Products';
-    }
-    if (selectedCategories.length === 1) {
-      const found = categories.find((c) => c.slug === selectedCategories[0]);
-      return found?.name || 'Filtered Category';
-    }
-    if (selectedCategories.length > 1) {
-      return `Selected Categories (${selectedCategories.length})`;
-    }
-    if (selectedBrands.length === 1) {
-      const foundBrand = brands.find((b) => b.slug === selectedBrands[0]);
-      return foundBrand ? `${foundBrand.name} Products` : 'Filtered Brand';
-    }
-    return 'All Water Treatment Products';
-  }, [featuredOnly, selectedCategories, selectedBrands, categories, brands]);
-
-  const totalCatalogCount = products.length;
-
   const sharedSidebarProps = {
     categories,
     categoryCounts: facetCounts.categoryCounts,
@@ -476,33 +455,25 @@ export function ProductsPage() {
   };
 
   return (
-    <div className="min-h-[60vh] bg-white">
+    <div className="min-h-[60vh] bg-[#F5FAFE]">
       <JsonLd data={collectionJsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
+      <h1 className="sr-only">All Water Treatment Products</h1>
 
-      {/* 1. Compact Premium Banner */}
-      <ProductListingBanner
-        title={bannerTitle}
-        subtitle={`Filter all ${totalCatalogCount > 0 ? totalCatalogCount.toLocaleString('en-IN') + ' ' : ''}water treatment systems and spares by category, brand, and capacity.`}
-        totalCatalogCount={totalCatalogCount}
-        matchingCount={totalItems}
-        hasActiveFilters={activeFilterCount > 0}
-      />
-
-      {/* 2. Two-Column Layout: Sticky Sidebar (~22%) + Content Area (~78%) */}
+      {/* Two-Column Layout: Sticky White Sidebar (~20%) + Product Grid (~80%) */}
       <section
         ref={resultsTopRef}
         aria-label="Product catalogue"
-        className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8"
+        className="mx-auto max-w-[1440px] px-4 py-4 sm:px-5 sm:py-5 lg:px-6"
       >
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(250px,22%)_minmax(0,1fr)] lg:gap-6">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(224px,20.5%)_minmax(0,1fr)] lg:gap-6">
           {/* Desktop Sticky Filter Sidebar */}
-          <aside aria-label="Product filters" className="hidden lg:sticky lg:top-40 lg:block">
+          <aside aria-label="Product filters" className="hidden lg:sticky lg:top-[132px] lg:block">
             <ProductFilterSidebar {...sharedSidebarProps} />
           </aside>
 
           {/* Right Content Area */}
-          <div className="min-w-0 space-y-4">
+          <div className="min-w-0 space-y-3.5">
             {/* Search, Sort & View Mode Toolbar */}
             <ProductSearchToolbar
               query={query}

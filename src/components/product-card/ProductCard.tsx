@@ -26,6 +26,21 @@ export interface UnifiedProductCardProps {
   revealed?: boolean;
 }
 
+export function isHeavyEquipment(product: ProductCardItem): boolean {
+  const slugLower = (product.category?.slug || '').toLowerCase();
+  const nameLower = (product.category?.name || '').toLowerCase();
+  const pNameLower = (product.name || '').toLowerCase();
+  return (
+    slugLower.includes('commercial') ||
+    slugLower.includes('industrial') ||
+    slugLower.includes('dispenser') ||
+    nameLower.includes('commercial') ||
+    nameLower.includes('industrial') ||
+    nameLower.includes('dispenser') ||
+    /\b(\d{3,4})\s*lph\b/.test(pNameLower)
+  );
+}
+
 export const ProductCard = memo(function ProductCard({
   product,
   index,
@@ -48,6 +63,7 @@ export const ProductCard = memo(function ProductCard({
   const imageAlt = product.primaryImage?.alt || product.name;
   const displayFeatured =
     showFeaturedBadge === true || (showFeaturedBadge !== false && Boolean(product.isFeatured));
+  const heavyUnit = isHeavyEquipment(product);
 
   const handlePrefetch = () => {
     if (
@@ -125,22 +141,22 @@ export const ProductCard = memo(function ProductCard({
   return (
     <div
       className="pc-reveal h-full"
-      style={{ animationDelay: `${Math.min(cardIndex, 7) * 65}ms` }}
+      style={{ animationDelay: `${Math.min(cardIndex, 7) * 55}ms` }}
     >
       <article
         onClick={handleCardClick}
         onMouseEnter={handlePrefetch}
         onFocus={handlePrefetch}
-        className="pc-card group flex h-full cursor-pointer touch-manipulation flex-col overflow-hidden rounded-[12px] border border-[#D6E8F5] bg-white p-[6px] shadow-[0_4px_14px_-10px_rgba(11,32,56,0.16)] transition-transform duration-200 active:scale-[0.98] min-[360px]:p-2 md:p-2.5 lg:rounded-[14px] lg:p-3 lg:shadow-[0_6px_20px_-14px_rgba(11,32,56,0.16)] lg:active:scale-100"
+        className="pc-card group flex h-full cursor-pointer touch-manipulation flex-col overflow-hidden rounded-[12px] border border-[#D6E8F5] bg-white p-[7px] shadow-[0_4px_14px_-10px_rgba(11,32,56,0.14)] transition-all duration-300 hover:-translate-y-1 hover:border-[#93C5FD] hover:shadow-[0_12px_26px_-14px_rgba(0,86,214,0.28)] active:scale-[0.98] min-[360px]:p-2 lg:rounded-[15px] lg:p-3 lg:active:scale-100"
       >
-        {/* Mobile/Tablet (< lg): Dedicated Featured + Wishlist Header Row ABOVE Image (never overlaps product) */}
-        <div className="mb-1 flex min-h-[24px] items-center justify-between gap-1 lg:hidden">
+        {/* Dedicated Header Row ABOVE Product Image (never overlaps product on mobile OR desktop) */}
+        <div className="mb-1.5 flex min-h-[24px] items-center justify-between gap-2">
           <div className="min-w-0">
             {displayFeatured && <FeaturedBadge />}
           </div>
           <WishlistButton
             variant="icon"
-            className="h-7 w-7 !border-0 !bg-transparent !p-0 text-[#0B2038] !shadow-none !backdrop-blur-none hover:text-[#FF4208] [&>svg]:h-[17px] [&>svg]:w-[17px]"
+            className="h-7 w-7 !border-0 !bg-transparent !p-0 text-[#0B2038] !shadow-none !backdrop-blur-none transition-colors hover:text-[#EF4444] [&>svg]:h-[18px] [&>svg]:w-[18px] lg:[&>svg]:h-[20px] lg:[&>svg]:w-[20px]"
             product={{
               slug: product.slug,
               name: product.name,
@@ -154,57 +170,29 @@ export const ProductCard = memo(function ProductCard({
           />
         </div>
 
-        {/* 1. Large 3D Product Image Showcase (Top) with Desktop-Only Overlays */}
-        <div className="relative">
-          <Link
-            to={`/products/${product.slug}`}
-            className="block focus-visible:outline-none"
-            aria-label={`View ${product.name}`}
-          >
-            <ProductShowcase3D
-              src={imageUrl}
-              alt={imageAlt}
-              size="md"
-              index={cardIndex}
-            />
-          </Link>
+        {/* Clean 3D Glass Podium Product Image Showcase */}
+        <Link
+          to={`/products/${product.slug}`}
+          className="block focus-visible:outline-none"
+          aria-label={`View ${product.name}`}
+        >
+          <ProductShowcase3D
+            src={imageUrl}
+            alt={imageAlt}
+            size="md"
+            index={cardIndex}
+            isHeavyUnit={heavyUnit}
+          />
+        </Link>
 
-          {/* Desktop (lg+): Preserved Featured Badge overlay */}
-          {displayFeatured && (
-            <div className="pointer-events-none absolute left-2 top-2 z-20 hidden lg:block">
-              <FeaturedBadge />
-            </div>
-          )}
-
-          {/* Desktop (lg+): Preserved circular Wishlist overlay */}
-          <div className="absolute right-2 top-2 z-20 hidden lg:block">
-            <WishlistButton
-              variant="icon"
-              className="h-9 w-9 border-[#D6E8F5] bg-white text-[#0B2038] shadow-[0_4px_10px_-4px_rgba(11,32,56,0.2)] !backdrop-blur-none hover:border-[#FF4208]/40 hover:bg-white hover:text-[#FF4208] [&>svg]:h-[18px] [&>svg]:w-[18px]"
-              product={{
-                slug: product.slug,
-                name: product.name,
-                sku: product.sku,
-                categoryName: product.category.name,
-                brandName: product.brand.name,
-                imageUrl,
-                imageAlt,
-                unitPrice: effectivePrice,
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Product Name + Brand (+ Model on desktop only; NO descriptions) */}
+        {/* Brand Name + Product Title + Bottom-Aligned Price & Actions */}
         <div className="flex flex-1 flex-col">
           <ProductInformation
             name={product.name}
             slug={product.slug}
             brand={product.brand}
-            modelNumber={product.modelNumber}
           />
 
-          {/* Price + Bottom-Aligned Action Button(s) */}
           <div className="mt-auto">
             <ProductPrice
               unitPrice={product.unitPrice}

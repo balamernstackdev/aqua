@@ -91,9 +91,9 @@ export function MobileFilterDrawer({
             type="button"
             onClick={onClearAll}
             disabled={activeFilterCount === 0}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#D6E8F5] bg-white px-4 text-sm font-semibold text-[#0B2038] transition-colors hover:border-[#007BFF] hover:text-[#0056D6] disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-[#D6E8F5] bg-white px-4 text-sm font-semibold text-[#0B2038] transition-colors hover:border-[#007BFF] hover:text-[#0056D6] disabled:opacity-50"
           >
-            Clear All
+            Reset
           </button>
           <button
             type="button"
@@ -102,7 +102,7 @@ export function MobileFilterDrawer({
               onClose();
             }}
             disabled={isApplying}
-            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#0056D6] via-[#007BFF] to-[#0088CC] px-4 text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgba(0,86,214,0.65)] disabled:opacity-75"
+            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-gradient-to-r from-[#007BFF] to-[#0056D6] px-4 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_rgba(0,86,214,0.65)] disabled:opacity-75"
           >
             {isApplying ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -110,7 +110,7 @@ export function MobileFilterDrawer({
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
             )}
             <span>
-              Apply ({matchingCount.toLocaleString('en-IN')})
+              Apply Filters ({matchingCount.toLocaleString('en-IN')})
             </span>
           </button>
         </div>

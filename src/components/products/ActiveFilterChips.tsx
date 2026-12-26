@@ -72,8 +72,7 @@ export function ActiveFilterChips({
       <p className="text-[13px] text-[#64748B] sm:text-sm">
         {totalItems === 0 ? (
           <>
-            Showing <strong className="font-bold text-[#0B2038]">0</strong> of{' '}
-            <strong className="font-bold text-[#0B2038]">0</strong> matching products
+            Showing <strong className="font-bold text-[#0B2038]">0</strong> products
           </>
         ) : (
           <>
@@ -81,7 +80,7 @@ export function ActiveFilterChips({
             <strong className="font-bold text-[#0B2038]">
               {rangeStart}–{rangeEnd}
             </strong>{' '}
-            of <strong className="font-bold text-[#0B2038]">{totalItems}</strong> matching products
+            of <strong className="font-bold text-[#0B2038]">{totalItems}</strong> products
           </>
         )}
       </p>

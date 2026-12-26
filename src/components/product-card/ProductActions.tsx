@@ -20,8 +20,8 @@ export function ProductActions({
   onAddToCart,
 }: ProductActionsProps) {
   return (
-    <div className="mt-2 grid grid-cols-1 gap-1.5 lg:mt-3 lg:grid-cols-2 lg:gap-2">
-      {/* Add to Cart (Full-width compact 40px button on mobile/tablet, primary left col on desktop) */}
+    <div className="mt-2.5 flex items-center gap-1.5 lg:mt-3 lg:gap-2">
+      {/* Primary Add to Cart (~58% desktop, 100% mobile with 44px touch target) */}
       <button
         type="button"
         onClick={onAddToCart}
@@ -33,12 +33,12 @@ export function ProductActions({
               ? `Sign in to add ${productName} to cart`
               : `Add ${productName} to cart`
         }
-        className={`inline-flex h-[40px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[9px] px-2 text-[12.5px] font-semibold text-white transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF] focus-visible:ring-offset-1 lg:h-[42px] lg:rounded-[10px] lg:px-2.5 lg:text-[13.5px] ${
+        className={`inline-flex h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] px-2 text-[12.5px] font-semibold text-white transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF] focus-visible:ring-offset-1 lg:h-[42px] lg:basis-[58%] lg:px-2.5 lg:text-[13.5px] ${
           isOutOfStock
             ? 'cursor-not-allowed bg-slate-300 text-slate-600 shadow-none'
             : cartState === 'added'
               ? 'bg-[#16A34A] shadow-[0_6px_14px_-6px_rgba(22,163,74,0.58)]'
-              : 'bg-gradient-to-r from-[#007BFF] via-[#0066E6] to-[#0056D6] bg-[length:160%_100%] bg-left shadow-[0_4px_12px_-5px_rgba(0,86,214,0.52)] hover:bg-right lg:shadow-[0_6px_16px_-6px_rgba(0,86,214,0.58)] lg:hover:shadow-[0_10px_20px_-6px_rgba(0,123,255,0.62)]'
+              : 'bg-gradient-to-r from-[#007BFF] to-[#0056D6] shadow-[0_6px_14px_-6px_rgba(0,86,214,0.52)] hover:-translate-y-0.5 hover:shadow-[0_10px_18px_-6px_rgba(0,123,255,0.6)] active:translate-y-0'
         }`}
       >
         {cartState === 'adding' ? (
@@ -59,12 +59,12 @@ export function ProductActions({
         </span>
       </button>
 
-      {/* View Details (Desktop only — mobile opens product details by tapping image or title) */}
+      {/* Secondary Details (~42% desktop only — mobile opens details via image/title) */}
       <Link
         to={`/products/${slug}`}
-        className="group/btn hidden h-[42px] w-full items-center justify-center gap-1 whitespace-nowrap rounded-[10px] border border-[#D6E8F5] bg-white px-2.5 text-[13.5px] font-semibold text-[#0B2038] transition-all duration-200 hover:border-[#007BFF] hover:bg-[#EAF7FF]/70 hover:text-[#0056D6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF] focus-visible:ring-offset-1 lg:inline-flex"
+        className="group/btn hidden h-[42px] basis-[42%] items-center justify-center gap-1 whitespace-nowrap rounded-[10px] border border-[#93C5FD] bg-white px-2 text-[13.5px] font-semibold text-[#0B2038] transition-all duration-200 hover:border-[#007BFF] hover:bg-[#F0F7FF] hover:text-[#0056D6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007BFF] focus-visible:ring-offset-1 lg:inline-flex"
       >
-        <span>View Details</span>
+        <span>Details</span>
         <ArrowRight
           className="h-3.5 w-3.5 shrink-0 text-[#007BFF] transition-transform duration-200 group-hover/btn:translate-x-0.5"
           aria-hidden="true"
